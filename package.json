@@ -24,6 +24,7 @@
     "jszip": "3.10.1",
     "lib0": "0.2.114",
     "mammoth": "1.8.0",
+    "pdf-lib": "1.17.1",
     "pdfjs-dist": "3.11.174",
     "prosemirror-commands": "1.6.0",
     "prosemirror-history": "1.4.1",

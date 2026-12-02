@@ -8,8 +8,6 @@ case "${1:-all}" in all|linux|win32) target="${1:-all}";; *) echo 'Usage: bash p
 if [[ "$target" != win32 ]]; then
   command -v flatpak >/dev/null; command -v flatpak-builder >/dev/null
 fi
-# Repair the inherited RC1 lockfile with the pinned PDF dependency before clean install.
-npm install --package-lock-only --ignore-scripts --save-exact pdf-lib@1.17.1 --no-audit --no-fund
 npm ci --no-audit --no-fund
 npm run typecheck
 npm test -- --dir src
