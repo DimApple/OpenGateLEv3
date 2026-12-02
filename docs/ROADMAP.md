@@ -26,6 +26,20 @@ Design runs **alongside** the feature milestones, not after them. If the new wor
 - **Shot List + Screenplay:** the lined script (tramlines on the page) becomes the main Plan view, with the table one click away. This is a new interaction, not a restyle, so it needs its own milestone. The visual rules above can land first.
 - Phone layout keeps its current look (not supported for new work).
 
+**Hard rule: Decided 2026-12-02.** Redesigns keep **every existing feature**. A screen is not done until each item on its checklist works in the new design. The checklists come from the code, not from memory.
+
+**Shot List / Plan: retention checklist** (source: `ShotsTab.tsx`, `PlanWorkspace.tsx`, `ShotImportDialog.tsx`, `io/reports.ts`)
+- Views: Shot List, Split (script + shots), scene filter (All / one scene / No scene), inspector open/close.
+- Shots: add (button, double-click), delete, reorder (drag, move up/down), search, filters + clear filters, "All fields" column view.
+- All shot fields stay editable: number, setup, name, subject, size/type, angle, lens, move, equipment, focus, lighting, sound, VFX, action, duration, priority, notes, quote, colour.
+- Lining: select script text → Mark as Shot; Line existing shot…; remove a selected line.
+- Storyboard links: add a panel to a shot, earlier/later panel, shot overview.
+- **Import shots…** with column mapping (CSV/Excel).
+- **Export CSV**, **Export Excel**, **Export lined script PDF**; shot list in Deliver → Exports and in Project Folders.
+- Respect share-link permissions (`canWrite('shots')`).
+
+**New requirement:** **Export shot list as PDF** (none exists today). It needs a print layout with scene groups, day/night strip colours, and a column choice, and it lives alongside CSV/Excel.
+
 **D1: Design foundation** (before Milestone 2, i.e. before OpenPlot's canvas)
 - Turn the Levi look from an override layer into named tokens: colours (charcoal, cream, violet), type scale, spacing, radii, focus states. Today `ui2.css` (≈280 lines) overrides `styles.css` (≈2,900 lines, inherited) with hardcoded values.
 - Shared components the new workspaces need: panel, inspector, toolbar, dialog, data table, empty state.
