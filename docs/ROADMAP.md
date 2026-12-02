@@ -19,6 +19,13 @@ Design runs **alongside** the feature milestones, not after them. If the new wor
 - The owner marks what works, what doesn't, and why, in their own words. That list sets the direction, not a borrowed style guide.
 - Inventory what exists: colours, type sizes, spacing, buttons, panels, inspectors.
 
+**Design direction: Decided 2026-12-02** (from `docs/design/D1/shotlist-directions.html`, option D)
+- Brief: "modern, like Apple designed it, without being soulless." Owner's choice: a mix of B (Production Office) and C (Lined Script), **keeping the violet accent, "that's what makes it Levi."**
+- **Colour rules:** violet = what you're touching or what's active (selection, the main action, the active item). Cream = physical film materials only (script paper, slate tags, slate cards), never a button. Stripboard colours = day/night, nowhere else. Everything else is neutral grey.
+- **Layout rules:** space instead of boxes; column headers once; empty things collapse; values read as text until clicked; one primary action per screen; a quiet top bar.
+- **Shot List + Screenplay:** the lined script (tramlines on the page) becomes the main Plan view, with the table one click away. This is a new interaction, not a restyle, so it needs its own milestone. The visual rules above can land first.
+- Phone layout keeps its current look (not supported for new work).
+
 **D1: Design foundation** (before Milestone 2, i.e. before OpenPlot's canvas)
 - Turn the Levi look from an override layer into named tokens: colours (charcoal, cream, violet), type scale, spacing, radii, focus states. Today `ui2.css` (≈280 lines) overrides `styles.css` (≈2,900 lines, inherited) with hardcoded values.
 - Shared components the new workspaces need: panel, inspector, toolbar, dialog, data table, empty state.
@@ -43,4 +50,4 @@ Design runs **alongside** the feature milestones, not after them. If the new wor
 
 ## Open questions for the owner
 - Are OpenSet and OpenPlot new workspaces on the bottom bar, or regroupings of existing tabs?
-- D0: what, specifically, about the current design do you want to change?
+- ~~D0: what about the current design should change?~~ Answered: it feels cluttered and needs polish. Direction decided above.

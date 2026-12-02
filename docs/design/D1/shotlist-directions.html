@@ -179,6 +179,32 @@
   .C .hint { margin-top: 14px; font-size: 12px; color: #77748a; line-height: 1.5; }
   .C .nav { background: #18181b; border-top: 1px solid rgba(255,255,255,.05); }
   .C .nav span { color: #8e8b9b; } .C .nav .on { color: #fff; background: #2b2a31; }
+
+  /* ================= D: B + C, violet ================= */
+  .D .scenes div { position: relative; padding-left: 16px; }
+  .D .scenes div::before { content: ""; position: absolute; left: 4px; top: 7px; bottom: 7px; width: 4px; border-radius: 2px; background: var(--strip); }
+  .D .scenes .on { background: rgba(180,154,216,.16); box-shadow: inset 0 0 0 1px rgba(180,154,216,.3); }
+  .D .scenes .legend { display: block; padding: 14px 10px 0 16px; font-size: 10.5px; color: #6e6b7d; line-height: 1.7; white-space: normal; }
+  .D .scenes .legend::before { display: none; }
+  .D .scenes .legend em { font-style: normal; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+  .D .tram, .D .tram::before, .D .tram::after { border-color: #9a7fc4; }
+  .D .tram span { background: #f0e6d2; color: #1d1a16; font-family: "Courier Prime","Courier New",monospace; font-size: 10.5px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(29,26,22,.25); }
+  .D .tram.sel, .D .tram.sel::before, .D .tram.sel::after { border-color: #7a52c2; }
+  .D .tram.sel { border-left-width: 3px; }
+  .D .tram.sel span { background: #7a52c2; color: #fff; box-shadow: none; }
+  .D .slate { border-radius: 12px; background: #f0e6d2; color: #1d1a16; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 0 0 2px #b49ad8; }
+  .D .slate .r { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; border-top: 1.5px solid #1d1a16; padding-top: 9px; margin-top: 9px; }
+  .D .slate .lab { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; opacity: .65; }
+  .D .slate .big { font: 700 32px "Courier Prime","Courier New",monospace; line-height: 1; }
+  .D .slate .v { font: 700 15px "Courier Prime","Courier New",monospace; }
+  .D .slate .top2 { display: flex; justify-content: space-between; align-items: flex-end; }
+  .D .slate .day { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 4px; background: #e39b52; color: #1d1a16; }
+  .D .card { display: grid; grid-template-columns: 46px 1fr; gap: 0 10px; align-items: start; }
+  .D .card .tg { grid-row: span 2; display: inline-flex; justify-content: center; align-items: center; height: 24px; border-radius: 5px; background: #f0e6d2; color: #1d1a16; font: 700 12.5px "Courier Prime","Courier New",monospace; }
+  .D .card .t { gap: 8px; } .D .card p { margin-top: 3px; }
+  .D .card .ln { font-family: "Courier Prime","Courier New",monospace; }
+  .D .card.sel { background: rgba(180,154,216,.14); box-shadow: inset 0 0 0 1px rgba(180,154,216,.45); }
+  .D .card.sel .tg { background: #b49ad8; color: #1b1424; }
 </style>
 </head>
 <body>
@@ -190,6 +216,7 @@
     <button role="tab" aria-selected="true" data-v="a">A · Quiet Studio</button>
     <button role="tab" aria-selected="false" data-v="b">B · Production Office</button>
     <button role="tab" aria-selected="false" data-v="c">C · Lined Script</button>
+    <button role="tab" aria-selected="false" data-v="d">D · B + C, violet</button>
   </div>
 </header>
 <main>
@@ -423,6 +450,82 @@
       <li>Scenes in a slim list on the left; only the current scene's shots on the right, as cards.</li>
       <li>The table still exists one click away (“Table”) for scheduling and printing.</li></ul></div>
     <div><h3>Trade-off</h3><ul><li>The most original, and the most useful on set.</li><li>The most work: it's a new interaction, not a restyle. Lines must stay attached to text as the script is rewritten.</li><li>The app already “lines” shots to script text, so the data exists; the view is new.</li></ul></div>
+  </div>
+</section>
+
+<!-- D -->
+<section class="view" id="v-d">
+  <div class="frame"><div class="stage">
+  <div class="app C D">
+    <div class="top">
+      <div class="logo">OPEN<br>GATE</div><div class="title">The Last Reel</div>
+      <div class="menus"><span>File</span><span>Edit</span><span>View</span><span>Help</span></div>
+      <div class="spacer"></div>
+      <div class="saved"><i></i>Saved</div>
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></div>
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></div>
+      <div class="btn share">Share</div>
+      <div class="icon"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></div>
+    </div>
+    <div class="bar">
+      <div class="seg"><span class="on">Lined script</span><span>Table</span></div>
+      <div class="crumb"><em>Scene</em> 3 · EXT. DRIVE-IN THEATER — DUSK</div>
+      <div style="flex:1"></div>
+      <div class="btn primary">+ Shot from selection</div>
+    </div>
+    <div class="body">
+      <div class="scenes">
+        <div style="--strip:#e7cf6a"><b>1</b><span>EXT. COUNTY ROAD</span><i>1</i></div>
+        <div style="--strip:#f1ede6"><b>2</b><span>INT. PICKUP TRUCK</span><i>—</i></div>
+        <div class="on" style="--strip:#e39b52"><b>3</b><span>EXT. DRIVE-IN THEATER</span><i>3</i></div>
+        <div style="--strip:#6f8fd6"><b>4</b><span>INT. PROJECTION BOOTH</span><i>—</i></div>
+        <div style="--strip:#6f8fd6"><b>5</b><span>INT. PROJECTION BOOTH</span><i>2</i></div>
+        <div style="--strip:#f1ede6"><b>6</b><span>INT. PROJECTION BOOTH</span><i>—</i></div>
+        <div style="--strip:#e7cf6a"><b>7</b><span>EXT. SCREEN TOWER</span><i>3</i></div>
+        <div style="--strip:#6f8fd6"><b>8</b><span>INT. SNACK BAR</span><i>—</i></div>
+        <div style="--strip:#7fbf86"><b>9</b><span>EXT. DRIVE-IN THEATER</span><i>2</i></div>
+        <div style="--strip:#e7cf6a"><b>10</b><span>EXT. COUNTY ROAD</span><i>—</i></div>
+        <div class="legend"><em style="background:#f1ede6"></em>Int day &nbsp; <em style="background:#e7cf6a"></em>Ext day<br><em style="background:#6f8fd6"></em>Int night &nbsp; <em style="background:#7fbf86"></em>Ext night<br><em style="background:#e39b52"></em>Dusk / dawn</div>
+      </div>
+      <div class="desk"><div class="paper mono">
+        <p class="h">EXT. DRIVE-IN THEATER - DUSK</p>
+        <p>An abandoned drive-in. Weeds push through cracked asphalt. Rows of rusted SPEAKER POSTS lean like tired soldiers. The huge SCREEN is torn and flapping in the wind.</p>
+        <p>Over the dead snack bar, a faded COCA-COLA SIGN. Below it, a newer hand-painted board: "STARLITE DRIVE-IN - FOR SALE - CALL (406) 555-0142."</p>
+        <p>The pickup rolls in, headlights cutting through dust, and stops in the front row. Maya climbs out holding the canister.</p>
+        <p class="c">MAYA</p><p class="d">Forty years and it's still standing.</p>
+        <p>THEO (60s), her uncle, unfolds himself from a lawn chair by the snack bar. A FLASHLIGHT, a cane, a thermos.</p>
+        <p class="c">THEO</p><p class="d">Barely. Like me.</p>
+        <p>Biscuit launches out of the truck bed and runs a lap of the lot, barking at every speaker post.</p>
+        <p class="c">THEO</p><p class="d">You brought the dog.</p>
+        <div class="tram" style="left:500px; top:44px; height:250px"><span>3A</span></div>
+        <div class="tram" style="left:524px; top:147px; height:34px"><span>3B</span></div>
+        <div class="tram sel" style="left:548px; top:205px; height:74px"><span>3C</span></div>
+      </div></div>
+      <div class="shots">
+        <div class="slate">
+          <div class="top2"><div><div class="lab">Scene 3 · Shot</div><div class="big">3C</div></div><span class="day">DUSK</span></div>
+          <div class="r"><div><div class="lab">Size</div><div class="v">MS</div></div><div><div class="lab">Lens</div><div class="v">35mm</div></div><div><div class="lab">Move</div><div class="v">Push</div></div></div>
+        </div>
+        <div class="card"><span class="tg">3A</span><div class="t"><span class="ty">Wide</span><span class="ln">24mm</span></div><p>Drive-in, torn screen flapping.</p></div>
+        <div class="card"><span class="tg">3B</span><div class="t"><span class="ty">Insert</span><span class="ln">50mm</span></div><p>FOR SALE board.</p></div>
+        <div class="card sel"><span class="tg">3C</span><div class="t"><span class="ty">Medium</span><span class="ln">35mm</span></div><p>Maya climbs out with the canister. Covers through “still standing.”</p></div>
+        <div class="hint">Select lines on the page, then “+ Shot from selection”.</div>
+      </div>
+    </div>
+    <div class="nav">
+      <span><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4"/></svg>Write</span>
+      <span class="on"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4M17 3v4"/></svg>Plan</span>
+      <span><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>Storyboard</span>
+      <span><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>Office</span>
+      <span><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Deliver</span>
+    </div>
+  </div></div></div>
+  <div class="notes">
+    <div><h2>D · B + C, violet</h2><h3>The owner's mix</h3><ul>
+      <li><b>C's layout:</b> the lined script is the main view; script and shot list are one screen.</li>
+      <li><b>B's materials:</b> stripboard colours on the scene list (with a legend), cream slate tags on tramlines and shot cards, a slate card for the selected shot.</li>
+      <li><b>Violet is the signature:</b> selection, the active tramline, the main button. Cream is only for physical film objects (paper, slates).</li></ul></div>
+    <div><h3>Rule this sets for every screen</h3><ul><li>Violet = what you're touching or what's active.</li><li>Cream = film materials, never a button.</li><li>Stripboard colours = day/night, nowhere else.</li><li>Grey for everything else. No boxes where spacing will do.</li></ul></div>
   </div>
 </section>
 
