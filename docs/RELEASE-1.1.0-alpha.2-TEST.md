@@ -14,11 +14,11 @@ Artifacts: `OpenGate-Levi-Edition-1.1.0-alpha.2-x86_64.flatpak` and `OpenGate-Le
 | 6 | No web-app status panel in the desktop app | ✅ | ✅ |
 | 7 | Ctrl-based shortcut labels | ✅ | ✅ |
 | 8 | Narrow window keeps the desktop shell | ✅ | ✅ |
-| 9 | Office PDF edit and export | ❌ exports HTML (see KNOWN_ISSUES.md) | ❌ |
+| 9 | Office PDF edit and export | **not tested**: a text DOCUMENT was exported instead (exports HTML by design; see KNOWN_ISSUES.md) | ✅ per owner (item tested unclear) |
 | 10 | Call sheet PDF from the sample production | ✅ | ✅ |
 | 11 | Excel export opens | ✅ | ✅ |
 | 12 | Uninstall and reinstall keeps projects | n/a | ✅ |
 
 Notes
 - The Windows installer launches. Earlier releases recorded a launch failure (KNOWN_ISSUES.md), and that is not reproduced in this build.
-- Item 9: the platforms affected and the exact steps are still to be confirmed. The owner reported "everything passes besides" items 5b and 9 without splitting them by platform, so item 9 is recorded as failing on both.
+- Item 9 must be re-run with an actual PDF file (cards labelled PDF, not DOCUMENT) on both platforms. The PDF page tools are the only feature that uses the pdf-lib dependency changed in this release.
