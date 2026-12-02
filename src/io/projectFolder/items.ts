@@ -186,6 +186,7 @@ export const ITEMS: FolderItem[] = [
 
   { id: 'shots-csv', label: 'Shot list CSV', group: 'shots', folder: 'SHOT_LISTS', tabs: ['shots'], empty: (p) => (p.shots.length ? undefined : 'No shots yet'), build: async ({ p, d }) => [file('Shot list.csv', shotListCsv(p, d))] },
   { id: 'shots-xlsx', label: 'Shot list Excel', group: 'shots', folder: 'SHOT_LISTS', tabs: ['shots'], empty: (p) => (p.shots.length ? undefined : 'No shots yet'), build: async ({ p, d }) => [file('Shot list.xlsx', await shotListXlsx(p, d))] },
+  { id: 'shots-pdf', label: 'Shot list PDF', group: 'shots', folder: 'SHOT_LISTS', tabs: ['shots'], empty: (p) => (p.shots.length ? undefined : 'No shots yet'), build: async ({ p, d }) => [file('Shot list.pdf', pdfOf((await import('../../pdf/shotListPdf')).shotListPdf(p, d)))] },
 
   { id: 'breakdown-sheets', label: 'Breakdown sheets', group: 'breakdown', folder: 'BREAKDOWN', tabs: ['breakdown'], empty: noScenes, build: async ({ p, d }) => [file('Breakdown sheets.pdf', pdfOf((await import('../../pdf/breakdownPdf')).breakdownSheetsPdf(p, d)))] },
   { id: 'breakdown-csv', label: 'Breakdown report', group: 'breakdown', folder: 'BREAKDOWN', tabs: ['breakdown'], empty: noScenes, build: async ({ p, d }) => [file('Breakdown report.csv', breakdownCsv(p, d))] },

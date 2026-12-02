@@ -23,6 +23,7 @@ import { MoreMenu } from '../components/More';
 import { LongPress } from '../components/ActionSheet';
 import { shotListCsv, shotListXlsx } from '../io/reports';
 import { stripColor } from '../schedule/engine';
+import { ShotPdfDialog } from './ShotPdfDialog';
 
 export function blankShot(sceneId: string | null, order: number, shotNumber: string): Shot {
   return {
@@ -37,6 +38,7 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, s
   const d = useDerived();
   const update = useStore((s) => s.update);
   const [importing, setImporting] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(false);
   const [lining, setLining] = useState(false);
   const [coverageShot, setCoverageShot] = useState('');
   const [activeCoverage, setActiveCoverage] = useState<Coverage | null>(null);
@@ -252,6 +254,7 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, s
           }}>Export lined script PDF</button>
           <button onClick={() => download(`${safeName(p.title)} - shot list.csv`, shotListCsv(p, getDerived()), 'text/csv')}>CSV</button>
           <button onClick={async () => download(`${safeName(p.title)} - shot list.xlsx`, await shotListXlsx(p, getDerived()))}>Excel</button>
+          <button disabled={!p.shots.length} onClick={() => setPdfOpen(true)}>PDF…</button>
           </MoreMenu>
         </div>
         <div className="shot-groups" ref={listRef}>
@@ -301,6 +304,7 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, s
           ))}
         </div>
       </section>
+      {pdfOpen && <ShotPdfDialog onClose={() => setPdfOpen(false)} />}
       {editShot && (
         <Modal title={`Shot ${editShot.shotNumber}`} onClose={() => setEditing(null)} wide footer={
           <><button onClick={() => { remove(editShot.id); setEditing(null); }}>Delete shot</button><button className="primary" onClick={() => setEditing(null)}>Done</button></>

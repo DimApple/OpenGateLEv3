@@ -13,9 +13,12 @@ export function hexToRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/** Near-black (20) or white (255) text for a strip colour, whichever has the higher WCAG contrast. */
 export function textColorFor(hex: string): number {
+  const lin = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const [r, g, b] = hexToRgb(hex);
-  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? 20 : 255;
+  const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? 20 : 255;
 }
 
 function header(doc: jsPDF, p: Project, title: string, pageNo: number) {

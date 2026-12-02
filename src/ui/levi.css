@@ -50,6 +50,7 @@
 :where(.ui2-shell, .ui2-home) :is(input, select, textarea):hover { border-color: var(--border); }
 :where(.ui2-shell, .ui2-home) :is(input, select, textarea):focus { outline: 2px solid var(--accent-line); outline-offset: 0; border-color: transparent; }
 :where(.ui2-shell) :is(.badge, .chip) { border-color: transparent; background: var(--panel-2); }
+:where(.ui2-shell, .ui2-home) :is(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: var(--accent); }
 
 /* ---------- Chrome ---------- */
 .ui2-shell .topbar { background: var(--bg); border-bottom-color: var(--hairline); }
@@ -184,3 +185,4 @@
 .ui2-shell .cs-filebar .cs-btn { border-radius: var(--control-radius); padding: 7px 14px; font-size: 13px; }
 .ui2-shell .cs-filebar :is(.cs-btn + .cs-btn, .menu-wrap > .cs-btn) { background: var(--panel-2); border-color: transparent; color: var(--text); font-weight: 550; }
 .ui2-shell .cs-filebar :is(.cs-btn + .cs-btn, .menu-wrap > .cs-btn):hover:not(:disabled) { background: var(--panel-3); }
+.ui2-shell .shot-pdf-cols, .shot-pdf-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; margin-top: 12px; }

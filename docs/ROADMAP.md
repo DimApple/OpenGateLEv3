@@ -35,10 +35,10 @@ Design runs **alongside** the feature milestones, not after them. If the new wor
 - Lining: select script text → Mark as Shot; Line existing shot…; remove a selected line.
 - Storyboard links: add a panel to a shot, earlier/later panel, shot overview.
 - **Import shots…** with column mapping (CSV/Excel).
-- **Export CSV**, **Export Excel**, **Export lined script PDF**; shot list in Deliver → Exports and in Project Folders.
+- **Export CSV**, **Export Excel**, **Export PDF** (new), **Export lined script PDF**; shot list in Deliver → Exports and in Project Folders.
 - Respect share-link permissions (`canWrite('shots')`).
 
-**New requirement:** **Export shot list as PDF** (none exists today). It needs a print layout with scene groups, day/night strip colours, and a column choice, and it lives alongside CSV/Excel.
+**Done 2026-12-02:** **Export shot list as PDF** (`src/pdf/shotListPdf.ts`, tests in `src/shotListPdf.test.ts`). Originally: none existed. It needs a print layout with scene groups, day/night strip colours, and a column choice, and it lives alongside CSV/Excel.
 
 **D1: Design foundation** (before Milestone 2, i.e. before OpenPlot's canvas)
 - Turn the Levi look from an override layer into named tokens: colours (charcoal, cream, violet), type scale, spacing, radii, focus states. Today `ui2.css` (≈280 lines) overrides `styles.css` (≈2,900 lines, inherited) with hardcoded values.
