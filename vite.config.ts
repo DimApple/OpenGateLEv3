@@ -67,5 +67,6 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   base: './',
   server: { port: 5173 },
-  test: { environment: 'jsdom', dir: 'src' },
+  // Pin the zone: call-sheet sun times use the machine's zone, so results must not depend on where tests run.
+  test: { environment: 'jsdom', dir: 'src', env: { TZ: 'America/Toronto' } },
 });
