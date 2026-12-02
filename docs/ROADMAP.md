@@ -1,0 +1,46 @@
+# OpenGateLE roadmap
+Owner decisions are marked **Decided** with their date. Change them here, not in chat.
+
+## Platform targets: Decided 2026-12-02
+| Form factor | Status | Meaning |
+|---|---|---|
+| Desktop (Electron, Linux/Windows) | **Primary** | Every feature is designed and tested here first. |
+| Wide browser window (PWA) | **Primary** | Same Levi shell as desktop. |
+| Tablet (iPad / Android, landscape and portrait) | **Secondary** | Must be usable with touch: targets ≥ 44px, no hover-only controls, no tiny drag handles. Tablets wider than 760px already get the desktop shell. |
+| Phone (< 760px) | **Not supported for new work** | The existing phone layout stays and keeps working, but is not extended, tested or designed for. New workspaces (OpenSet, OpenPlot) need not work on phones. Don't delete phone code: removing working code is its own risk, with no payoff. |
+
+Why: the owner judges production tools impractical at phone size. A tablet on set (call sheets, continuity, a lighting plot) is a real use case.
+
+## Design track: Decided 2026-12-02
+Design runs **alongside** the feature milestones, not after them. If the new workspaces are built first and styled later, the design work becomes a retrofit.
+
+**D0: Design audit** (before Milestone 1, no code)
+- Screenshot every workspace and major dialog at desktop width and tablet width.
+- The owner marks what works, what doesn't, and why, in their own words. That list sets the direction, not a borrowed style guide.
+- Inventory what exists: colours, type sizes, spacing, buttons, panels, inspectors.
+
+**D1: Design foundation** (before Milestone 2, i.e. before OpenPlot's canvas)
+- Turn the Levi look from an override layer into named tokens: colours (charcoal, cream, violet), type scale, spacing, radii, focus states. Today `ui2.css` (≈280 lines) overrides `styles.css` (≈2,900 lines, inherited) with hardcoded values.
+- Shared components the new workspaces need: panel, inspector, toolbar, dialog, data table, empty state.
+- Tablet rules: touch target size, `pointer: coarse` behaviour, inspector as an overlay on narrow tablets.
+- Acceptance: existing screens look the same or better (screenshot comparison), and new screens use only tokens.
+
+**D2: Workspace design** (with Milestones 2–5)
+- Each new workspace gets a layout sketch and the owner's sign-off **before** it's built.
+- OpenPlot: canvas first, chrome out of the way. OpenSet: dense, scannable tables.
+
+**D3: Consistency pass** (Milestone 6)
+- One review across every workspace: spacing, wording, shortcuts, dialogs, dark/light.
+
+## Feature milestones (from the master brief, adjusted)
+0. **Audit + source recovery.** Done. See `PWAOPENGATELE/docs/M0-*.md`. Branch `claude/quirky-johnson-j09lmr` reconstructs 1.1.0-alpha.2.
+1. **Shared production data:** versioned migrations, location time zones (fixes call-sheet sun times), setups/continuity/reports collections, scene-reference validation.
+2. **OpenPlot MVP:** extend the existing Shot Designer. Don't replace it.
+3. **OpenPlot advanced:** floor plans, setups, revisions, comparison, SVG/PDF export.
+4. **OpenSet MVP:** dashboard, crew, breakdown, schedule, equipment (most exist; extend).
+5. **OpenSet advanced:** call sheets, daily reports, continuity, OpenPlot links.
+6. **Integration and release:** desktop packaging (Linux, Windows), migration testing, D3.
+
+## Open questions for the owner
+- Are OpenSet and OpenPlot new workspaces on the bottom bar, or regroupings of existing tabs?
+- D0: what, specifically, about the current design do you want to change?
