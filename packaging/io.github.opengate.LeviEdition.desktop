@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=OpenGate Levi Edition
+Comment=Filmmaking production management
+Exec=opengate
+Icon=io.github.opengate.LeviEdition
+Type=Application
+Categories=Office;AudioVideo;
+Terminal=false

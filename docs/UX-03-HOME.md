@@ -1,0 +1,2 @@
+# UX-03 Home screen
+Compact primary actions, secondary actions in More options, searchable recent projects, collapsible credits. No project storage or dependency changes. Future UX pass: review redundant buttons, including Focus Mode, and standardize primary, secondary, icon and destructive controls. Preserve functionality unless explicitly removed. UX-02 remains the parent; user runtime acceptance has not been reported.

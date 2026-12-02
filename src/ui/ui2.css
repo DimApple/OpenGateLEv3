@@ -1,0 +1,263 @@
+/* UI 2.0: application surfaces, not exported document layout. */
+.ui2-shell {
+  --bg:#16161a; --panel:#202026; --panel-2:#2a2a32; --border:#373741;
+  --text:#e9e6ef; --muted:#aca9b7; --accent:#b49ad8; --accent-soft:#3c304e;
+  --accent-2:#c5afe5; --paper:#fffdfa; --radius:8px; --control-radius:6px;
+}
+.ui2-shell .topbar {min-height:48px;padding:6px 14px;background:#1d1d22;border-bottom:1px solid #383841;}
+.ui2-shell .project-title {font-size:14px;font-weight:650;}
+.ui2-shell .topbar-right {gap:4px;}
+.ui2-shell .chrome-action {border:0;background:transparent;border-radius:6px;min-height:30px;}
+.ui2-shell .chrome-action:hover:not(:disabled),.ui2-shell .chrome-action[aria-pressed=true] {background:var(--panel-2);}
+.ui2-shell .levi-workspaces {background:#1d1d22;padding:6px 12px;gap:8px;}
+.ui2-shell .levi-workspaces button {flex:0 1 146px;min-height:39px;gap:9px;font-size:13px;border-radius:7px;}
+.ui2-shell .levi-workspaces button[aria-current=page] {background:#40314f;color:#e4d5fa;box-shadow:inset 0 -2px #b49ad8;}
+.ui2-shell .toolbar {padding:8px 12px;background:var(--panel);gap:7px;border-bottom:1px solid var(--border);}
+.ui2-shell .toolbar button:not(.primary):not([aria-pressed=true]):not([aria-current=page]) {background:transparent;border-color:transparent;}
+.ui2-shell .toolbar button:not(.primary):hover:not(:disabled) {background:var(--panel-2);}
+.ui2-shell .menu,.ui2-shell .more-menu:not(.as-sheet) {border-radius:9px;box-shadow:0 12px 30px #0005;padding:6px;}
+.ui2-shell .modal {border-radius:10px;}
+.ui2-shell .side,.ui2-shell .plan-inspector {background:var(--panel);}
+.ui2-shell .side-tabs {padding:6px;gap:2px;}
+.ui2-shell .side-tabs button {border-radius:5px;}
+.ui2-shell .scene-nav {padding:8px;}
+.ui2-shell .scene-nav li:not(.beat-marker) {min-height:36px;padding:8px 7px;border:1px solid transparent;}
+.ui2-shell .scene-nav li.active {background:var(--accent-soft);border-color:#66547e;}
+.ui2-shell .scene-nav .num {display:grid;place-items:center;background:var(--panel-2);border-radius:5px;padding:4px;font-variant-numeric:tabular-nums;}
+.ui2-scene-search {padding:8px 12px;}
+.ui2-scene-search input {width:100%;background:var(--bg);}
+.ui2-shell .script-editor {background:#17171b;}
+.ui2-shell .screenplay-tools {gap:3px;padding:7px 10px;}
+.ui2-shell .screenplay-tools .script-element {padding:6px 9px;}
+.ui2-shell .levi-plan-tabs {padding:9px 12px;gap:10px;}
+.ui2-shell .levi-plan-tabs button[aria-current=page] {box-shadow:inset 0 -2px var(--accent);border-color:transparent;}
+.ui2-inspector-heading {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:14px;}
+.ui2-inspector-heading button {border:0;background:transparent;font-size:18px;}
+.ui2-shell .shot-groups {padding:12px 14px 40px;}
+.ui2-shell .shot-group {border-radius:8px;margin-bottom:14px;background:var(--panel);}
+.ui2-shell .shot-group-head {padding:11px 12px;background:var(--panel-2);}
+.ui2-shell .table.shots th {background:#292930;color:var(--muted);font-size:11px;}
+.ui2-shell .table.shots td {padding:6px 4px;}
+.ui2-shell .table.shots tbody tr:nth-child(even):not(.plan-linked) {background:#25252b;}
+.ui2-shell .table.shots tbody tr:hover:not(.plan-linked) {background:#33333c;}
+/* Storyboard editing cards are dark; actual frame canvas remains white. */
+.ui2-board-layout {display:flex;flex:1;min-height:0;min-width:0;}
+.ui2-board-layout .sb-scroll {min-width:0;min-height:0;height:auto;}
+.ui2-board-nav {flex:0 0 198px;overflow:auto;padding:12px 8px;background:var(--panel);border-right:1px solid var(--border);}
+.ui2-board-nav h4 {display:flex;justify-content:space-between;padding:4px 8px;color:var(--text);}
+.ui2-board-nav small {color:var(--muted);font-weight:400;}
+.ui2-board-nav button {display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:34px;padding:8px;margin:2px 0;background:transparent;border:0;text-align:left;color:var(--muted);}
+.ui2-board-nav button span:last-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ui2-board-nav button[aria-current=page] {background:var(--accent-soft);color:var(--text);}
+.ui2-board-nav button:hover {background:var(--panel-2);}
+.ui2-shell .sb-panel {background:var(--panel);color:var(--text);font-family:Inter,sans-serif;color-scheme:dark;border:1px solid var(--border);border-radius:8px;padding:10px;}
+.ui2-shell .sb-box,.ui2-shell .sb-head,.ui2-shell .sb-shot,.ui2-shell .sb-panel .richtext {border-color:var(--border);}
+.ui2-shell .sb-label,.ui2-shell .sb-check,.ui2-shell .sb-more,.ui2-shell .sb-actions .icon-btn,.ui2-shell .sb-panel .richtext-bar button {color:var(--muted)!important;}
+.ui2-shell .sb-panel input:not([type=checkbox]),.ui2-shell .sb-panel select {font:inherit;color:var(--text);}
+.ui2-shell .sb-panel input:hover,.ui2-shell .sb-panel select:hover {border-color:var(--border);}
+.ui2-shell .sb-panel input:focus,.ui2-shell .sb-panel select:focus {border-color:var(--accent);}
+.ui2-shell .sb-panel select option {background:var(--panel);color:var(--text);}
+.ui2-shell .sb-check input {accent-color:var(--accent);}
+.ui2-shell .sb-lens input {border-bottom-color:var(--border)!important;}
+.ui2-shell .sb-panel .richtext-body .ProseMirror {font:13px/1.6 Inter,sans-serif;background:none;}
+.ui2-shell .sb-panel .sb-actions button.small {background:var(--panel-2);color:var(--text);border-color:var(--border);}
+.ui2-shell .sb-canvas,.ui2-shell .sb-upload {color:#24242a;color-scheme:light;}
+.ui2-shell .sb-panel.plan-linked,.ui2-shell .sb-panel.plan-selected-panel {border-color:var(--accent);}
+.ui2-shell .sb-scene-head h4 {font-family:Inter,sans-serif;}
+.ui2-shell .sb-scene-head {padding:12px 4px;}
+/* Office: actual collapsible navigator and selected-template preview. */
+.ui2-office-heading {display:flex;align-items:center;justify-content:space-between;gap:5px;}
+.ui2-office-heading button {padding:5px;border:0;background:transparent;}
+.ui2-shell .office-nav.office-sidebar {width:214px;flex-basis:214px;padding:16px 10px;gap:17px;}
+.ui2-shell .office-nav-group button {display:flex;align-items:center;gap:9px;font-size:13px;min-height:36px;}
+.ui2-nav-icon {display:inline-flex;flex:none;}
+.ui2-shell .office-nav.office-sidebar.ui2-collapsed {width:54px;flex-basis:54px;padding:10px 5px;}
+.ui2-collapsed .ui2-office-heading strong,.ui2-collapsed .office-nav-group>span,.ui2-collapsed .ui2-nav-text {display:none;}
+.ui2-collapsed .ui2-office-heading,.ui2-collapsed .office-nav-group button {justify-content:center;}
+.ui2-shell .office-library {padding:20px;}
+.ui2-shell .office-library h1,.ui2-home .office-library h1 {font-size:23px;font-weight:650;}
+.ui2-shell .office-library .toolbar,.ui2-home .office-library .toolbar {background:transparent;border-bottom:0;padding:6px 0 10px;}
+.ui2-shell .office-document-grid,.ui2-home .office-document-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:14px;}
+.ui2-shell .office-document-card,.ui2-home .office-document-card {border-radius:9px;padding:10px;background:var(--panel);}
+.ui2-shell .office-document-preview,.ui2-home .office-document-preview {height:160px;background:var(--bg);border-radius:6px;}
+.ui2-shell .office-document-list .office-document-preview,.ui2-home .office-document-list .office-document-preview {height:48px;}
+.office-template-layout {grid-template-columns:minmax(0,1fr) minmax(235px,31%);gap:18px;}
+.office-template-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr));gap:10px;}
+.office-template-card {min-height:116px;justify-content:flex-start;padding:13px;gap:7px;border-radius:9px;}
+.template-card-top {display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--accent);}
+.template-card-top svg {width:24px;height:24px;}
+.template-source-label {font-size:9px;}
+.office-template-card strong {line-height:1.3;overflow-wrap:anywhere;}
+.template-formats {margin-top:auto;font-size:10px;letter-spacing:.04em;color:var(--muted);}
+.office-template-detail {border-radius:9px;gap:12px;padding:16px;}
+.office-template-detail h2 {font-size:19px;}
+.template-detail-preview {height:320px;background:var(--bg);border-radius:6px;padding:8px;}
+.template-detail-preview canvas {box-shadow:0 3px 9px #0003;}
+.office-template-detail button.template-create-copy {display:flex;justify-content:center;align-items:center;gap:8px;min-height:38px;background:var(--accent);color:var(--accent-text);}
+.template-download {border:1px solid var(--border);border-radius:6px;padding:7px 10px;}
+.template-download summary {cursor:pointer;display:flex;align-items:center;gap:7px;}
+.template-download button {margin-top:7px;margin-right:6px;}
+/* PDF modes preserve existing handlers, canvas coordinates and drawing layers. */
+.ui2-shell .office-pdf {border:0;min-height:0;}
+.ui2-shell .office-pdf-modebar,.ui2-home .office-pdf-modebar {background:var(--panel);padding:10px 12px;}
+.ui2-shell .office-pdf-thumbs,.ui2-home .office-pdf-thumbs {padding:12px;background:var(--panel);}
+.ui2-shell .office-pdf-thumb,.ui2-home .office-pdf-thumb {background:var(--bg);padding:8px;border-radius:6px;}
+.ui2-shell .office-pdf-scroll {padding:20px;background:#151519;}
+.ui2-shell .office-annotation-side {background:var(--panel);border-right:0;border-left:1px solid var(--border);order:2;}
+.ui2-shell .office-annotation-tools {padding:8px 12px;}
+.ui2-shell .office-page-card {border-radius:8px;}
+.ui2-deliver-heading {padding:8px 2px 12px;}
+.ui2-deliver-heading h2 {font-size:26px;}
+.ui2-deliver-heading p {margin:4px 0;}
+.ui2-shell .shoot-tab {padding:22px;}
+.ui2-shell .report-card {padding:16px;min-height:145px;border-radius:9px;}
+.ui2-shell .report-card h3 {font-size:15px;}
+/* Home dashboard with real project counts, not invented project art. */
+.ui2-home .home-main {padding:36px 36px;}
+.ui2-home .home-inner {width:1150px;}
+.ui2-home .home-side {padding:24px 14px;}
+.ui2-home-heading {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;}
+.ui2-home-heading h1 {font-size:34px;margin:6px 0;letter-spacing:-.035em;}
+.ui2-eyebrow {color:var(--accent);font-size:11px;font-weight:600;letter-spacing:.13em;}
+.ui2-project-count {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 10px;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:14px 18px;}
+.ui2-project-count svg {color:var(--accent);}
+.ui2-project-count strong {font-size:24px;}
+.ui2-project-count span {grid-column:1/-1;font-size:11px;color:var(--muted);}
+.ui2-home .home-actions {margin:18px 0 30px;}
+.ui2-project-controls {display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.ui2-home .ui2-project-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px;}
+.ui2-home .ui2-project-grid li {align-items:flex-start;position:relative;overflow:hidden;border-radius:10px;}
+.ui2-home .ui2-project-grid li>button.link {width:100%;padding:12px;gap:7px;}
+.ui2-home .ui2-project-grid li>button.icon-btn {position:absolute;right:12px;top:12px;background:var(--panel);border-radius:5px;padding:4px;}
+.ui2-project-art {display:grid;place-items:center;width:100%;height:100px;background:var(--accent-soft);border-radius:6px;color:var(--accent);}
+.ui2-project-art svg {height:36px;width:36px;}
+.ui2-project-list .ui2-project-art {display:none;}
+@media(max-width:1100px){.ui2-board-nav{flex-basis:160px;}.ui2-shell .office-nav.office-sidebar:not(.ui2-collapsed){width:180px;flex-basis:180px;}}
+@media(max-width:900px){.ui2-board-nav{display:none;}.office-template-layout{grid-template-columns:minmax(0,1fr);}.ui2-home .home-main{padding:20px;}.ui2-shell .office-nav.office-sidebar:not(.ui2-collapsed){width:148px;flex-basis:148px;}.ui2-shell .office-library{padding:12px;}}
+@media(max-width:650px){.ui2-home-heading{align-items:flex-start;flex-wrap:wrap;}.ui2-home .home-main{padding:12px;}.ui2-shell .levi-workspaces button{flex:1 1 auto;min-width:0;padding:5px;gap:4px;}.ui2-shell .office-nav.office-sidebar:not(.ui2-collapsed){width:116px;flex-basis:116px;}.ui2-shell .office-nav-group button{gap:4px;}.ui2-shell .office-nav-group .ui2-nav-icon{display:none;}.ui2-shell .office-pdf-scroll{padding:8px;}.ui2-shell .office-annotation-side{order:0;}}
+
+/* Only show the fallback scene dropdown when the sidebar is hidden or there is insufficient width. */
+@media(min-width:901px){.ui2-board-scene-select-redundant{display:none;}}
+@media(max-width:900px){.ui2-board-nav-toggle{display:none;}}
+.ui2-shell .tab-body > .office-pdf {height:100%;}
+
+/* Beta 2: consistent interaction hierarchy across existing workspaces.
+   Limit styling to UI chrome; do not change exported or document geometry. */
+.ui2-shell .topbar { min-height:44px; padding:4px 12px; }
+.ui2-shell .toolbar { padding-block:6px; gap:5px; }
+.ui2-shell .toolbar button, .ui2-shell .chrome-action { min-height:30px; }
+.ui2-shell .toolbar button:focus-visible, .ui2-home button:focus-visible,
+.ui2-shell .levi-workspaces button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.ui2-shell .levi-workspaces { border-top:1px solid var(--border); }
+.ui2-shell .levi-workspaces button:not([aria-current=page]) { border-color:transparent; background:transparent; }
+.ui2-shell .levi-workspaces button:not([aria-current=page]):hover { background:var(--panel-2); }
+.ui2-shell .scene-nav li:not(.beat-marker) { min-height:32px; padding:5px 7px; }
+.ui2-shell .screenplay-tools .script-element { padding:5px 8px; }
+.ui2-shell .shot-group { border-radius:6px; }
+.ui2-shell .shot-group-head { padding:8px 10px; }
+.ui2-shell .table.shots th { text-transform:none; font-weight:600; letter-spacing:0; }
+.ui2-shell .table.shots td { padding:5px 4px; }
+.ui2-shell .sb-panel { padding:8px; gap:8px; }
+.ui2-shell .sb-canvas { border-radius:3px; }
+.ui2-shell .office-nav-group button:not([aria-current=page]):hover { background:var(--panel-2); }
+.ui2-shell .office-document-card,.ui2-home .office-document-card { padding:8px; border-radius:7px; }
+.ui2-shell .office-document-card:hover,.ui2-home .office-document-card:hover { border-color:var(--accent); }
+.ui2-shell .office-document-preview,.ui2-home .office-document-preview { height:176px; }
+.ui2-shell .office-document-list .office-document-preview,.ui2-home .office-document-list .office-document-preview { height:48px; }
+.ui2-shell .office-template-detail,.ui2-home .office-template-detail { border-radius:7px; }
+.ui2-shell .office-annotation-tools button[aria-pressed=true],.ui2-home .office-annotation-tools button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent); }
+.ui2-shell .office-pdf-modebar,.ui2-home .office-pdf-modebar { padding:7px 10px; }
+.ui2-shell .report-card { min-height:132px; padding:14px; }
+.ui2-shell .report-card h3 { margin-top:0; }
+.ui2-home .ui2-project-grid li { border-radius:7px; }
+.ui2-home .ui2-project-art { height:120px; }
+.ui2-home .home-actions { gap:8px; margin-bottom:24px; }
+@media(pointer:coarse){.ui2-shell .toolbar button,.ui2-shell .chrome-action,.ui2-shell .levi-workspaces button{min-height:44px;}}
+
+/* Beta 3 — clearer hierarchy, fewer nested boxes, one navigation language.
+   All changes target application chrome, not PDF coordinates or page layouts. */
+.ui2-shell .topbar { background:var(--panel); gap:8px; }
+.ui2-shell .topbar-right { gap:3px; }
+.ui2-shell .menu-btn { border-color:transparent; background:transparent; border-radius:4px; }
+.ui2-shell .menu-btn:hover:not(:disabled),.ui2-shell .menu-btn[aria-expanded=true] { background:var(--panel-2); color:var(--text); }
+.ui2-shell .chrome-action { min-width:32px; padding-inline:7px; }
+.ui2-shell .chrome-action[aria-expanded=true],.ui2-shell .chrome-action[aria-pressed=true] { background:var(--accent-soft); color:var(--accent); }
+.ui2-shell .save-state { font-size:11px; font-variant-numeric:tabular-nums; padding-inline:4px; }
+.ui2-shell .levi-workspaces { background:var(--panel); gap:4px; padding:5px 12px; }
+.ui2-shell .levi-workspaces button { border:0; border-radius:5px; box-shadow:none; }
+.ui2-shell .levi-workspaces button[aria-current=page] { background:var(--accent-soft); color:var(--accent); box-shadow:inset 0 -2px var(--accent); }
+.ui2-shell .project-side { width:210px; padding:8px 6px; }
+.ui2-shell .project-side.collapsed { width:52px; }
+.ui2-shell .project-side-section { min-height:32px; font-size:13px; font-weight:500; }
+.ui2-shell .project-side-tabs { padding-left:17px; }
+.ui2-shell .project-side-tabs button { font-size:12px; min-height:30px; }
+.ui2-shell .project-side-private { font-size:10px; }
+.ui2-shell .office-nav.office-sidebar { gap:12px; }
+.ui2-shell .office-nav-group>span { padding-block:4px; letter-spacing:.09em; font-weight:600; }
+.ui2-shell .office-nav-group button { min-height:34px; padding:7px 9px; }
+.ui2-shell .office-nav-group button[aria-current=page] { box-shadow:inset 2px 0 var(--accent); }
+.ui2-shell .scene-nav li.active { border-color:transparent; box-shadow:inset 2px 0 var(--accent); }
+.ui2-shell .scene-nav .num { background:transparent; }
+.ui2-shell .scene-nav li.active .num { background:var(--panel-2); }
+.ui2-shell .screenplay-tools .script-element { border:0; border-radius:4px; }
+.ui2-shell .screenplay-tools .script-element[aria-pressed=true] { box-shadow:inset 0 -2px var(--accent); }
+.ui2-shell .levi-plan-tabs button { border:0; border-radius:4px; }
+.ui2-shell .shot-group-head { background:var(--panel); }
+.ui2-shell .table.shots th { background:var(--panel); border-bottom:1px solid var(--border); }
+.ui2-shell .table.shots tbody tr:nth-child(even):not(.plan-linked):not(.sel) { background:color-mix(in srgb,var(--panel-2) 35%,var(--panel)); }
+.ui2-shell .table.shots tbody tr:hover:not(.plan-linked):not(.sel) { background:var(--panel-2); }
+.ui2-shell .sb-scene-head { border-bottom:1px solid var(--border); margin-bottom:8px; }
+.ui2-shell .sb-panel { border-radius:5px; box-shadow:none; }
+.ui2-shell .sb-panel .sb-actions button.small { border-color:transparent; background:transparent; }
+.ui2-shell .sb-panel .sb-actions button.small:hover:not(:disabled) { background:var(--panel-2); }
+.ui2-shell .office-document-grid,.ui2-home .office-document-grid { gap:12px; }
+.ui2-shell .office-document-card,.ui2-home .office-document-card { border-color:transparent; box-shadow:none; }
+.ui2-shell .office-document-card:hover,.ui2-home .office-document-card:hover { border-color:var(--accent); }
+.ui2-shell .office-document-card:focus-within,.ui2-home .office-document-card:focus-within { border-color:var(--accent); }
+.ui2-shell .office-document-actions button,.ui2-home .office-document-actions button { border-color:transparent; background:transparent; }
+.ui2-shell .office-document-actions button:hover:not(:disabled),.ui2-home .office-document-actions button:hover:not(:disabled) { background:var(--panel-2); }
+.ui2-shell .office-template-card:not([aria-pressed=true]),.ui2-home .office-template-card:not([aria-pressed=true]) { border-color:transparent; }
+.ui2-shell .office-template-card:hover:not(:disabled),.ui2-home .office-template-card:hover:not(:disabled) { border-color:var(--accent); }
+.ui2-shell .office-template-detail,.ui2-home .office-template-detail { border-radius:5px; }
+.ui2-shell .office-template-detail h2,.ui2-home .office-template-detail h2 { letter-spacing:-.015em; }
+.ui2-shell .office-pdf-modebar,.ui2-home .office-pdf-modebar { gap:4px; }
+.ui2-shell .office-pdf-modebar button,.ui2-home .office-pdf-modebar button { border-color:transparent; }
+.ui2-shell .office-pdf-thumb:not([aria-current=page]),.ui2-home .office-pdf-thumb:not([aria-current=page]) { border-color:transparent; }
+.ui2-shell .office-pdf-thumb[aria-current=page],.ui2-home .office-pdf-thumb[aria-current=page] { border-color:var(--accent); }
+.ui2-shell .office-annotation-tools button[aria-pressed=true],.ui2-home .office-annotation-tools button[aria-pressed=true] { box-shadow:inset 0 -2px var(--accent); }
+.ui2-shell .report-card { border-radius:5px; box-shadow:none; }
+.ui2-shell .report-card h3 { font-weight:600; }
+.ui2-home .ui2-project-count { border-color:transparent; border-radius:5px; }
+.ui2-home .ui2-project-grid li { border-color:transparent; border-radius:5px; }
+.ui2-home .ui2-project-grid li:hover,.ui2-home .ui2-project-grid li:focus-within { border-color:var(--accent); }
+.ui2-shell .modal-head,.ui2-shell .modal-foot,.ui2-home .modal-head,.ui2-home .modal-foot { padding-inline:16px; }
+@media(max-width:900px){.ui2-shell .project-side:not(.collapsed){width:178px;}.ui2-shell .topbar{padding-inline:6px;}}
+@media(pointer:coarse){.ui2-shell .chrome-action,.ui2-shell .project-side-section,.ui2-shell .project-side-tabs button,.ui2-shell .office-nav-group button,.ui2-shell .levi-workspaces button{min-height:44px;}}
+
+/* RC1: align existing chrome, without touching editor geometry or document output. */
+.ui2-home .home-side-foot .rc-version { font-size:11px; line-height:1.5; overflow-wrap:anywhere; margin-bottom:4px; }
+.ui2-home .ui2-home-heading { align-items:center; gap:18px; margin-bottom:22px; }
+.ui2-home .home-recent-heading { gap:12px; flex-wrap:wrap; padding-bottom:8px; border-bottom:1px solid var(--border); }
+.ui2-home .ui2-project-controls { flex-wrap:wrap; }
+.ui2-home .ui2-project-grid li { border-radius:7px; }
+.ui2-home .ui2-project-grid li>button.link { padding:10px; }
+.ui2-home .ui2-project-art { border-radius:4px; }
+.ui2-shell .levi-workspaces { gap:6px; padding-block:5px; }
+.ui2-shell .levi-workspaces button { font-weight:500; min-height:36px; }
+.ui2-shell .topbar-right .chrome-action { border-radius:5px; }
+.ui2-shell .scene-nav li:not(.beat-marker) { line-height:1.4; }
+.ui2-shell .shot-group-head { min-height:34px; }
+.ui2-shell .table.shots th { font-size:12px; vertical-align:middle; }
+.ui2-shell .plan-inspector .field { margin-block:10px; }
+.ui2-shell .sb-scene-head { padding-block:8px; }
+.ui2-shell .office-nav-group button, .ui2-home .office-nav-group button { line-height:1.4; }
+.ui2-shell .office-document-card, .ui2-home .office-document-card { border-radius:7px; }
+.ui2-shell .office-document-info, .ui2-home .office-document-info { min-width:0; }
+.ui2-shell .office-document-info strong, .ui2-home .office-document-info strong { overflow-wrap:anywhere; }
+.ui2-shell .office-template-detail, .ui2-home .office-template-detail { gap:12px; }
+.ui2-shell .office-pdf-modebar, .ui2-home .office-pdf-modebar { align-items:center; flex-wrap:wrap; }
+.ui2-shell .report-card { min-width:0; overflow-wrap:anywhere; }
+.ui2-shell .modal-foot, .ui2-home .modal-foot { gap:8px; flex-wrap:wrap; }
+.ui2-shell button:focus-visible, .ui2-home button:focus-visible, .ui2-home a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+@media(max-width:650px) { .ui2-home .ui2-home-heading { align-items:flex-start; } }
+@media(pointer:coarse) { .ui2-shell .levi-workspaces button { min-height:44px; } }

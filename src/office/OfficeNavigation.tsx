@@ -1,0 +1,9 @@
+import type { TabId } from '../App';
+import { useState } from 'react';
+import { ToolbarIcon } from '../ui/ToolbarIcon';
+import { WorkspaceIcon } from '../ui/WorkspaceIcon';
+const groups:{name:string;ids:TabId[]}[]=[{name:'Documents',ids:['docs']},{name:'Finance',ids:['budget','funding','expenses']},{name:'Administration',ids:['contacts','licenses']}];
+export default function OfficeNavigation({tabs,active,templates,onSelect,onTemplates}:{tabs:{id:TabId;label:string}[];active:TabId;templates:boolean;onSelect:(id:TabId)=>void;onTemplates:()=>void}){
+ const [collapsed,setCollapsed]=useState(false);
+ return <nav className={`office-nav office-sidebar ${collapsed?'ui2-collapsed':''}`} aria-label="Office tools"><div className="ui2-office-heading"><strong>Office</strong><button type="button" aria-label={collapsed?'Expand Office navigation':'Collapse Office navigation'} aria-expanded={!collapsed} onClick={()=>setCollapsed(v=>!v)}><ToolbarIcon name="panel"/></button></div>{groups.map(g=>{const entries=g.ids.map(id=>tabs.find(t=>t.id===id)).filter((x):x is {id:TabId;label:string}=>!!x);return entries.length>0&&<div className="office-nav-group" key={g.name}><span>{g.name}</span>{entries.map(t=><button key={t.id} aria-current={active===t.id&&!templates?'page':undefined} title={t.label} aria-label={t.id==='docs'?'Document library':t.label} onClick={()=>onSelect(t.id)}><span className="ui2-nav-icon"><WorkspaceIcon tab={t.id==='docs'?'docs':g.name==='Finance'?'reports':'screenplay'}/></span><span className="ui2-nav-text">{t.id==='docs'?'Document library':t.label}</span></button>)}{g.name==='Documents'&&<button aria-current={active==='docs'&&templates?'page':undefined} title="Production templates" aria-label="Production templates" onClick={onTemplates}><span className="ui2-nav-icon"><WorkspaceIcon tab="storyboard"/></span><span className="ui2-nav-text">Production templates</span></button>}</div>;})}</nav>;
+}

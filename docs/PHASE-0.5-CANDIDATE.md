@@ -1,0 +1,6 @@
+# Phase 0.5 candidate A — unverified
+Baseline: user reported 284/284 tests, 7/7 Linux smoke checks, production build 4.87 s, main chunk 2217.20 kB.
+Changes: disable PDF.js eval-based font compilation (mitigation for GHSA-wgrm-67xf-hhpq); defer all four production static JSZip imports until use. No dependency versions or lockfile changed. No Office features.
+Not verified: compilation, tests, runtime, performance, Windows. Registry DNS unavailable in assistant environment. PDF.js mitigation does not remove audit advisory. Other vulnerabilities remain. No OFT code/assets imported. OFT README declares GPL code, CC BY-SA docs/templates, CC0 legal forms; branding excluded, detailed per-tool audit incomplete.
+Local verification in separate extracted directory: npm ci; npm run typecheck; npm test; npm run build; npm run desktop; npm audit. Repeat baseline smoke checks plus PDF screenplay import, ZIP project save/open, Highland/Celtx import, export everything and social ZIP export. Use synthetic project or backup. Do not use untrusted documents until dependency remediation is verified.
+Next: controlled dependency upgrades with lockfile and tests after each; quantitative startup/RSS measurement; Windows and Flatpak checks; remaining OFT audit. No Phase 1.

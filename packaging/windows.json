@@ -1,0 +1,21 @@
+{
+  "appId": "opengate-levi-edition",
+  "productName": "OpenGate Levi Edition",
+  "directories": {
+    "output": "release"
+  },
+  "win": {
+    "icon": "desktop/icon.ico",
+    "target": "nsis",
+    "artifactName": "OpenGate-Levi-Edition-${version}-Windows-x64-Setup.${ext}",
+    "executableName": "OpenGate-Levi-Edition"
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "runAfterFinish": true
+  }
+}
