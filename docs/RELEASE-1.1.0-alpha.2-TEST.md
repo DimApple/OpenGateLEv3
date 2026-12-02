@@ -14,11 +14,12 @@ Artifacts: `OpenGate-Levi-Edition-1.1.0-alpha.2-x86_64.flatpak` and `OpenGate-Le
 | 6 | No web-app status panel in the desktop app | ✅ | ✅ |
 | 7 | Ctrl-based shortcut labels | ✅ | ✅ |
 | 8 | Narrow window keeps the desktop shell | ✅ | ✅ |
-| 9 | Office PDF edit and export | **not tested**: a text DOCUMENT was exported instead (exports HTML by design; see KNOWN_ISSUES.md) | ✅ per owner (item tested unclear) |
+| 9 | Office PDF edit and export (edit a real PDF, save, verify in an external viewer) | ✅ | not tested |
 | 10 | Call sheet PDF from the sample production | ✅ | ✅ |
 | 11 | Excel export opens | ✅ | ✅ |
 | 12 | Uninstall and reinstall keeps projects | n/a | ✅ |
 
 Notes
 - The Windows installer launches. Earlier releases recorded a launch failure (KNOWN_ISSUES.md), and that is not reproduced in this build.
-- Item 9 must be re-run with an actual PDF file (cards labelled PDF, not DOCUMENT) on both platforms. The PDF page tools are the only feature that uses the pdf-lib dependency changed in this release.
+- Item 9 passes on Flatpak: a real PDF was edited, saved and verified. This is the only feature that uses the pdf-lib dependency changed in this release.
+- **Windows column unconfirmed.** After testing, the owner reported that "the Windows program makes my laptop wig out". Still to establish: whether it ran on real Windows or under Wine, what the symptom is, and when it happens. Until then, treat every Windows ✅ above as provisional.
