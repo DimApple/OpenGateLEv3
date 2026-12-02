@@ -3,7 +3,7 @@ import { Field } from '../components/common';
 import { boardShots, insertFrame, reassignFrame, reorderFrame } from '../script/storyboard';
 import { useDerived, useProject, useStore } from '../store/project';
 import { canWrite, tabHidden } from '../sync/state';
-import { useNarrow } from '../ui/responsive';
+import { useCompactDesktop, useNarrow } from '../ui/responsive';
 import { ShotsTab } from './ShotsTab';
 const StoryboardTab = lazy(() => import('./StoryboardTab').then(({ StoryboardTab }) => ({ default: StoryboardTab })));
 
@@ -28,11 +28,14 @@ export function PlanWorkspace({ layout, focus, onLayout, scene, jump, onSceneCha
   const derived = useDerived();
   const update = useStore((state) => state.update);
   const narrow = useNarrow();
+  // Tablets and small windows start with the inspector closed so the shot list gets the width;
+  // an explicit open/close choice is remembered either way.
+  const roomy = !narrow && !useCompactDesktop();
   const [inspector, setInspector] = useState(() => {
     try {
       const saved = localStorage.getItem('slateline.planInspector');
-      return saved === 'open' || (saved !== 'closed' && !narrow);
-    } catch { return !narrow; }
+      return saved === 'open' || (saved !== 'closed' && roomy);
+    } catch { return roomy; }
   });
   const [selection, setSelection] = useState<{ shotId: string; frameId?: string }>();
   const root = useRef<HTMLDivElement>(null);

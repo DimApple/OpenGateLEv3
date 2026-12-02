@@ -22,6 +22,7 @@ import { download, safeName } from '../io/files';
 import { MoreMenu } from '../components/More';
 import { LongPress } from '../components/ActionSheet';
 import { shotListCsv, shotListXlsx } from '../io/reports';
+import { stripColor } from '../schedule/engine';
 
 export function blankShot(sceneId: string | null, order: number, shotNumber: string): Shot {
   return {
@@ -255,15 +256,20 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, s
         </div>
         <div className="shot-groups" ref={listRef}>
           {!d.scenes.length && <p className="muted small">No script yet — add shots below, or add scenes with “+ Scene”. They'll line up with the script when you write or import it.</p>}
+          {groups.some((g) => g.shots.length > 0) && (
+            // One header row for the whole list (desktop/tablet). Per-scene header rows below remain for the phone card layout.
+            <table className="table shots shots-head" aria-hidden="true"><colgroup><col className="c-sel" /><col className="c-num" /><col /><col className="c-type" /><col className="c-angle" /><col className="c-lens" /><col className="c-move" /><col className="c-subject" /><col className="c-dur" /><col className="c-prio" /><col className="c-act" /></colgroup><thead><tr><th /><th>#</th><th>Description</th><th>Type</th><th>Angle</th><th>Lens</th><th>Move</th><th>Subject</th><th>Dur.</th><th>Priority</th><th /></tr></thead></table>
+          )}
           {groups.map(({ scene, shots }) => (
-            <div key={scene?.id ?? 'none'} className="shot-group" data-shot-scene={scene?.id ?? 'none'} onDoubleClick={(e) => { const t = e.target as HTMLElement; if (!t.closest('tr, button, input, select')) addShot(scene?.id ?? null); }} title="Double-click to add a shot">
+            <div key={scene?.id ?? 'none'} className={`shot-group${shots.length ? '' : ' is-empty'}`} style={scene ? ({ '--strip': stripColor(p, scene) } as React.CSSProperties) : undefined} data-shot-scene={scene?.id ?? 'none'} onDoubleClick={(e) => { const t = e.target as HTMLElement; if (!t.closest('tr, button, input, select')) addShot(scene?.id ?? null); }} title="Double-click to add a shot">
               <div className="shot-group-head">
                 {scene ? <><b>{scene.number}</b> <span>{scene.heading}</span></> : <><b>No scene</b> <span className="muted">Shots not tied to a scene yet — pick one under ⋯</span></>}
-                <span className="muted small">{shots.length} shots</span>
+                <span className="muted small shot-count-n">{shots.length === 0 ? 'No shots' : shots.length === 1 ? '1 shot' : `${shots.length} shots`}</span>
                 <button className="small" onClick={() => addShot(scene?.id ?? null)}>+ Shot</button>
               </div>
               {shots.length > 0 && (
                 <table className="table shots cards-on-phone">
+                  <colgroup><col className="c-sel" /><col className="c-num" /><col /><col className="c-type" /><col className="c-angle" /><col className="c-lens" /><col className="c-move" /><col className="c-subject" /><col className="c-dur" /><col className="c-prio" /><col className="c-act" /></colgroup>
                   <thead><tr><th /><th>#</th><th>Description</th><th>Type</th><th>Angle</th><th>Lens</th><th>Move</th><th>Subject</th><th>Dur.</th><th>Priority</th><th /></tr></thead>
                   <tbody>
                     {shots.map((sh, i) => (

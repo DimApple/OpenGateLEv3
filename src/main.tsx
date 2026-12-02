@@ -19,6 +19,7 @@ import '@fontsource/courier-prime/700.css';
 import '@fontsource/courier-prime/700-italic.css';
 import './styles.css';
 import './ui/ui2.css';
+import './ui/levi.css';
 
 if (location.protocol === 'opengate:') document.title = 'OpenGate Levi Edition';
 

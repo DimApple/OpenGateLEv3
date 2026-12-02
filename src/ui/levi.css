@@ -1,0 +1,117 @@
+/*
+ * Levi design system, v1 (2026-12-02). Loaded after styles.css and ui2.css.
+ * Applies to the desktop/tablet shell (.ui2-shell) and Home (.ui2-home) only; the phone layout is frozen.
+ * Rules (docs/ROADMAP.md, "Design direction"):
+ *   violet = what you're touching or what's active; cream = film materials only, never a button;
+ *   stripboard colours = day/night only; everything else neutral grey; space instead of boxes.
+ */
+
+/* ---------- Tokens ---------- */
+.ui2-shell, .ui2-home {
+  --bg: #18181b;
+  --panel: #1e1e22;
+  --panel-2: #27272d;
+  --panel-3: #303037;
+  --border: rgba(255, 255, 255, .08);
+  --hairline: rgba(255, 255, 255, .05);
+  --text: #ececf0;
+  --muted: #9a97a6;
+  --faint: #6e6b7d;
+  --accent: #b49ad8;
+  --accent-2: #c5afe5;
+  --accent-soft: rgba(180, 154, 216, .16);
+  --accent-line: rgba(180, 154, 216, .4);
+  --accent-text: #1b1424;
+  --cream: #f0e6d2;
+  --cream-text: #1d1a16;
+  --radius: 10px;
+  --control-radius: 8px;
+}
+:root[data-theme="light"] .ui2-shell, :root[data-theme="light"] .ui2-home {
+  --bg: #f5f5f7; --panel: #ffffff; --panel-2: #f0f0f3; --panel-3: #e6e6ea;
+  --border: rgba(0, 0, 0, .1); --hairline: rgba(0, 0, 0, .06);
+  --text: #1d1d22; --muted: #6b6878; --faint: #9a97a6;
+  --accent: #76599d; --accent-2: #654989; --accent-soft: rgba(118, 89, 157, .12); --accent-line: rgba(118, 89, 157, .35); --accent-text: #ffffff;
+}
+
+/* ---------- Controls: quiet by default, violet only when primary or active ---------- */
+/* Low priority on purpose (:where): these are defaults for plain controls. Anything with its own class
+   (call-sheet buttons, the storyboard canvas, the title field…) keeps its own look. */
+:where(.ui2-shell, .ui2-home) button { border-color: transparent; background: var(--panel-2); border-radius: var(--control-radius); }
+:where(.ui2-shell, .ui2-home) button:hover:not(:disabled) { border-color: transparent; background: var(--panel-3); }
+:where(.ui2-shell, .ui2-home) button.primary { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+:where(.ui2-shell, .ui2-home) button.primary:hover:not(:disabled) { background: var(--accent-2); }
+:where(.ui2-shell, .ui2-home) button.icon-btn, :where(.ui2-shell, .ui2-home) button.link { background: none; }
+:where(.ui2-shell, .ui2-home) button.icon-btn:hover:not(:disabled) { background: var(--panel-2); }
+:where(.ui2-shell, .ui2-home) button.link { text-decoration: none; font-weight: 550; }
+:where(.ui2-shell) button[aria-pressed=true], :where(.ui2-shell) button[aria-current=page] { background: var(--accent-soft); color: var(--text); }
+:where(.ui2-shell, .ui2-home) :is(input, select, textarea) { background: var(--panel-2); border-color: transparent; border-radius: var(--control-radius); }
+:where(.ui2-shell, .ui2-home) :is(input, select, textarea):hover { border-color: var(--border); }
+:where(.ui2-shell, .ui2-home) :is(input, select, textarea):focus { outline: 2px solid var(--accent-line); outline-offset: 0; border-color: transparent; }
+:where(.ui2-shell) :is(.badge, .chip) { border-color: transparent; background: var(--panel-2); }
+
+/* ---------- Chrome ---------- */
+.ui2-shell .topbar { background: var(--bg); border-bottom-color: var(--hairline); }
+.ui2-shell .toolbar { background: var(--bg); border-bottom-color: var(--hairline); }
+.ui2-shell .levi-workspaces { background: var(--bg); border-top: 1px solid var(--hairline); }
+.ui2-shell .levi-workspaces button { background: transparent; color: var(--muted); }
+.ui2-shell .levi-workspaces button:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
+.ui2-shell .levi-workspaces button[aria-current=page] { background: var(--accent-soft); color: var(--text); box-shadow: none; }
+.ui2-shell .levi-plan-tabs button[aria-current=page] { box-shadow: none; }
+.ui2-shell .menu, .ui2-shell .more-menu:not(.as-sheet) { border-color: var(--border); background: var(--panel); }
+.ui2-shell .modal { border-color: var(--border); }
+.ui2-shell .side, .ui2-shell .plan-inspector { background: var(--panel); border-color: var(--hairline); }
+
+/* ---------- Tables: hairlines, no zebra ---------- */
+.ui2-shell .table th { background: transparent; color: var(--faint); font-weight: 550; font-size: 11.5px; letter-spacing: .02em; border-color: var(--hairline); }
+.ui2-shell .table td { border-color: var(--hairline); }
+.ui2-shell .table tbody tr:nth-child(even):not(.plan-linked) { background: transparent; }
+.ui2-shell .table tbody tr:hover:not(.plan-linked) { background: var(--panel-2); }
+
+/* ---------- Shot List ---------- */
+.ui2-shell .shot-groups { overflow: auto; padding: 0 14px 40px; }
+.ui2-shell .shot-group { background: transparent; border: 0; border-radius: 0; margin: 0; overflow: visible; }
+.ui2-shell .shot-group-head { position: relative; background: transparent; border: 0; padding: 18px 10px 6px 18px; gap: 12px; align-items: baseline; }
+.ui2-shell .shot-group-head::before { content: ""; position: absolute; left: 4px; top: 19px; bottom: 7px; width: 4px; border-radius: 2px; background: var(--strip, var(--panel-3)); }
+.ui2-shell .shot-group-head b { font-weight: 650; min-width: 18px; }
+.ui2-shell .shot-group-head span:first-of-type { font-family: inherit; font-weight: 600; font-size: 12.5px; letter-spacing: .04em; color: var(--text); }
+.ui2-shell .shot-group-head .shot-count-n { color: var(--faint); font-size: 12px; }
+.ui2-shell .shot-group-head button.small { background: none; color: var(--accent); font-weight: 550; padding: 2px 6px; }
+.ui2-shell .shot-group-head button.small:hover:not(:disabled) { background: var(--accent-soft); }
+.ui2-shell .shot-group.is-empty .shot-group-head { padding-top: 10px; padding-bottom: 2px; }
+.ui2-shell .shot-group.is-empty .shot-group-head::before { top: 11px; bottom: 3px; opacity: .45; }
+.ui2-shell .shot-group.is-empty .shot-group-head span:first-of-type, .ui2-shell .shot-group.is-empty .shot-group-head b { color: var(--faint); font-weight: 500; }
+
+/* One header row for the whole list, pinned while scrolling; the per-scene header rows stay in the
+   page for the phone card layout (cardTables.ts reads them) but are not shown here. */
+.ui2-shell .table.shots { table-layout: fixed; width: 100%; min-width: 1000px; } /* leaves the description ≥ 250px */
+.ui2-shell .shot-group .table.shots thead { display: none; }
+.ui2-shell .shots-head { position: sticky; top: 0; z-index: 2; background: var(--bg); margin-bottom: 2px; }
+.ui2-shell .shots-head th { padding: 9px 4px 7px; border-bottom: 1px solid var(--hairline); text-align: left; }
+.ui2-shell .table.shots col.c-sel { width: 34px; } .ui2-shell .table.shots col.c-num { width: 62px; }
+.ui2-shell .table.shots col.c-type { width: 78px; } .ui2-shell .table.shots col.c-angle { width: 96px; }
+.ui2-shell .table.shots col.c-lens { width: 84px; } .ui2-shell .table.shots col.c-move { width: 96px; }
+.ui2-shell .table.shots col.c-subject { width: 130px; } .ui2-shell .table.shots col.c-dur { width: 70px; }
+.ui2-shell .table.shots col.c-prio { width: 92px; } .ui2-shell .table.shots col.c-act { width: 62px; }
+.ui2-shell .table.shots td { padding: 3px 4px; border: 0; }
+.ui2-shell .table.shots tbody tr { border-radius: var(--control-radius); }
+.ui2-shell .table.shots tbody tr + tr td { box-shadow: inset 0 1px 0 var(--hairline); }
+.ui2-shell .table.shots td:nth-child(2) input { font-weight: 650; }
+.ui2-shell .table.shots tbody tr:nth-child(even):not(.plan-linked), .ui2-shell .table.shots tbody tr:nth-child(even):not(.plan-linked):not(.sel) { background: transparent; }
+.ui2-shell .table.shots tbody tr:hover:not(.plan-linked) { background: var(--panel-2); }
+.ui2-shell .table.shots tbody tr.plan-linked { background: var(--accent-soft); }
+.ui2-shell .table.shots tbody tr.plan-linked td { box-shadow: none; }
+.ui2-shell .table.shots tbody tr.plan-linked td:first-child { border-radius: var(--control-radius) 0 0 var(--control-radius); }
+.ui2-shell .table.shots tbody tr.plan-linked td:last-child { border-radius: 0 var(--control-radius) var(--control-radius) 0; }
+/* Values read as text; the dropdown arrow and field outline appear on the row you're pointing at. */
+.ui2-shell .table.shots td input, .ui2-shell .table.shots td select { background-color: transparent; border-color: transparent; width: 100%; }
+.ui2-shell .table.shots td select { appearance: none; -webkit-appearance: none; padding-right: 16px; background-repeat: no-repeat; background-position: right 4px center; background-size: 9px; }
+.ui2-shell .table.shots tbody tr:hover td select, .ui2-shell .table.shots td select:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239a97a6' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+.ui2-shell .table.shots tbody tr:hover td input, .ui2-shell .table.shots tbody tr:hover td select { background-color: var(--panel-2); }
+.ui2-shell .table.shots td.actions { opacity: 0; transition: opacity .12s; text-align: right; }
+.ui2-shell .table.shots tbody tr:hover td.actions, .ui2-shell .table.shots td.actions:focus-within { opacity: 1; }
+.ui2-shell .table.shots .plan-select-shot { color: var(--faint); }
+.ui2-shell .table.shots .plan-select-shot[aria-pressed=true] { color: var(--accent); }
+@media (pointer: coarse) { .ui2-shell .table.shots td.actions { opacity: 1; } }
