@@ -51,7 +51,7 @@ describe('sample production', () => {
     expect(p.docs.length).toBeGreaterThan(0);
     expect(p.shots.length).toBeGreaterThanOrEqual(15);
     expect(p.storyboard.length).toBeGreaterThanOrEqual(6);
-    expect(p.plans?.[0].elements.some((e) => e.kind === 'camera' && e.shotId)).toBe(true);
+    expect(Object.values(p.plans?.[0].shots ?? {}).some((d) => d.elements.some((e) => e.kind === 'camera' && e.shotId))).toBe(true); // a diagram per shot (OpenPlot)
     expect(p.boards[0].items.length).toBeGreaterThan(0);
     expect(p.events.length).toBeGreaterThan(0);
     expect(p.tasks.length).toBeGreaterThan(0);

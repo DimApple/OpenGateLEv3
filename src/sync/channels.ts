@@ -149,7 +149,7 @@ const KEY_CHANNEL: Record<string, Channel> = {
   titlePage: 'write', notes: 'write', characters: 'write', drafts: 'write', revision: 'write', sceneVariants: 'write', sceneVariantActive: 'write', autoDrafts: 'write', structure: 'write', writingPlan: 'write', bible: 'write', credits: 'write', relationships: 'write', characterMap: 'write', characterOptions: 'write', docs: 'write', avScripts: 'write', sceneNumbersLocked: 'write',
   elements: 'breakdown', sceneMeta: 'breakdown', categories: 'breakdown', schedule: 'breakdown',
   contacts: 'plan', tasks: 'plan', events: 'plan', cast: 'plan', crew: 'plan',
-  shots: 'visualize', gear: 'visualize', plans: 'visualize', storyboard: 'visualize', storyboardSettings: 'visualize', boards: 'visualize',
+  shots: 'visualize', gear: 'visualize', plans: 'visualize', sets: 'visualize', storyboard: 'visualize', storyboardSettings: 'visualize', boards: 'visualize',
   callSheets: 'shoot', locations: 'shoot',
   // Rooms shared before Release keep its data with Plan.
   festivals: 'plan', pressKit: 'plan', socialPosts: 'plan', deliverables: 'plan', outlets: 'plan',
@@ -163,7 +163,7 @@ const KEY_CHANNEL_V2: Record<string, Channel> = {
   bible: 'bible', docs: 'docs', avScripts: 'av',
   elements: 'breakdown', sceneMeta: 'breakdown', categories: 'breakdown', schedule: 'schedule',
   contacts: 'contacts', cast: 'contacts', crew: 'contacts', events: 'calendar', tasks: 'tasks',
-  storyboard: 'storyboard', storyboardSettings: 'storyboard', boards: 'boards', shots: 'shots', plans: 'designer', gear: 'gear',
+  storyboard: 'storyboard', storyboardSettings: 'storyboard', boards: 'boards', shots: 'shots', plans: 'designer', sets: 'designer', gear: 'gear',
   callSheets: 'callsheets', locations: 'locations',
   festivals: 'release', pressKit: 'release', socialPosts: 'release', deliverables: 'release', outlets: 'release',
   budget: 'budget',
@@ -174,7 +174,7 @@ export function channelOf(key: string, f: RoomFormat = format): Channel {
   return (f === 2 ? KEY_CHANNEL_V2 : KEY_CHANNEL)[key] ?? 'settings';
 }
 
-const COLLECTIONS = new Set(['drafts', 'sceneVariants', 'characters', 'relationships', 'gear', 'plans', 'categories', 'elements', 'cast', 'locations', 'crew', 'shots', 'events', 'storyboard', 'contacts', 'tasks', 'docs', 'avScripts', 'festivals', 'socialPosts', 'deliverables', 'outlets']);
+const COLLECTIONS = new Set(['drafts', 'sceneVariants', 'characters', 'relationships', 'gear', 'plans', 'sets', 'categories', 'elements', 'cast', 'locations', 'crew', 'shots', 'events', 'storyboard', 'contacts', 'tasks', 'docs', 'avScripts', 'festivals', 'socialPosts', 'deliverables', 'outlets']);
 const RECORDS = new Set(['sceneMeta', 'callSheets', 'characterMap']);
 const BUDGET_LISTS = ['accounts', 'lines', 'fringes', 'scenarios', 'expenses', 'licenses', 'paperwork', 'clearances', 'timecards', 'agreements', 'fundingSources', 'festivals', 'festivalCosts'];
 

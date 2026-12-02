@@ -1140,15 +1140,51 @@ export interface PlanElement {
   kelvin?: number;
 }
 
-/** A scene's top-down plan. */
+/**
+ * A scene's top-down plan (OpenPlot). Since format 8 a scene stands in a `PlanSet` (the room, drawn
+ * once) and every shot has its own diagram on top of it (`shots`).
+ */
 export interface ScenePlan {
   id: Id;
   sceneId: Id;
+  /** The room this scene is played in (`Project.sets`). */
+  setId?: Id;
+  /** Each shot's diagram, by shot id. */
+  shots?: Record<Id, ShotDiagram>;
+  /**
+   * Before format 8, the one drawing for the whole scene. Since then, only what the upgrade couldn't
+   * give to a shot (shown as "Scene drawing" until it's used or removed); normally empty.
+   */
   elements: PlanElement[];
-  /** Set drawing or location photo underneath, `bgWidth` feet wide. */
+  /** Before format 8: the set drawing underneath (it now belongs to the set). */
   backgroundId?: Id;
   bgWidth?: number;
   bgOpacity?: number;
+}
+
+/** One shot's diagram: its cameras, lights, actors, props and labels, on top of the scene's set. */
+export interface ShotDiagram {
+  elements: PlanElement[];
+  /** Set furniture moved for this shot only, by the set element's id. */
+  moved?: Record<Id, { x: number; y: number; rot: number }>;
+}
+
+/**
+ * A room or area at a location ("sub-location"), drawn once and shared by every scene and shot
+ * played in it: walls, doors, windows, labels, and where furniture starts (any shot can move it).
+ */
+export interface PlanSet {
+  id: Id;
+  name: string;
+  /** The location it's part of (`Project.locations`), if any. */
+  locationId?: Id;
+  elements: PlanElement[];
+  /** Floor plan underneath (picture, or the first page of a PDF), `bgWidth` feet wide, its top-left corner at (`bgX`, `bgY`). */
+  backgroundId?: Id;
+  bgWidth?: number;
+  bgOpacity?: number;
+  bgX?: number;
+  bgY?: number;
 }
 
 // ---------- Gear ----------
@@ -1306,6 +1342,8 @@ export interface Project {
   relationships: CharacterRelationship[];
   gear?: GearItem[];
   plans?: ScenePlan[];
+  /** OpenPlot sets: rooms at locations, shared by the scenes played in them (format 8). */
+  sets?: PlanSet[];
   drafts?: ScriptDraft[];
   revision?: ScriptRevision;
   sceneVariants?: SceneVariant[];

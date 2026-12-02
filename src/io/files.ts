@@ -55,6 +55,7 @@ export function mediaIds(p: Project): string[] {
     ...budgetMediaIds(p),
     ...(p.characters ?? []).flatMap((c) => [c.portraitId, ...c.continuity.map((x) => x.imageId)]),
     ...(p.plans ?? []).map((pl) => pl.backgroundId),
+    ...(p.sets ?? []).map((x) => x.backgroundId),
     ...releaseMediaIds(p),
   ].filter((x): x is string => !!x))];
 }
@@ -86,6 +87,7 @@ function remapMedia(p: Project, remap: Map<string, string>): Project {
       agreements: (p.budget.agreements ?? []).map((a) => ({ ...a, fileId: re(a.fileId)! })),
     },
     plans: p.plans?.map((pl) => ({ ...pl, backgroundId: re(pl.backgroundId) })),
+    sets: p.sets?.map((x) => ({ ...x, backgroundId: re(x.backgroundId) })),
     characters: (p.characters ?? []).map((c) => ({ ...c, portraitId: re(c.portraitId), continuity: c.continuity.map((x) => ({ ...x, imageId: re(x.imageId)! })) })),
     pressKit: p.pressKit && { ...p.pressKit, posterId: re(p.pressKit.posterId), stills: p.pressKit.stills.map((x) => re(x)!), photos: p.pressKit.photos && Object.fromEntries(Object.entries(p.pressKit.photos).map(([k, v]) => [k, re(v)!])), laurels: p.pressKit.laurels?.map((l) => ({ ...l, imageId: re(l.imageId), darkImageId: re(l.darkImageId) })) },
     socialPosts: p.socialPosts?.map((x) => ({ ...x, mediaIds: x.mediaIds.map((m) => re(m)!) })),

@@ -147,6 +147,87 @@ describe('version 6 → 7: room for daily production reports', () => {
   });
 });
 
+describe('version 7 → 8: OpenPlot sets and a diagram per shot', () => {
+  // A version-7 project as it was saved: scene 17 has one drawing with walls, a prop, actors, lights and two cameras.
+  const v7 = () => {
+    const p = json(buildSampleProduction());
+    p.schemaVersion = 7;
+    const plan = p.plans[0];
+    const set = p.sets.find((s: { id: string }) => s.id === plan.setId);
+    plan.elements = [...set.elements, ...Object.values(plan.shots as Record<string, { elements: { id: string }[] }>).flatMap((d) => d.elements)]
+      .filter((e, i, all) => all.findIndex((x) => x.id === e.id) === i);
+    plan.backgroundId = 'media-1'; plan.bgWidth = 30; plan.bgOpacity = 0.5;
+    delete plan.setId; delete plan.shots; delete p.sets;
+    return p;
+  };
+  const kinds = (els: { kind: string }[]) => els.map((e) => e.kind).sort();
+
+  it('the step moves the room to a set and gives each shot its actors, lights and own camera; nothing is lost', () => {
+    const p = v7();
+    const before = p.plans[0].elements;
+    const out = structuredClone(p);
+    step(8).up(out);
+    const plan = out.plans[0];
+    const set = out.sets[0];
+    expect(out.sets).toHaveLength(1);
+    expect(plan.setId).toBe(set.id);
+    expect(set.name).toBe('Projection Booth');
+    expect(set.locationId).toBeTruthy();
+    expect(set).toMatchObject({ backgroundId: 'media-1', bgWidth: 30, bgOpacity: 0.5 });
+    expect(plan).not.toHaveProperty('backgroundId');
+    expect(kinds(set.elements)).toEqual(['door', 'prop', 'wall', 'wall', 'wall', 'wall', 'window']);
+    const shots17 = p.shots.filter((s: { sceneId: string }) => s.sceneId === plan.sceneId);
+    for (const s of shots17) {
+      const d = plan.shots[s.id];
+      expect(d.elements.filter((e: { kind: string }) => e.kind === 'camera').every((c: { shotId: string }) => c.shotId === s.id)).toBe(true);
+      expect(kinds(d.elements).filter((k) => k !== 'camera')).toEqual(['actor', 'actor', 'light', 'light']);
+    }
+    expect(plan.elements).toEqual([]); // every camera found its shot
+    // Every element is still somewhere.
+    const after = new Set([...set.elements, ...Object.values(plan.shots as Record<string, { elements: { id: string }[] }>).flatMap((d) => d.elements)].map((e: { id: string }) => e.id));
+    for (const e of before) expect(after.has(e.id)).toBe(true);
+    // Nothing else changes.
+    const { plans: _a, sets: _b, ...restOut } = out;
+    const { plans: _c, ...restIn } = p;
+    expect(restOut).toEqual(restIn);
+  });
+
+  it('keeps what no shot can take as the scene drawing (no shots, or a camera of a missing shot)', () => {
+    const p = v7();
+    p.plans[0].elements.find((e: { kind: string }) => e.kind === 'camera').shotId = 'gone';
+    const lonely = { id: 'pl2', sceneId: p.plans[0].sceneId === 'x' ? 'y' : 'no-shots-scene', elements: [{ id: 'a1', kind: 'actor', x: 1, y: 1, rot: 0, label: 'A' }, { id: 'w1', kind: 'wall', x: 0, y: 0, rot: 0, label: '' }] };
+    p.plans.push(lonely);
+    const out = structuredClone(p);
+    step(8).up(out);
+    const kept = out.plans[0].elements;
+    expect(kinds(kept)).toEqual(['actor', 'actor', 'camera', 'light', 'light']);
+    expect(kept.find((e: { kind: string }) => e.kind === 'camera').shotId).toBe('gone');
+    expect(out.plans[1].elements.map((e: { id: string }) => e.id)).toEqual(['a1']);
+    expect(out.sets.find((s: { id: string }) => s.id === out.plans[1].setId).name).toBe('Set'); // scene not in the script
+  });
+
+  it('a full upgrade reaches the current version, and running it again (OpenGate 1.0.2 round trip) changes nothing', () => {
+    const p = v7();
+    const out = json(migrate(p));
+    expect(out.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(out.sets).toHaveLength(1);
+    expect(p).not.toHaveProperty('sets'); // input untouched
+    expect(json(migrate({ ...out, schemaVersion: 5 }))).toEqual(out);
+  });
+
+  it('an empty drawing or no plans at all is left as it is', () => {
+    const p = v7();
+    p.plans = [{ id: 'e', sceneId: 's', elements: [] }];
+    const out = structuredClone(p);
+    step(8).up(out);
+    expect(out.plans).toEqual(p.plans);
+    expect(out.sets).toEqual([]);
+    const none = v7(); delete none.plans;
+    const o2 = structuredClone(none); step(8).up(o2);
+    expect(o2).toEqual(none);
+  });
+});
+
 describe('a project saved by a newer version of the app', () => {
   it('keeps its version number and the data this version does not understand', () => {
     const newer = { ...json(buildSampleProduction()), schemaVersion: SCHEMA_VERSION + 3, lightingSetups: [{ id: 'x', name: 'Night key' }] };

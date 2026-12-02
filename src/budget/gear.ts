@@ -21,24 +21,31 @@ export const GEAR_CATEGORIES: { id: GearCategory; label: string; account: string
 
 export const SOURCE_LABEL: Record<GearItem['source'], string> = { own: 'Own it', rent: 'Rent', borrow: 'Borrow', buy: 'Buy' };
 
-/** Gear the plans call for, keyed so the manifest can keep your choices (own / rent, rates) between edits. */
+/**
+ * Gear the plans call for, keyed so the manifest can keep your choices (own / rent, rates) between edits.
+ * Each shot has its own diagram; a scene needs as many of a light type as its busiest shot uses.
+ */
 export function planGear(p: Pick<Project, 'plans'>): { key: string; name: string; category: GearCategory; qty: number; sceneIds: string[] }[] {
   const out = new Map<string, { key: string; name: string; category: GearCategory; qty: number; sceneIds: string[] }>();
   for (const plan of p.plans ?? []) {
     const perScene = new Map<string, number>();
-    for (const e of plan.elements) {
-      if (e.kind !== 'camera' && e.kind !== 'light') continue;
-      const key = e.kind === 'camera' ? `cam:${e.label.replace(/^Camera\s+/i, '').trim() || e.label}` : `light:${e.lightType ?? 'Light'}`;
-      perScene.set(key, (perScene.get(key) ?? 0) + (e.kind === 'camera' ? 1 : 1));
-      const cur = out.get(key) ?? {
-        key,
-        name: e.kind === 'camera' ? `${e.label} package` : `${e.lightType ?? 'Light'}`,
-        category: (e.kind === 'camera' ? 'camera' : 'lighting') as GearCategory,
-        qty: 0,
-        sceneIds: [],
-      };
-      if (!cur.sceneIds.includes(plan.sceneId)) cur.sceneIds.push(plan.sceneId);
-      out.set(key, cur);
+    for (const layer of [plan.elements, ...Object.values(plan.shots ?? {}).map((s) => s.elements)]) {
+      const perLayer = new Map<string, number>();
+      for (const e of layer ?? []) {
+        if (e.kind !== 'camera' && e.kind !== 'light') continue;
+        const key = e.kind === 'camera' ? `cam:${e.label.replace(/^Camera\s+/i, '').trim() || e.label}` : `light:${e.lightType ?? 'Light'}`;
+        perLayer.set(key, (perLayer.get(key) ?? 0) + 1);
+        const cur = out.get(key) ?? {
+          key,
+          name: e.kind === 'camera' ? `${e.label} package` : `${e.lightType ?? 'Light'}`,
+          category: (e.kind === 'camera' ? 'camera' : 'lighting') as GearCategory,
+          qty: 0,
+          sceneIds: [],
+        };
+        if (!cur.sceneIds.includes(plan.sceneId)) cur.sceneIds.push(plan.sceneId);
+        out.set(key, cur);
+      }
+      for (const [key, n] of perLayer) perScene.set(key, Math.max(perScene.get(key) ?? 0, n));
     }
     for (const [key, n] of perScene) { const cur = out.get(key)!; cur.qty = Math.max(cur.qty, key.startsWith('cam:') ? 1 : n); }
   }

@@ -13,6 +13,7 @@ import { emptyBible, suggestStoryDays } from '../bible/bible';
 import { setRange, moveScenes } from '../schedule/engine';
 import { autofillCallSheet } from '../schedule/callsheet';
 import { newPlan, newElement } from '../visualize/plan';
+import { splitScenePlan } from '../visualize/openplot';
 import { newCastMember } from '../paperwork/unions';
 import { newDoc, syncPaperworkLines } from '../paperwork/paperwork';
 import { applyScan, scanScript, setLocationClearance } from '../paperwork/clearanceScan';
@@ -380,7 +381,10 @@ export function buildSampleProduction(): Project {
     add('camera', 10.5, 7, { label: 'Camera B', focal: 85, rot: -150, shotId: ids['shot:17B'] });
     add('light', 11, 1.5, { label: 'Projector spill', lightType: 'Practical', kelvin: 3200 });
     add('light', 1.5, 1.5, { label: 'Fill', lightType: 'LED panel', kelvin: 3200 });
+    // OpenPlot: the booth is a set at the drive-in (drawn once); 17A and 17B each get their own diagram.
+    const booth = splitScenePlan(plan, dr.shots.filter((s) => s.sceneId === sc(17)).sort((a, b) => a.order - b.order).map((s) => s.id), 'Projection Booth', ids['loc:drive-in']);
     dr.plans = [plan];
+    dr.sets = booth ? [booth] : [];
 
     // A mood board (pictures are added in the browser).
     const items: BoardItem[] = [

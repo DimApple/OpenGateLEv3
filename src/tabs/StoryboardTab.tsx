@@ -18,6 +18,7 @@ import { formatOf, ghostAlpha } from './storyboard/formats';
 import { FrameEditor } from './storyboard/FrameEditor';
 import { exportStoryboardPdf } from './storyboard/render';
 import { planPng } from '../visualize/planImage';
+import { storyboardPlan } from '../visualize/openplot';
 import { fetchStoryboardImage, prepareImage } from './storyboard/images';
 import { MoreMenu } from '../components/More';
 import { usePhone } from '../ui/responsive';
@@ -107,14 +108,14 @@ export function StoryboardTab({ scene, onSceneChange, selectedShotId, selectedFr
     return id;
   };
 
-  /** The Shot Designer plan for a panel's scene, and the camera that is this shot. */
+  /** The Shot Designer plan for a panel's shot (its set and its own diagram), and the camera that is this shot. */
   const planFor = (panel: Panel) => {
-    const plan = (p.plans ?? []).find((x) => x.sceneId === panel.shot.sceneId && x.elements.length);
-    if (!plan) return null;
-    const cam = plan.elements.find((e) => e.kind === 'camera' && e.shotId === panel.shot.id);
+    const found = storyboardPlan(p, panel.shot);
+    if (!found) return null;
+    const cam = found.cameraId ? found.plan.elements.find((e) => e.id === found.cameraId) : undefined;
     // Moving camera: panel 1 = start, then each move point, last = end.
     const pos = cam?.path?.length ? Math.min(panel.frameNo - 1, cam.path.length) : 0;
-    return { plan, cameraId: cam?.id, pos };
+    return { plan: found.plan, cameraId: cam?.id, pos };
   };
   const applyPlan = async (panel: Panel, quiet = false) => {
     const f = planFor(panel);
@@ -174,7 +175,7 @@ export function StoryboardTab({ scene, onSceneChange, selectedShotId, selectedFr
           <input type="checkbox" checked={settings.showReference} disabled={cols > 1} onChange={(e) => setSettings({ showReference: e.target.checked })} /> Set plan / reference box
         </label>
         <span className="spacer" />
-        {(p.plans ?? []).some((x) => x.elements.length) && <button onClick={() => void fillPlans()} title="Put each scene's Shot Designer plan in its panels' set plan boxes, with the right camera highlighted">⌖ Fill set plans from Shot Designer</button>}
+        {(p.plans ?? []).some((x) => x.elements.length || Object.keys(x.shots ?? {}).length) && <button onClick={() => void fillPlans()} title="Put each scene's Shot Designer plan in its panels' set plan boxes, with the right camera highlighted">⌖ Fill set plans from Shot Designer</button>}
         <button onClick={async () => {
           const h = await askText('New scene', { placeholder: 'INT. LOCATION - DAY', confirmLabel: 'Add scene', message: 'Adds a scene heading to the end of the screenplay, so it shows up everywhere.' });
           if (h?.trim()) addSceneToScript(h);

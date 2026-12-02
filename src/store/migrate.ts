@@ -1,4 +1,8 @@
-import type { Project } from '../model/types';
+import type { Derived } from '../script/derive';
+import type { PlanSet, Project, ScenePlan, Shot } from '../model/types';
+import { derive } from '../script/derive';
+import { sceneLocation } from '../schedule/callsheet';
+import { setNameFrom, splitScenePlan } from '../visualize/openplot';
 import { SCHEMA_VERSION, newProject } from '../model/defaults';
 import { moveLegacyFestivals } from '../budget/festivals';
 import { parseFeeText } from '../model/units';
@@ -37,6 +41,32 @@ export const MIGRATIONS: Migration[] = [
     // there, e.g. after a round trip through OpenGate 1.0.2, which keeps the field but says version 5.
     up: (p) => {
       if (!p.dailyReports || typeof p.dailyReports !== 'object' || Array.isArray(p.dailyReports)) p.dailyReports = {};
+    },
+  },
+  {
+    to: 8,
+    label: 'OpenPlot: each scene drawing becomes a set (the room) plus one diagram per shot',
+    // Walls, doors, windows, props and labels, and the floor plan, move to a set named after the scene's
+    // location in its heading; each shot of the scene gets the actors, lights and its own camera. What no
+    // shot can take stays as the scene's drawing. Nothing is dropped. A plan that already has a set is
+    // left alone, so this is safe to repeat (OpenGate 1.0.2 keeps the new fields but says version 5).
+    up: (p) => {
+      if (!Array.isArray(p.plans)) return;
+      if (!Array.isArray(p.sets)) p.sets = [];
+      const sets = p.sets as PlanSet[];
+      let scenes: Derived['scenes'] = [];
+      try { scenes = derive(p.scriptDoc, !!p.sceneNumbersLocked).scenes; } catch { /* unreadable script: generic names */ }
+      const shots = Array.isArray(p.shots) ? (p.shots as Shot[]) : [];
+      const proj = p as unknown as Project;
+      for (const plan of p.plans as ScenePlan[]) {
+        if (!plan || typeof plan !== 'object' || sets.some((s) => s.id === `set-${plan.id}`)) continue;
+        const scene = scenes.find((s) => s.id === plan.sceneId);
+        const shotIds = shots.filter((s) => s && s.sceneId === plan.sceneId).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((s) => s.id);
+        let locationId: string | undefined;
+        try { locationId = scene && Array.isArray(proj.locations) ? sceneLocation({ ...proj, sceneMeta: proj.sceneMeta ?? {} }, scene)?.id : undefined; } catch { /* no locations */ }
+        const set = splitScenePlan(plan, shotIds, scene ? setNameFrom(scene.set) : 'Set', locationId);
+        if (set) sets.push(set);
+      }
     },
   },
 ];
