@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Design system v1 (desktop and tablet):** calmer controls; violet only for primary or active items. Shot List: one pinned header row, empty scenes collapsed, day/night strips, no zebra rows, row actions on hover (always shown on touch). The Plan inspector starts closed on tablets.
+- **Dusk strip colours are now magenta:** exterior dusk `#F05AB4`, interior dusk `#FBCFE8` (were purple and lavender, which looked like selection). Applies to the Stripboard, the Shot List and printed schedules for every project that hasn't set its own strip colours. Custom colours are unchanged.
+
 ## 1.0.2
 
 - Shot List: always show the lined screenplay in the normal layout; initialize coverage measurement after the editor mounts.
