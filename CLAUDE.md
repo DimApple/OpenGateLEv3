@@ -44,7 +44,7 @@ npm run build
   ```
   Look at the images yourself and check screens you didn't intend to change. Then drive the real feature in the browser (Playwright is preinstalled in cloud sessions) with real clicks. Unit tests alone have missed invisible and off-screen buttons.
 - **Sample data:** Home → More options → "Try the sample production". Scene 17 has the Shot Designer plan. Storyboard panels: the storyboard shows **one empty placeholder panel per shot without drawings**, so adding the first panel to such a shot doesn't change the total. Count panels on shots that already have one (3A, 7A, 7B, 12A, 18A, 21A).
-- **Building Windows from a cloud session:** Wine (Ubuntu 9.0) crashed in the cloud build machine, so the NSIS installer could not be made there; GitHub Releases are also blocked for these sessions. `.github/workflows/windows-build.yml` builds the installer and a portable zip on GitHub's Windows runners, but as of 2026-12-02 it had never run (Actions appear to be off for the repo, or the workflow needs to be on `main`). The 1.1.0-alpha.3 portable zip was built in the cloud and sent to the owner directly (SHA-256 `300df81b880809c9f25fedaf8420086b366c676658ed5f39514196401583bfd1`); it has not been tested on Windows yet.
+- **Building Windows from a cloud session:** Wine crashes in the cloud build machine and GitHub Releases are blocked for these sessions, so use `.github/workflows/windows-build.yml`: it builds the installer and a portable zip on GitHub's Windows runners. Pushes from a session don't start it; start it with `gh api -X POST repos/DimApple/OpenGateLEv3/actions/workflows/windows-build.yml/dispatches -f ref=main`, then download the artifacts from the run page. First successful run: 1.1.0-alpha.3 (2026-12-02). Desktop is secondary now (PWA first).
 - **Desktop installers:** `bash packaging/build-release.sh all` on the owner's CachyOS machine (needs flatpak-builder and wine). Windows must be tested on Windows or in a Windows VM, **never Wine**. A rebuild changes the hashes, so a rebuilt installer is untested until re-checked (`docs/RELEASE-*-TEST.md`).
 
 ## Working conventions
@@ -54,6 +54,7 @@ npm run build
 - The LACC templates (`src/office/lacc-personal.zip`) have unverified redistribution permission. The owner chose to publish the repo with them; don't add more third-party assets without asking.
 
 ## Where we left off (2026-12-02)
+- **Live web app: 1.1.0-alpha.4** (PWAOPENGATELE `main`). Publish with `docs/DEPLOY_WEB.md`, and test the update path (an open window keeps the old version and shows "Update downloaded"; reopening gives the new one).
 - **Redesigned:** Screenplay, Plan · Shot List (and Split's shot side), Call Sheet, the shared scene list (Screenplay and Breakdown), the bottom workspace bar, iPad behaviour (one-line element bar, no sticky hover, pinned row actions). **New:** shot list PDF export. **Removed:** Plan inspector; Tools sidebar (replaced by More ⋯).
 - **Not redesigned yet:** Deliver (≈15 violet Export buttons, the obvious next one), Storyboard, Shot Designer (overlapping labels), Budget, Office, Release tabs, Settings.
 - **Open bugs worth fixing soon** (see KNOWN_ISSUES): call-sheet PDF saves as "download" because of the en dash in its default name; call-sheet sun times use the computer's time zone (needs a time zone on locations, Milestone 1).
