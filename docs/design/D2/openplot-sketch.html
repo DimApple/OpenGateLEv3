@@ -100,10 +100,8 @@
           <text x="850" y="350" fill="#8c8a96" font-size="14">Porthole</text>
           <rect x="360" y="584" width="110" height="12" fill="#1b1b1f"/><path d="M360 590 A 110 110 0 0 1 470 480" stroke="#8c8a96" stroke-dasharray="5 6" fill="none" stroke-width="2"/>
           <text x="384" y="625" fill="#8c8a96" font-size="14">Stairs</text>
-          <rect x="640" y="300" width="120" height="70" rx="4" fill="#2c2b32" stroke="#8c8a96" stroke-width="2"/>
-          <text x="660" y="341" fill="#8c8a96" font-size="14">Projector</text>
-          <!-- faint ghost of 17B camera -->
-          <g opacity=".22"><path d="M720 520 L 600 360 L 680 340 Z" fill="#b49ad8"/><rect x="705" y="510" width="34" height="28" rx="5" fill="#ccc" transform="rotate(-35 722 524)"/><text x="748" y="560" fill="#ccc" font-size="13">17B</text></g>
+          <rect x="640" y="300" width="120" height="70" rx="4" fill="#2c2b32" stroke="#ececf0" stroke-width="2"/>
+          <text x="660" y="341" fill="#ececf0" font-size="14">Projector</text>
           <!-- 17A camera + frustum -->
           <path d="M440 520 L 690 250 L 800 420 Z" fill="rgba(180,154,216,.16)" stroke="rgba(180,154,216,.5)"/>
           <rect x="420" y="505" width="40" height="32" rx="6" fill="#ece9f3" transform="rotate(-40 440 521)"/>
@@ -118,8 +116,8 @@
           <!-- scale -->
           <path d="M30 700 H 182" stroke="#ececf0" stroke-width="2"/><text x="90" y="690" fill="#ececf0" font-size="14">5 ft</text>
         </svg>
-        <div class="callout" style="left:40px;top:24px"><b>1</b>Walls, doors, furniture: drawn once on the Set tab, shown here in grey. You can't knock a wall over by accident while placing a light.</div>
-        <div class="callout" style="left:880px;top:420px"><b>2</b>Other shots show faintly so you can see where you're going next. One switch turns this off.</div>
+        <div class="callout" style="left:40px;top:24px"><b>1</b>Walls, doors and windows: drawn once on the Set tab, shown here in grey. You can't knock a wall over by accident while placing a light.</div>
+        <div class="callout" style="left:880px;top:230px"><b>2</b>Furniture starts where the Set puts it, but any shot can move it. Moving the projector here moves it in 17A only.</div>
         <div class="callout" style="left:780px;top:60px"><b>3</b>Labels sit beside things, not on top of them.</div>
       </div>
       <div class="side">
@@ -135,7 +133,6 @@
         <div class="row"><span class="linky">Theo</span><span>Actor</span></div>
         <h5>Set</h5>
         <div class="row"><span>Projection booth</span><span class="linky">Edit set</span></div>
-        <div class="toggle" style="margin-top:14px"><i></i>Show other shots faintly</div>
         <div class="hint">Changing the description or lens here changes it in the shot list. It's the same shot, not a copy.</div>
       </div>
     </div>
@@ -145,7 +142,8 @@
     <div><h3>What changes</h3><ul>
       <li>One diagram <b>per shot</b> instead of one per scene.</li>
       <li>Shot tabs come <b>from the shot list</b>: 17A and 17B are the shots that already exist. "＋ Shot" adds one to the shot list too. One list, never two.</li>
-      <li>The room is its own tab ("Set"), so placing lights and actors can't move walls.</li>
+      <li>The room's walls, doors and windows are their own tab ("Set"). Furniture and props start there but can be moved in any shot.</li>
+      <li>No onion skin: you only ever see the shot you're on.</li>
     </ul></div>
     <div><h3>What stays</h3><ul>
       <li>Every current tool: actors, cameras with lens cones, lights with colour temperature, props, walls, doors, windows, labels, movement paths, PNG export, gear list link.</li>
@@ -212,7 +210,7 @@
       </div>
       <div class="side">
         <h4>Set: Projection booth</h4>
-        <div class="sub">Location: Ridgeview Drive-In · used in 3 scenes</div>
+        <div class="sub">Ridgeview Drive-In › Projection booth · used in 3 scenes</div>
         <h5>Floor plan</h5>
         <div class="row"><span>booth-plan.pdf</span><span class="linky">Replace</span></div>
         <div class="row"><span>Measured</span><span><span class="input">14 ft</span></span></div>
@@ -222,19 +220,19 @@
         <div class="row"><span class="linky">Porthole</span><span>Window</span></div>
         <div class="row"><span class="linky">Stairs</span><span>Door</span></div>
         <div class="row"><span class="linky">Projector</span><span>Furniture</span></div>
-        <div class="hint">Changes here show up in every shot and every scene that uses this set.</div>
+        <div class="hint">Walls, doors and windows changed here change in every shot. Furniture here is where it <i>starts</i>; a shot can move it. The drive-in also has other rooms (screen, lot, snack bar), each with its own set.</div>
       </div>
     </div>
     <div class="nav"><span>Write</span><span class="on">Plan</span><span>Storyboard</span><span>Office</span><span>Deliver</span><span>⋯</span></div>
   </div></div>
 
   <div class="ask">
-    <b>Questions for you</b> (answer what you have an opinion on; "fine" is a valid answer)
+    <b>Owner's answers, 2026-12-02</b>
     <ol>
-      <li><b>Props:</b> I put furniture on the Set (it stays put) and handheld props on each shot (they move). Does that split match how you think, or should all props be per shot?</li>
-      <li><b>One location, several rooms:</b> a house has a kitchen and a hallway. I'd let a location have several sets. Normal for you, or overkill?</li>
-      <li><b>Ghosts:</b> other shots shown faintly. On by default, or off?</li>
-      <li><b>Anything on the current Shot Designer you'd miss</b> if it disappeared? Everything is kept by rule, but I'd like to know what you actually use.</li>
+      <li><b>Furniture:</b> "Anything can be moved at any time." Furniture starts on the Set; any shot can move it (that shot only, and shots copied from it).</li>
+      <li><b>Rooms:</b> "One location can have sub-locations." A location holds several sets.</li>
+      <li><b>Onion skin:</b> "No." Other shots are never shown on a shot.</li>
+      <li><b>Current Shot Designer:</b> rarely used, because of the one-diagram-per-scene hassle. Every feature is still kept.</li>
     </ol>
   </div>
 </div>
