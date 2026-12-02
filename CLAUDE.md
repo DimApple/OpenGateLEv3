@@ -1,0 +1,56 @@
+# OpenGate Levi Edition: guide for Claude sessions
+
+Read this first. It is the hand-off between sessions; the previous conversation is not available to you.
+
+## The project and the owner
+- **OpenGateLE** is a filmmaking production app (screenplay, breakdown, shot list, storyboard, stripboard, call sheets, budget…). It's a personal fork of Open Gate (GPL-3.0). React + TypeScript + Vite; one codebase ships as a **web app (PWA)** and an **Electron desktop app** (Linux Flatpak, Windows NSIS).
+- **The owner is a filmmaker, not a programmer.** Explain in plain language, say what a change *does*, and keep code detail out of the summary. Be honest about uncertainty and mistakes; say "not tested" rather than implying a pass.
+- **They want to see changes:** send before/after screenshots of anything visual (see "Checking visual work").
+
+## Where things are
+- `docs/ROADMAP.md`: **the plan and the owner's decisions. Read it.** Platform targets, design rules, feature-retention checklists, milestones, open questions.
+- `CHANGELOG.md`: what changed and why ("Unreleased" is the current work).
+- `docs/KNOWN_ISSUES.md`: open bugs and limitations, including ones found and not yet fixed.
+- `docs/design/`: `D0/` is the screenshot baseline from before the redesign; `D0-audit.md` is the review worksheet; `D1/shotlist-directions.html` holds the design mockups (the owner chose **D**).
+- `docs/RELEASE-*-TEST.md`: what was tested on real installs, with installer SHA-256s.
+- `docs/DEPLOY_WEB.md`: how the web app is published. **`DimApple/PWAOPENGATELE` is build output only.** Never put source there. Its `docs/M0-*.md` (on that repo's `claude/quirky-johnson-j09lmr` branch, not its `main`) record how this source was recovered and reconciled with the deployed 1.1.0-alpha.2.
+- Styling: `src/styles.css` (inherited), `src/ui/ui2.css` (older Levi layer), **`src/ui/levi.css` (current design system: put new styling here)**.
+
+## Decisions that are already made (don't relitigate; ask if they seem wrong)
+- **Desktop and wide browser first; tablet second (touch must work); phone frozen** (keep it working, don't extend it).
+- **Design rules** (owner: "modern, like Apple designed it, without being soulless"; "the violet is what makes it Levi"):
+  - **Violet = what you're touching or what's active.** One primary action per screen. Active states use `--accent-tint` with violet text.
+  - **Cream = film materials only** (script page, call sheet page, slates), never a button.
+  - **Stripboard colours = day/night only.** Use `stripColor(p, scene)` so custom colours are respected. Dusk is magenta (`#F05AB4` / `#FBCFE8`).
+  - Space instead of boxes; headers once; empty things collapse; values read as text until hovered; quiet chrome; no hover-only affordance on touch.
+- **Every existing feature is kept.** A redesign is done only when its retention checklist (in the roadmap) works. Removals need the owner's explicit OK, and their functions must be rehomed. Example: the Plan inspector was removed at the owner's request, and "add storyboard panel" moved to the shot row (⊞ and right-click menu).
+- New control styles use `:where(.ui2-shell, .ui2-home) …` (lowest priority) so elements with their own class keep their look. An earlier, broader rule made the call-sheet PDF buttons invisible.
+
+## Build, test, check
+```bash
+npm ci                 # Node 22.12+ within 22.x (packaging requires 22)
+npm run typecheck
+npm test               # vitest; TZ is pinned in vite.config.ts
+npm run build
+```
+- **Checking visual work** (do this before saying a visual change works):
+  ```bash
+  npx vite preview --port 4173 --strictPort &
+  node tools/screens/capture.cjs /tmp/after
+  node tools/screens/compare.cjs docs/design/D0 /tmp/after /tmp/cmp
+  ```
+  Look at the images yourself and check screens you didn't intend to change. Then drive the real feature in the browser (Playwright is preinstalled in cloud sessions) with real clicks. Unit tests alone have missed invisible and off-screen buttons.
+- **Sample data:** Home → More options → "Try the sample production". Scene 17 has the Shot Designer plan. Storyboard panels: the storyboard shows **one empty placeholder panel per shot without drawings**, so adding the first panel to such a shot doesn't change the total. Count panels on shots that already have one (3A, 7A, 7B, 12A, 18A, 21A).
+- **Desktop installers:** `bash packaging/build-release.sh all` on the owner's CachyOS machine (needs flatpak-builder and wine). Windows must be tested on Windows or in a Windows VM, **never Wine**. A rebuild changes the hashes, so a rebuilt installer is untested until re-checked (`docs/RELEASE-*-TEST.md`).
+
+## Working conventions
+- Develop on a branch; the owner decides when to merge to `main`.
+- Commit messages say what changed, why, and how it was verified. Update `CHANGELOG.md` (Unreleased) for user-visible changes, and `docs/KNOWN_ISSUES.md` for bugs you find but don't fix.
+- Don't fix things the owner said to leave ("note it, don't fix it yet"). Log them.
+- The LACC templates (`src/office/lacc-personal.zip`) have unverified redistribution permission. The owner chose to publish the repo with them; don't add more third-party assets without asking.
+
+## Where we left off (2026-12-02)
+- **Redesigned:** Screenplay, Plan · Shot List (and Split's shot side), Call Sheet, the shared scene list (Screenplay and Breakdown), the bottom workspace bar, iPad behaviour (one-line element bar, no sticky hover, pinned row actions). **New:** shot list PDF export. **Removed:** Plan inspector.
+- **Not redesigned yet:** Deliver (≈15 violet Export buttons, the obvious next one), Storyboard, Shot Designer (overlapping labels), Budget, Office, Release tabs, Settings.
+- **Open bugs worth fixing soon** (see KNOWN_ISSUES): call-sheet PDF saves as "download" because of the en dash in its default name; call-sheet sun times use the computer's time zone (needs a time zone on locations, Milestone 1).
+- **Bigger next steps:** the lined-script Plan view (direction D: tramlines on the script page, needs its own milestone), then Milestone 1 (shared production data) toward OpenSet / OpenPlot.
