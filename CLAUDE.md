@@ -54,8 +54,8 @@ npm run build
 - The LACC templates (`src/office/lacc-personal.zip`) have unverified redistribution permission. The owner chose to publish the repo with them; don't add more third-party assets without asking.
 
 ## Where we left off (2026-12-02)
-- **Live web app: 1.1.0-alpha.4** (PWAOPENGATELE `main`). Publish with `docs/DEPLOY_WEB.md`, and test the update path (an open window keeps the old version and shows "Update downloaded"; reopening gives the new one).
+- **Live web app: 1.1.0-alpha.5** (PWAOPENGATELE `main`). Publish with `docs/DEPLOY_WEB.md`, and test the update path (an open window keeps the old version and shows "Update downloaded"; reopening gives the new one).
 - **Redesigned:** Screenplay, Plan · Shot List (and Split's shot side), Call Sheet, the shared scene list (Screenplay and Breakdown), the bottom workspace bar, iPad behaviour (one-line element bar, no sticky hover, pinned row actions). **New:** shot list PDF export. **Removed:** Plan inspector; Tools sidebar (replaced by More ⋯).
 - **Not redesigned yet:** Deliver (≈15 violet Export buttons, the obvious next one), Storyboard, Shot Designer (overlapping labels), Budget, Office, Release tabs, Settings.
-- **Open bugs worth fixing soon** (see KNOWN_ISSUES): call-sheet PDF saves as "download" because of the en dash in its default name. (Fixed on branch `ccr-b1154558-enoe05`, not yet merged: call-sheet sun times now use a per-call-sheet time zone, schema 6.)
+- **Open bugs worth fixing soon** (see KNOWN_ISSUES): call-sheet PDF saves as "download" because of the en dash in its default name. (Call-sheet sun times were fixed in 1.1.0-alpha.5 with a per-call-sheet time zone, schema 6.)
 - **Bigger next steps:** the lined-script Plan view (direction D: tramlines on the script page, needs its own milestone), then Milestone 1 (shared production data) toward OpenSet / OpenPlot.
