@@ -29,11 +29,11 @@ Design runs **alongside** the feature milestones, not after them. If the new wor
 **Hard rule: Decided 2026-12-02.** Redesigns keep **every existing feature**. A screen is not done until each item on its checklist works in the new design. The checklists come from the code, not from memory.
 
 **Shot List / Plan: retention checklist** (source: `ShotsTab.tsx`, `PlanWorkspace.tsx`, `ShotImportDialog.tsx`, `io/reports.ts`)
-- Views: Shot List, Split (script + shots), scene filter (All / one scene / No scene), inspector open/close.
+- Views: Shot List (script + shots), Split (shots + storyboard), scene filter (All / one scene / No scene). ~~Inspector open/close~~: **removed at the owner's request, 2026-12-02**. Its functions live elsewhere: shot details in the row; panel captions, reorder (◀ ▶) and shot reassignment (SHOT # field) on each storyboard panel; "Add storyboard panel" moved to the shot's row button (⊞) and right-click / long-press menu.
 - Shots: add (button, double-click), delete, reorder (drag, move up/down), search, filters + clear filters, "All fields" column view.
 - All shot fields stay editable: number, setup, name, subject, size/type, angle, lens, move, equipment, focus, lighting, sound, VFX, action, duration, priority, notes, quote, colour.
 - Lining: select script text → Mark as Shot; Line existing shot…; remove a selected line.
-- Storyboard links: add a panel to a shot, earlier/later panel, shot overview.
+- Storyboard links: add a panel to a shot (row ⊞ / menu), earlier/later panel (panel ◀ ▶), selecting a shot scrolls the storyboard to it (Split).
 - **Import shots…** with column mapping (CSV/Excel).
 - **Export CSV**, **Export Excel**, **Export PDF** (new), **Export lined script PDF**; shot list in Deliver → Exports and in Project Folders.
 - Respect share-link permissions (`canWrite('shots')`).

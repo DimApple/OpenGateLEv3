@@ -33,7 +33,7 @@ export function blankShot(sceneId: string | null, order: number, shotNumber: str
   };
 }
 
-export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, split, jump }: { jump?: { sceneId: string }; scene?: string; onSceneChange?: (id: string) => void; selectedShotId?: string; onSelectShot?: (id: string) => void; split?: boolean } = {}) {
+export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, onAddPanel, split, jump }: { jump?: { sceneId: string }; scene?: string; onSceneChange?: (id: string) => void; selectedShotId?: string; onSelectShot?: (id: string) => void; onAddPanel?: (shotId: string) => void; split?: boolean } = {}) {
   const p = useProject();
   const d = useDerived();
   const update = useStore((s) => s.update);
@@ -279,6 +279,7 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, s
                       <LongPress as="tr" key={sh.id} className={selectedShotId === sh.id ? 'plan-linked' : undefined} data-plan-shot={onSelectShot ? sh.id : undefined} title={`Shot ${sh.shotNumber || ''} ${sh.name || ''}`.trim()} actions={() => [
                         { label: 'Move up', disabled: i === 0, run: () => reorder(sh.id, shots[i - 1].id) },
                         { label: 'Move down', disabled: i === shots.length - 1, run: () => reorder(sh.id, shots[i + 1].id) },
+                        ...(onAddPanel ? [{ label: 'Add storyboard panel', run: () => onAddPanel(sh.id) }] : []),
                         { label: 'Delete shot', danger: true, run: () => remove(sh.id) },
                       ]} draggable onDragStart={() => setDragId(sh.id)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (dragId) reorder(dragId, sh.id); setDragId(null); }}>
                         <td>{onSelectShot ? <button type="button" className="icon-btn plan-select-shot" aria-label={`Select shot ${sh.shotNumber || sh.name}`} aria-pressed={selectedShotId === sh.id} onClick={() => onSelectShot(sh.id)}>◉</button> : <span className="grip" style={{ background: sh.color }} title="Drag to reorder" />}</td>
@@ -292,6 +293,7 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, s
                         <td><DurationInput compact className="w-sm" value={sh.duration} onChange={(v) => setField(sh.id, 'duration', v)} /></td>
                         <td><Select value={sh.priority} options={PRIORITIES} onChange={(v) => setField(sh.id, 'priority', v, 'Edit shot')} /></td>
                         <td className="actions">
+                          {onAddPanel && <button className="icon-btn" title="Add storyboard panel to this shot" aria-label={`Add storyboard panel to shot ${sh.shotNumber || sh.name}`} onClick={() => onAddPanel(sh.id)}>⊞</button>}
                           <button className="icon-btn" title="All fields" onClick={() => setEditing(sh.id)}>⋯</button>
                           <button className="icon-btn" title="Delete" onClick={() => remove(sh.id)}>×</button>
                         </td>

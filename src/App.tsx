@@ -183,7 +183,7 @@ export function App() {
       localStorageSet('sideHidden', JSON.stringify(next));
       return next;
     });
-    if (tab === 'shots') { rememberPlan('shots'); localStorageSet('planInspector', 'open'); }
+    if (tab === 'shots') { rememberPlan('shots'); }
     setLayoutReset((current) => current + 1);
   }
   const [layoutReset, setLayoutReset] = useState(0);
