@@ -1,0 +1,53 @@
+# Builds the Windows desktop app on a real Windows machine (no Wine): the NSIS installer and a
+# portable zip, after typecheck and tests. Download them from the run's "Artifacts" section.
+# Same steps as packaging/build-release.sh (win32). Builds are unsigned and untested until
+# someone runs them on Windows; record results in docs/RELEASE-<version>-TEST.md.
+name: Windows build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test -- --dir src
+      - run: npm run build
+      - run: node desktop/package.mjs win32
+      - name: Installer (NSIS)
+        shell: bash
+        run: |
+          exe=$(node -p "require('./packaging/windows.json').win.executableName")
+          test -f "desktop-build/OpenGate-Levi-Edition-win32-x64/$exe.exe"
+          npx --yes electron-builder@26.0.12 --win nsis --x64 --publish never --prepackaged desktop-build/OpenGate-Levi-Edition-win32-x64 --config packaging/windows.json
+      - name: Portable zip and checksums
+        shell: pwsh
+        run: |
+          $v = node -p "require('./package.json').version"
+          Compress-Archive -Path desktop-build/OpenGate-Levi-Edition-win32-x64 -DestinationPath "release/OpenGate-Levi-Edition-$v-Windows-x64-portable.zip"
+          Get-ChildItem release -File | Where-Object { $_.Extension -in '.exe', '.zip' } | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content release/SHA256SUMS.txt
+          Get-Content release/SHA256SUMS.txt
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenGate-Levi-Edition-${{ env.VERSION }}-Windows-installer
+          path: |
+            release/*.exe
+            release/SHA256SUMS.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenGate-Levi-Edition-${{ env.VERSION }}-Windows-portable
+          path: |
+            release/*.zip
+            release/SHA256SUMS.txt
+          if-no-files-found: error
