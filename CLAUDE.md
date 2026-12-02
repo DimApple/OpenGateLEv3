@@ -41,6 +41,7 @@ npm run build
   ```
   Look at the images yourself and check screens you didn't intend to change. Then drive the real feature in the browser (Playwright is preinstalled in cloud sessions) with real clicks. Unit tests alone have missed invisible and off-screen buttons.
 - **Sample data:** Home → More options → "Try the sample production". Scene 17 has the Shot Designer plan. Storyboard panels: the storyboard shows **one empty placeholder panel per shot without drawings**, so adding the first panel to such a shot doesn't change the total. Count panels on shots that already have one (3A, 7A, 7B, 12A, 18A, 21A).
+- **Building Windows from a cloud session:** Wine (Ubuntu 9.0) crashed in the cloud build machine, so the NSIS installer could not be made there; GitHub Releases are also blocked for these sessions. `.github/workflows/windows-build.yml` builds the installer and a portable zip on GitHub's Windows runners, but as of 2026-12-02 it had never run (Actions appear to be off for the repo, or the workflow needs to be on `main`). The 1.1.0-alpha.3 portable zip was built in the cloud and sent to the owner directly (SHA-256 `300df81b880809c9f25fedaf8420086b366c676658ed5f39514196401583bfd1`); it has not been tested on Windows yet.
 - **Desktop installers:** `bash packaging/build-release.sh all` on the owner's CachyOS machine (needs flatpak-builder and wine). Windows must be tested on Windows or in a Windows VM, **never Wine**. A rebuild changes the hashes, so a rebuilt installer is untested until re-checked (`docs/RELEASE-*-TEST.md`).
 
 ## Working conventions

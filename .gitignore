@@ -4,3 +4,7 @@ dist
 *.log
 *.tsbuildinfo
 desktop-build/
+release/
+packaging/payload/
+packaging/flatpak-build/
+packaging/opengate.png
