@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 # Node 22 is the supported build environment (Vitest 2/jsdom 25 are pinned).
 node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major !== 22 || minor < 12) { console.error("OpenGate requires Node.js 22 LTS (22.12 or newer within 22.x) to build. Current: " + process.version); process.exit(1); }'
 # Build-time tools only; none are required by installed OpenGate.
+version="$(node -p "require('./package.json').version")"
 case "${1:-all}" in all|linux|win32) target="${1:-all}";; *) echo 'Usage: bash packaging/build-release.sh [all|linux|win32]' >&2; exit 2;; esac
 if [[ "$target" != win32 ]]; then
   command -v flatpak >/dev/null; command -v flatpak-builder >/dev/null
@@ -28,7 +29,7 @@ if [[ "$target" != win32 ]]; then
   cp -a desktop-build/OpenGate-Levi-Edition-linux-x64/. packaging/payload/
   cp public/icons/icon-192.png packaging/opengate.png
   flatpak-builder --user --force-clean --arch=x86_64 --repo=release/flatpak-repo packaging/flatpak-build packaging/io.github.opengate.LeviEdition.json
-  flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo release/flatpak-repo release/OpenGate-Levi-Edition-1.0.2-x86_64.flatpak io.github.opengate.LeviEdition
-  test -s release/OpenGate-Levi-Edition-1.0.2-x86_64.flatpak
+  flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo release/flatpak-repo "release/OpenGate-Levi-Edition-${version}-x86_64.flatpak" io.github.opengate.LeviEdition
+  test -s "release/OpenGate-Levi-Edition-${version}-x86_64.flatpak"
 fi
 find release -maxdepth 1 -type f \( -name '*.exe' -o -name '*.flatpak' \) -exec sha256sum {} +

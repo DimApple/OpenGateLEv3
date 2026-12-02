@@ -313,3 +313,24 @@ A big one: new tools for writing, planning the shoot and sharing, and everything
 - Apple Pencil and stylus support where you draw.
 - Touch alternatives to drag and drop.
 - Tabs recover from errors on their own.
+
+## Levi Edition 1.1.0-alpha.1
+
+- Wide web client uses Levi Edition workspaces; compact web layout uses inherited phone navigation with workspace shortcuts and Office template access.
+- PWA offline readiness and installation controls on Home; scoped, versioned build-asset caches and non-forced updates.
+- Pinned pdf-lib 1.17.1 and its transitive dependencies in the manifest and lockfile; clean builds no longer need a separate install command.
+- Added web-only build target, deployment guide and focused tests. No Android APK yet. Desktop packaging retained.
+
+## Levi Edition 1.1.0-alpha.2
+
+- Phone workspace shortcuts and Reference/Exports entries now follow the displayed Lite tab list; Show all tabs still exposes authorized tools.
+- Settings and phone-layout shortcuts are hidden when the project's access rules prohibit Setup. Device settings remain reachable for users authorized to open Setup.
+- Increased screenplay text size on narrow screens; corrected platform-specific screenplay and File menu shortcut hints.
+- Added regression assertions for mobile workspace routing. No project schema, dependency version, service worker or desktop packaging configuration changes.
+
+## Levi Edition 1.1.0-alpha.2 — source reconstruction
+
+- The source for the two entries above was lost; this tree rebuilds them from the 1.0.2 source and the deployed web build. Its stylesheet is byte-identical to the deployed one.
+- Restored: Levi shell in wide web windows, Home offline/install panel, scoped service worker, phone workspace shortcuts, access-aware phone drawer (it previously listed tabs a share link hides), shortcut hints, narrow-screen screenplay text, pdf-lib in the manifest. New tests: src/webapp.test.tsx.
+- Not restored: the original web-only build target and its tests (the normal build is the web build; see docs/DEPLOY_WEB.md). Phone access to Office templates is unverified.
+- Test runs pin the time zone; call-sheet sun times use the computer's zone (see KNOWN_ISSUES.md).

@@ -18,6 +18,7 @@ import { ToolbarIcon } from '../ui/ToolbarIcon';
 import { StartFromBudget } from '../components/StartFromBudget';
 import { HomeReference } from './HomeReference';
 import { PROJECT_FOLDERS_URL } from '../model/links';
+import { WebAppStatus } from '../components/WebAppStatus';
 
 // Home: a sidebar with the Open Gate tools. It always opens on Open Gate, where projects start.
 
@@ -131,6 +132,7 @@ export function HomeScreen() {
           {section === 'office' && <Suspense fallback={<p>Loading Office…</p>}><StandaloneOffice /></Suspense>}
           {section === 'app' && <div className={`home-app ${dropping ? 'drop-hover' : ''}`} onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false); }} onDrop={dropFile}>
         <div className="ui2-home-heading"><div><span className="ui2-eyebrow">YOUR WORKSPACE</span><h1>Projects</h1><p className="tagline">Open a recent project or start something new.</p></div><div className="ui2-project-count"><WorkspaceIcon tab="docs"/><strong>{projects.length}</strong><span>Local projects</span></div></div>
+        <WebAppStatus />
         <div className="home-actions">
           <button className="home-card primary" onClick={() => open(newProject(), true)}><b>+ New screenplay</b></button>
           <button className="home-card" onClick={openFile}><b>Open project file</b></button>

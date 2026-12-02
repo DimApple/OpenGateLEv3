@@ -197,7 +197,7 @@ export function WriteTab({ onOpenPlan, navigatorWidth, onResizeNavigator }: { on
           <span>{d.characters.length} characters</span>
           <span>{d.wordCount.toLocaleString()} words</span>
           {p.revision && <span className="rev-status" title="Production revisions: changes are marked * in the margin"><i className="rev-swatch" style={{ background: colorInfo(p.revision.color).hex }} />{colorInfo(p.revision.color).label} revision</span>}
-          <span className="muted">Tab: change element · Enter: next element · ⌘1–8: element types</span>
+          <span className="muted">Tab: change element · Enter: next element · {navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}1–8: element types</span>
         </footer>
       </section>
       )}

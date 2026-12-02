@@ -17,3 +17,14 @@ export function availableWorkspacesFor(hidden: (tab: string) => boolean) {
 
 /** Direct workspace and Office tabs already provide their own navigation. */
 export function needsShellBack(tab: string): boolean { return !isOfficeTab(tab) && !workspaces.some(w => w.tab === tab); }
+
+/** Workspace buttons for the phone drawer: each one whose tab is visible, Office opening its first visible tab. */
+export function phoneWorkspaces(visible: Set<string>) {
+  return workspaces.flatMap((w) => {
+    const target = w.tab === 'docs' ? officeTabs.find((id) => visible.has(id)) : w.tab;
+    return target && visible.has(target) ? [{ ...w, target }] : [];
+  });
+}
+
+/** The Levi Edition shell runs in the desktop app and in any wide window; narrow web windows use the phone layout. */
+export function leviShellFor(protocol: string, narrow: boolean): boolean { return protocol === 'opengate:' || !narrow; }

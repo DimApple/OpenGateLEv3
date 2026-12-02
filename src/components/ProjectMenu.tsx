@@ -127,8 +127,8 @@ export function ProjectMenuItems({ onDone, onImport }: { onDone: () => void; onI
 
   return (
     <>
-      <button onClick={run(() => { void saveToFile(false); })}><span>Save</span><kbd>⌘S</kbd></button>
-      <button onClick={run(() => { void saveToFile(true); })}><span>{fileAccessSupported() || location.protocol === 'opengate:' ? 'Save As…' : 'Download project file'}</span><kbd>⇧⌘S</kbd></button>
+      <button onClick={run(() => { void saveToFile(false); })}><span>Save</span><kbd>{navigator.platform.includes('Mac') ? '⌘S' : 'Ctrl+S'}</kbd></button>
+      <button onClick={run(() => { void saveToFile(true); })}><span>{fileAccessSupported() || location.protocol === 'opengate:' ? 'Save As…' : 'Download project file'}</span><kbd>{navigator.platform.includes('Mac') ? '⇧⌘S' : 'Ctrl+Shift+S'}</kbd></button>
       <button onClick={run(() => { void saveIndependentCopy(); })} title="A copy that isn't connected to the shared project — for archiving or starting a new version">Save independent copy…</button>
       {file.name && (
         <label className="menu-check keep-open" onMouseDown={(e) => e.stopPropagation()}>

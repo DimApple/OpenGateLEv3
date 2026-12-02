@@ -13,6 +13,8 @@ import { MoreMenu } from '../components/More';
 import { Logo } from '../components/Logo';
 import { usePhoneTabs } from './phoneTabs';
 import { useHideOnScroll } from './responsive';
+import { WorkspaceIcon } from './WorkspaceIcon';
+import { isOfficeTab, phoneWorkspaces } from './workspaces';
 
 // Phone chrome: a slim top bar (☰, where you are, sync state, ⋯) and a drawer with the
 // sections and tabs (Open Gate Lite shows only the chosen ones) plus project actions.
@@ -77,6 +79,11 @@ function Drawer({ sections, allSections, tab, onPick, onClose, onImport }: { sec
   const update = useStore((s) => s.update);
   const status = useSync((s) => s.status);
   const list = showAll ? allSections : sections;
+  // Shortcuts follow the tabs on display (Lite may hide some). Settings follows the project's
+  // access rules: if Setup isn't among the tabs this person may open, it isn't offered here.
+  const shown = new Set(list.flatMap((s) => s.tabs.map((t) => t.id)));
+  const canSetup = allSections.some((s) => s.tabs.some((t) => t.id === 'setup'));
+  const spaces = phoneWorkspaces(shown);
   // Sections are dropdowns: the one you're in starts open.
   const [open, setOpen] = useState<string[]>(() => list.filter((s) => s.tabs.some((t) => t.id === tab)).map((s) => s.id));
   const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
@@ -98,6 +105,13 @@ function Drawer({ sections, allSections, tab, onPick, onClose, onImport }: { sec
           <button className="icon-btn" aria-label="Close menu" onClick={onClose}>✕</button>
         </div>
         {status !== 'off' && <div className={`drawer-sync s-${status}`}>{status === 'live' ? '● Connected' : status === 'offline' ? '○ Offline — saved here, will sync later' : status === 'connecting' ? '◌ Connecting…' : '⚠ Not syncing'}</div>}
+        {spaces.length > 0 && <nav className="phone-workspaces" aria-label="Workspaces">
+          {spaces.map((w) => (
+            <button key={w.tab} aria-current={tab === w.target || (w.tab === 'docs' && isOfficeTab(tab)) ? 'page' : undefined} onClick={() => onPick(w.target)}>
+              <WorkspaceIcon tab={w.tab} /><span>{w.label}</span>
+            </button>
+          ))}
+        </nav>}
         <div className="drawer-sections">
           {list.filter((s) => s.id !== 'settings' && s.id !== 'exports' && s.id !== 'reference').map((s) => (
             <div key={s.id} className={`drawer-section ${open.includes(s.id) ? 'open' : ''}`}>
@@ -115,8 +129,8 @@ function Drawer({ sections, allSections, tab, onPick, onClose, onImport }: { sec
           ))}
         </div>
         <div className="drawer-sections drawer-extra">
-          <button className={tab === 'reference' ? 'active' : ''} onClick={() => onPick('reference')}><b>Reference</b><span>Guides, gear and learning links</span></button>
-          <button className={tab === 'reports' ? 'active' : ''} onClick={() => onPick('reports')}><b>⤓ Exports</b><span>Every PDF, spreadsheet, calendar and the end credits</span></button>
+          {shown.has('reference') && <button className={tab === 'reference' ? 'active' : ''} onClick={() => onPick('reference')}><b>Reference</b><span>Guides, gear and learning links</span></button>}
+          {shown.has('reports') && <button className={tab === 'reports' ? 'active' : ''} onClick={() => onPick('reports')}><b>⤓ Exports</b><span>Every PDF, spreadsheet, calendar and the end credits</span></button>}
         </div>
         <details className="drawer-project">
           <summary>File</summary>
@@ -124,9 +138,9 @@ function Drawer({ sections, allSections, tab, onPick, onClose, onImport }: { sec
             <ProjectMenuItems onDone={onClose} onImport={onImport} />
           </div>
         </details>
-        <div className="drawer-sections drawer-extra">
+        {canSetup && <div className="drawer-sections drawer-extra">
           <button className={tab === 'setup' ? 'active' : ''} onClick={() => onPick('setup')}><b>⚙ Settings</b><span>This project (shared) and this device (yours)</span></button>
-        </div>
+        </div>}
         <div className="drawer-sections drawer-extra drawer-help">
           <span className="muted small">? Help</span>
           {helpItems(tab).filter((it) => it.id !== 'reference').map((it) => <button key={it.id} onClick={() => { onClose(); it.run(); }}><b>{it.label}</b><span>{it.hint}</span></button>)}
@@ -137,9 +151,9 @@ function Drawer({ sections, allSections, tab, onPick, onClose, onImport }: { sec
               <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Show all tabs
             </label>
           )}
-          <button className="link" onClick={() => { onPick('setup'); setTimeout(() => window.dispatchEvent(new Event('opengate:phone-layout')), 50); }}>
+          {canSetup && <button className="link" onClick={() => { onPick('setup'); setTimeout(() => window.dispatchEvent(new Event('opengate:phone-layout')), 50); }}>
             {lite ? 'Open Gate Lite · Customize tabs…' : 'Phone layout…'}
-          </button>
+          </button>}
         </div>
       </nav>
     </>

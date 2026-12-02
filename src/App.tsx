@@ -43,7 +43,7 @@ import { UndoRedo } from './components/EditMenu';
 import { usePhone, useNarrow, useCompactDesktop } from './ui/responsive';
 import { usePhoneTabs, visibleSections, registerSections } from './ui/phoneTabs';
 import { PhoneTopbar } from './ui/PhoneChrome';
-import { isOfficeTab, officeTabs, workspaces, availableWorkspacesFor, needsShellBack } from './ui/workspaces';
+import { isOfficeTab, officeTabs, workspaces, availableWorkspacesFor, needsShellBack, leviShellFor } from './ui/workspaces';
 import { ToolbarIcon } from './ui/ToolbarIcon';
 import { WorkspaceIcon } from './ui/WorkspaceIcon';
 import { PhonePanels } from './ui/PhonePanels';
@@ -144,7 +144,6 @@ const sectionOf = (t: TabId) => SECTIONS.find((s) => s.tabs.some((x) => x.id ===
 const LEGACY: Record<string, TabId> = { write: 'screenplay', schedule: 'stripboard', shoot: 'callsheets', setup: 'setup' };
 
 export function App() {
-  const leviShell = location.protocol === 'opengate:';
   const project = useStore((s) => s.project);
   usePrefs(); // date / clock / week-start preferences re-render everything
   const hiddenSync = useSync((s) => s.hidden);
@@ -153,6 +152,7 @@ export function App() {
   useTabLock((s) => s.readOnly);
   const phone = usePhone();
   const narrow = useNarrow();
+  const leviShell = leviShellFor(location.protocol, narrow);
   const phoneTabs = usePhoneTabs();
   const [tab, setTabState] = useState<TabId>(() => {
     const saved = localStorageGet('tab') ?? '';
@@ -353,7 +353,7 @@ export function App() {
       <PinterestReceiver onOpen={openBoards} />
       <JoinHandler />
       {narrow && !leviShell ? (
-        <PhoneTopbar sections={shown} allSections={SECTIONS} tab={tab} setTab={setTab as never} saveState={saveState} />
+        <PhoneTopbar sections={shown} allSections={allowed} tab={tab} setTab={setTab as never} saveState={saveState} />
       ) : (
         <header className="topbar">
           <ProjectMenu tab={tab} view={{ sidebarCollapsed: leviShell ? !toolsOpen : sidebarCollapsed, toggleSidebar: leviShell ? toggleTools : toggleSidebar, sidePanel: SIDE_TABS.has(tab) ? { hidden: sideHidden, toggle: toggleSide } : undefined }} />
@@ -380,7 +380,7 @@ export function App() {
             <UndoRedo />
             <ShareBar />
             <SyncIssues onGo={setTab} />
-            <span className={`save-state ${saveState}`} title={file.name ? `Saved in this browser${file.savedAt ? ` · last written to ${file.name} at ${new Date(file.savedAt).toLocaleTimeString()}` : ''}${file.autosave ? ' · autosaving to the file' : ''}` : leviShell ? 'Autosaved in this app on this device. Export project creates a portable .opengate copy.' : 'Saved in this browser. ⌘S saves a file too.'}>
+            <span className={`save-state ${saveState}`} title={file.name ? `Saved in this browser${file.savedAt ? ` · last written to ${file.name} at ${new Date(file.savedAt).toLocaleTimeString()}` : ''}${file.autosave ? ' · autosaving to the file' : ''}` : leviShell ? 'Autosaved in this app on this device. Export project creates a portable .opengate copy.' : `Saved in this browser. ${navigator.platform.includes('Mac') ? '⌘S' : 'Ctrl+S'} saves a file too.`}>
               {saveState === 'saved' ? (leviShell ? 'Saved locally' : 'Saved') : saveState === 'saving' ? 'Saving…' : saveState === 'failed' ? 'Save Failed' : 'Unsaved'}{file.name && file.autosave && !file.needsPermission ? ' · file' : ''}
             </span>
           </div>

@@ -261,3 +261,17 @@
 .ui2-shell button:focus-visible, .ui2-home button:focus-visible, .ui2-home a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 @media(max-width:650px) { .ui2-home .ui2-home-heading { align-items:flex-start; } }
 @media(pointer:coarse) { .ui2-shell .levi-workspaces button { min-height:44px; } }
+.phone-workspaces { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; padding:8px 12px; border-bottom:1px solid var(--border); }
+.phone-workspaces button { display:flex; flex-direction:column; gap:4px; align-items:center; justify-content:center; min-height:48px; min-width:0; font-size:12px; white-space:normal; background:var(--panel); }
+.phone-workspaces button[aria-current=page] { color:var(--accent); background:var(--accent-soft); border-color:var(--accent); }
+.pwa-home-status { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin:0 0 16px; padding:10px 12px; border:1px solid var(--border); border-radius:7px; background:var(--panel); }
+.pwa-home-status p { margin:0; flex:1 1 220px; font-size:12px; }
+.pwa-home-status button { flex:none; }
+@media(max-width:760px) {
+  .pwa-home-status button { min-height:44px; }
+  .ui2-home .home-recent-heading { align-items:flex-start; }
+  .ui2-home .ui2-project-controls { width:100%; }
+  .ui2-home .ui2-project-controls input { flex:1 1 140px; min-width:0; }
+  .office-library .toolbar { flex-wrap:wrap; }
+  .office-library .toolbar input, .office-library .toolbar select { min-width:0; max-width:100%; }
+}
