@@ -77,6 +77,9 @@ Design runs **alongside** the feature milestones, not after them. If the new wor
      - **Deliberately not added yet:** a separate shape for camera setups (shots already have a setup label, which the report counts) and for script-supervisor continuity notes (wardrobe/hair continuity photos already exist on characters). Their shape depends on the OpenPlot and OpenSet screens, which need the owner's sign-off first (D2). Adding fields later is one more upgrade step.
      - Open question for OpenSet: the stripboard's "completed" tick and the report's "complete" scenes are separate today; the report screen should keep them in step.
 2. **OpenPlot MVP:** extend the existing Shot Designer. Don't replace it.
+   - **Owner feedback on the Shot Designer, 2026-12-02** (input for the D2 sketch):
+     - "It only allows 1 setup per scene. That's a major no no." Confirmed in code: one `ScenePlan` per scene (`plans.find(x => x.sceneId === …)`), so every camera position and lighting state of a scene is drawn on top of each other. **Several setups per scene moves into the MVP** (it was listed under Milestone 3). Shots already carry a free-text setup label; a real setup should replace or link to it.
+     - "Not sure if it can import an overhead floor diagram." It can, but it's hard to find (⋯ Plan options → Add set drawing…), images only (no PDF), scaled by a width slider rather than a measured distance, and stored per scene, so a location used in five scenes needs the drawing added five times. The floor plan should belong to the location/set and be shared by its scenes and setups.
 3. **OpenPlot advanced:** floor plans, setups, revisions, comparison, SVG/PDF export.
 4. **OpenSet MVP:** dashboard, crew, breakdown, schedule, equipment (most exist; extend).
 5. **OpenSet advanced:** call sheets, daily reports, continuity, OpenPlot links.
