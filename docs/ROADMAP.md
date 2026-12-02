@@ -1,15 +1,23 @@
 # OpenGateLE roadmap
 Owner decisions are marked **Decided** with their date. Change them here, not in chat.
 
-## Platform targets: Decided 2026-12-02
+## Platform targets: Decided 2026-12-02, revised later the same day
+**The web app (PWA) comes first** (owner: "Focus on the PWA from this point forward").
+
 | Form factor | Status | Meaning |
 |---|---|---|
-| Desktop (Electron, Linux/Windows) | **Primary** | Every feature is designed and tested here first. |
-| Wide browser window (PWA) | **Primary** | Same Levi shell as desktop. |
-| Tablet (iPad / Android, landscape and portrait) | **Secondary** | Must be usable with touch: targets ≥ 44px, no hover-only controls, no tiny drag handles. Tablets wider than 760px already get the desktop shell. |
-| Phone (< 760px) | **Not supported for new work** | The existing phone layout stays and keeps working, but is not extended, tested or designed for. New workspaces (OpenSet, OpenPlot) need not work on phones. Don't delete phone code: removing working code is its own risk, with no payoff. |
+| Web app / PWA in a wide browser window | **Primary** | Every feature is designed, tested and shipped here first. Published at dimapple.github.io/PWAOPENGATELE (see `docs/DEPLOY_WEB.md`). |
+| Tablet (iPad / Android, in the browser) | **Secondary** | Must be usable with touch: targets ≥ 44px, no hover-only controls, no tiny drag handles. Tablets wider than 760px already get the desktop shell. |
+| Desktop (Electron, Linux/Windows) | **Maintained, not the focus** | Keep it building (`.github/workflows/windows-build.yml`, `packaging/`), but don't spend milestone time on desktop-only features. Same code as the web app. |
+| Phone (< 760px) | **Not supported for new work** | The existing phone layout stays and keeps working, but is not extended, tested or designed for. Don't delete phone code. |
 
-Why: the owner judges production tools impractical at phone size. A tablet on set (call sheets, continuity, a lighting plot) is a real use case.
+What "PWA first" means in practice:
+- **Data lives in the browser** (IndexedDB) on each device. Anything that touches saving, migrations or storage must be safe for a browser that may clear data. Back up as `.opengate` files and test migrations on real saved projects.
+- **Updates are deliberate:** a new version waits until all windows are closed (service worker). Never force-reload a user mid-edit.
+- **Offline must keep working:** check "Ready for offline use" and an offline reload in every release check.
+- Features must work in Chrome/Edge and Safari (iPad) without desktop-only APIs. Where the File System Access API is missing, fall back to download/upload.
+
+Why: the owner uses machines they can't install software on; the web app needs no install. Tablet on set is still a real use case.
 
 ## Design track: Decided 2026-12-02
 Design runs **alongside** the feature milestones, not after them. If the new workspaces are built first and styled later, the design work becomes a retrofit.
@@ -60,7 +68,7 @@ Design runs **alongside** the feature milestones, not after them. If the new wor
 3. **OpenPlot advanced:** floor plans, setups, revisions, comparison, SVG/PDF export.
 4. **OpenSet MVP:** dashboard, crew, breakdown, schedule, equipment (most exist; extend).
 5. **OpenSet advanced:** call sheets, daily reports, continuity, OpenPlot links.
-6. **Integration and release:** desktop packaging (Linux, Windows), migration testing, D3.
+6. **Integration and release:** PWA release checks (offline, update, install), migration testing on real projects, D3. Desktop builds kept green but secondary.
 
 ## Open questions for the owner
 - Are OpenSet and OpenPlot new workspaces on the bottom bar, or regroupings of existing tabs?

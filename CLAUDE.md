@@ -17,7 +17,7 @@ Read this first. It is the hand-off between sessions; the previous conversation 
 - Styling: `src/styles.css` (inherited), `src/ui/ui2.css` (older Levi layer), **`src/ui/levi.css` (current design system: put new styling here)**.
 
 ## Decisions that are already made (don't relitigate; ask if they seem wrong)
-- **Desktop and wide browser first; tablet second (touch must work); phone frozen** (keep it working, don't extend it).
+- **The web app (PWA) comes first**; tablet (in the browser) second; desktop (Electron) is maintained but not the focus; phone frozen (keep it working, don't extend it). Details and what "PWA first" means: `docs/ROADMAP.md` → Platform targets.
 - **Design rules** (owner: "modern, like Apple designed it, without being soulless"; "the violet is what makes it Levi"):
   - **Violet = what you're touching or what's active.** One primary action per screen. Active states use `--accent-tint` with violet text.
   - **Cream = film materials only** (script page, call sheet page, slates), never a button.
