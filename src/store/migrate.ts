@@ -3,9 +3,55 @@ import { SCHEMA_VERSION, newProject } from '../model/defaults';
 import { moveLegacyFestivals } from '../budget/festivals';
 import { parseFeeText } from '../model/units';
 
-/** Upgrades older saved projects and fills fields added since they were written. */
-export function migrate(input: unknown): Project {
-  const p = input as Partial<Project>;
+/**
+ * Project upgrades.
+ *
+ * A saved project carries the schemaVersion it was written with. Opening it runs, in order, every step
+ * in MIGRATIONS whose `to` is above that version (each step exactly once), then `normalize`, which
+ * fills any field added since the project was written. Rules for adding a step:
+ * - one step per format change, `to` = the new SCHEMA_VERSION (model/defaults.ts); never edit, reorder
+ *   or remove a released step;
+ * - a step only transforms data it understands and keeps everything else;
+ * - add a fixture test (src/migrate.test.ts) for the version it upgrades from.
+ * Projects stored in this browser keep an untouched copy before any step runs (store/db.ts).
+ */
+export interface Migration { to: number; label: string; up: (p: Record<string, unknown>) => void }
+
+export const MIGRATIONS: Migration[] = [
+  // Versions 1–5 predate ordered steps; `normalize` below covers them (it is idempotent).
+];
+
+/** The format version a saved project says it has (0 when unknown, e.g. very old files). */
+export function schemaVersionOf(input: unknown): number {
+  const v = (input as { schemaVersion?: unknown } | null)?.schemaVersion;
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+}
+
+/** True when the project was saved by a newer version of the app than this one. */
+export function isFromNewerVersion(input: unknown): boolean { return schemaVersionOf(input) > SCHEMA_VERSION; }
+
+/** Steps still to run for a project saved at `from`, in order. */
+export function pendingMigrations(from: number, steps: Migration[] = MIGRATIONS): Migration[] {
+  return [...steps].sort((a, b) => a.to - b.to).filter((m) => m.to > from && m.to <= SCHEMA_VERSION);
+}
+
+/** Upgrades a saved project to the current format. Never modifies `input`. */
+export function migrate(input: unknown, steps: Migration[] = MIGRATIONS): Project {
+  const from = schemaVersionOf(input);
+  const todo = pendingMigrations(from, steps);
+  let data = input as Record<string, unknown>;
+  if (todo.length) {
+    data = structuredClone(data);
+    for (const step of todo) { step.up(data); data.schemaVersion = step.to; }
+  }
+  const out = normalize(data as Partial<Project>);
+  // A project from a newer app keeps its version number, so this (older) app never relabels it as its own.
+  out.schemaVersion = Math.max(from, SCHEMA_VERSION);
+  return out;
+}
+
+/** Fills fields added over time and repairs shapes from versions 1–5. Idempotent. */
+function normalize(p: Partial<Project>): Project {
   const base = newProject(p.title ?? 'Untitled');
   const out: Project = {
     ...base,

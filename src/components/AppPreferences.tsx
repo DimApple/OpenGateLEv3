@@ -3,7 +3,7 @@ import { setPrefs, usePrefs, type DateStyle } from '../prefs';
 import { formatClock12, formatDate, todayISO } from '../model/dates';
 import { displayName, setDisplayName } from '../sync/engine';
 import { BUILT_IN_RELAY, customRelay, setRelay } from '../sync/links';
-import { listProjects, loadProject } from '../store/db';
+import { deleteUpgradeBackup, listProjects, listUpgradeBackups, loadProject, type UpgradeBackup } from '../store/db';
 import { download, exportProjectFile, PROJECT_EXT, safeName } from '../io/files';
 import { ELEMENT_SHORTCUTS } from '../script/commands';
 import { ELEMENT_LABELS } from '../script/schema';
@@ -121,6 +121,39 @@ export function DataPrefs() {
       )}
       {persisted && <p className="small muted">✓ The browser won’t clear your projects to free space.</p>}
       <div className="row wrap"><button className="primary" disabled={busy} onClick={() => void exportAll()}>{busy ? 'Exporting…' : 'Export all projects (.zip)'}</button></div>
+      <UpgradeBackups />
+    </div>
+  );
+}
+
+/** Copies of projects kept automatically before an app update changed their format (store/db.ts). */
+function UpgradeBackups() {
+  const [list, setList] = useState<UpgradeBackup[] | null>(null);
+  const refresh = () => { void listUpgradeBackups().then(setList).catch(() => setList([])); };
+  useEffect(refresh, []);
+  if (!list?.length) return null;
+  const save = async (b: UpgradeBackup) => {
+    try {
+      // Saved exactly as it was, not upgraded, so a faulty upgrade can't reach the copy. Opening the file upgrades it like any older file.
+      const name = `${safeName(b.title)} (before update, ${b.keptAt.slice(0, 10)})`;
+      try { download(`${name}${PROJECT_EXT}`, await exportProjectFile(b.data)); }
+      catch { download(`${name}.json`, JSON.stringify(b.data, null, 2), 'application/json'); } // very old shapes: the raw data, still complete
+    } catch (e) { toast((e as Error).message); }
+  };
+  return (
+    <div className="upgrade-backups">
+      <h3>Copies kept before updates</h3>
+      <p className="muted small">When an update changed how a project is stored, the app kept a copy from before. You only need these if something looks wrong after an update.</p>
+      <ul className="plain-list">
+        {list.map((b) => (
+          <li key={b.key} className="row">
+            <span><b>{b.title || 'Untitled'}</b> <span className="muted small">· kept {new Date(b.keptAt).toLocaleDateString()} · format {b.fromVersion || 'early'}</span></span>
+            <span className="spacer" />
+            <button className="small" onClick={() => void save(b)}>Download</button>
+            <button className="small" onClick={() => { void deleteUpgradeBackup(b.key).then(refresh); }}>Delete</button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

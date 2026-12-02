@@ -68,7 +68,10 @@ Design runs **alongside** the feature milestones, not after them. If the new wor
 
 ## Feature milestones (from the master brief, adjusted)
 0. **Audit + source recovery.** Done. See `PWAOPENGATELE/docs/M0-*.md`. Branch `claude/quirky-johnson-j09lmr` reconstructs 1.1.0-alpha.2.
-1. **Shared production data:** versioned migrations, location time zones (fixes call-sheet sun times), setups/continuity/reports collections, scene-reference validation.
+1. **Shared production data** (Phase 1, started 2026-12-02):
+   - ✅ Step 1: ordered, one-time upgrade steps (`MIGRATIONS` in `src/store/migrate.ts`); untouched copy kept before upgrading a stored project (Settings → Data & backups); projects from newer versions keep their version and unknown data. Tests in `src/migrate.test.ts` (incl. an optional private real-project check).
+   - Step 2: location time zones (first real upgrade step, schema 6; fixes call-sheet sun times).
+   - Step 3: room in the format for setups, continuity and daily reports, plus scene-reference validation (deleting a scene never silently orphans them).
 2. **OpenPlot MVP:** extend the existing Shot Designer. Don't replace it.
 3. **OpenPlot advanced:** floor plans, setups, revisions, comparison, SVG/PDF export.
 4. **OpenSet MVP:** dashboard, crew, breakdown, schedule, equipment (most exist; extend).

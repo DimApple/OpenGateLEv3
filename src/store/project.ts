@@ -6,6 +6,7 @@ import type { Project } from '../model/types';
 import { derive, type Derived } from '../script/derive';
 import { loadProject, saveProject } from './db';
 import { claimProject, onHandOver, releaseProject, takeOver, useTabLock } from './tabLock';
+import { isFromNewerVersion } from './migrate';
 
 enablePatches();
 
@@ -63,7 +64,12 @@ export const useStore = create<State>((set, get) => ({
   past: [],
   future: [],
   saveState: 'saved',
-  open: (p) => { set({ project: p, past: [], future: [], saveState: 'saved' }); void claimProject(p.id); },
+  open: (p) => {
+    set({ project: p, past: [], future: [], saveState: 'saved' });
+    void claimProject(p.id);
+    // A project saved by a newer version: this app keeps what it doesn't understand, but can't show or edit it.
+    if (isFromNewerVersion(p)) void import('../components/common').then(({ toast }) => toast('This project was saved by a newer version of OpenGate. Update this app (close all its windows, then reopen) before editing; newer details won’t show here.'));
+  },
   close: () => { set({ project: null, past: [], future: [] }); releaseProject(); },
   update: (recipe, label = 'Edit') => {
     const p = get().project;

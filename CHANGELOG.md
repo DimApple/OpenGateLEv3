@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Safer updates for saved projects (Phase 1, step 1).** Changes to how projects are stored now run as numbered, one-time upgrade steps. Before a project stored in this browser is upgraded, the app keeps an untouched copy; **Settings → Data & backups → Copies kept before updates** lists them with Download and Delete. A project saved by a newer version of the app keeps its version and the data this version doesn't understand, and opening it shows a warning to update first.
 - **More (⋯) on the bottom bar replaces the Tools sidebar.** One menu with **OpenSet** and **OpenPlot** at the top, then every other tool grouped by stage (Story · Prep · Shoot · Money & release), Reference and Settings at the foot, and a search box (Ctrl/⌘K from anywhere; type, then Enter). Only tools your share link allows are listed. When you're in a tool reached from the menu, More is highlighted. Until OpenSet and OpenPlot are built, OpenSet opens the Stripboard and OpenPlot opens the Shot Designer.
 - The grid "Tools" button, the Tools sidebar and the View menu's "Collapse/Expand sidebar" item are removed. Everything they reached is in More, on the bar, or in Office.
 

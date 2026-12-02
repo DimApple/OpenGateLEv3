@@ -25,6 +25,8 @@ Read this first. It is the hand-off between sessions; the previous conversation 
   - Space instead of boxes; headers once; empty things collapse; values read as text until hovered; quiet chrome; no hover-only affordance on touch.
 - **Navigation:** bottom bar plus **More (⋯)**, which holds OpenSet, OpenPlot and all other tools (`src/ui/ToolsMenu.tsx`). The old Tools sidebar is retired. Don't add a second way to navigate; add new tools to More's groups.
 - **Every existing feature is kept.** A redesign is done only when its retention checklist (in the roadmap) works. Removals need the owner's explicit OK, and their functions must be rehomed. Example: the Plan inspector was removed at the owner's request, and "add storyboard panel" moved to the shot row (⊞ and right-click menu).
+- **Changing the project format** (any new or reshaped field in `Project`): bump `SCHEMA_VERSION` (`src/model/defaults.ts`) and add one step to `MIGRATIONS` (`src/store/migrate.ts`). Never edit, reorder or remove a released step. Add a fixture test in `src/migrate.test.ts`. Projects live in users' browsers (PWA), so an upgrade bug can lose real work.
+- **The owner's real project** is private and is never committed. Ask them for it if needed, keep it in the scratchpad, and run `OPENGATE_REAL_PROJECT=/path/project.json npm test` (the test is skipped without it). Screenshots of it stay out of the repo, and so does its title.
 - New control styles use `:where(.ui2-shell, .ui2-home) …` (lowest priority) so elements with their own class keep their look. An earlier, broader rule made the call-sheet PDF buttons invisible.
 
 ## Build, test, check

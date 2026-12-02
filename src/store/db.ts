@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { Project } from '../model/types';
-import { migrate } from './migrate';
+import { SCHEMA_VERSION } from '../model/defaults';
+import { migrate, schemaVersionOf } from './migrate';
 
 export interface ProjectRow {
   id: string;
@@ -54,7 +55,37 @@ export async function saveProject(p: Project): Promise<void> {
 
 export async function loadProject(id: string): Promise<Project | null> {
   const row = await db.projects.get(id);
-  return row ? migrate(row.data) : null;
+  if (!row) return null;
+  const from = schemaVersionOf(row.data);
+  if (from < SCHEMA_VERSION) await keepUpgradeBackup(row.data, from);
+  return migrate(row.data);
+}
+
+// ---------- Copies kept before upgrades ----------
+// Before a project stored in this browser is upgraded to a newer format, its untouched data is kept
+// in `meta` (one copy per project and old version; an existing copy is never overwritten). Settings →
+// Data & backups lists them for download. Deleting the project deletes its copies.
+
+export interface UpgradeBackup { key: string; projectId: string; title: string; fromVersion: number; keptAt: string; data: Project }
+const BACKUP_PREFIX = 'upgrade-backup:';
+
+export async function keepUpgradeBackup(data: Project, fromVersion: number): Promise<void> {
+  const key = `${BACKUP_PREFIX}${data.id}:v${fromVersion}`;
+  try {
+    if (await db.meta.get(key)) return;
+    const value: Omit<UpgradeBackup, 'key' | 'projectId'> = { title: data.title, fromVersion, keptAt: new Date().toISOString(), data: structuredClone(data) };
+    await db.meta.put({ key, projectId: data.id, value });
+  } catch (e) { console.warn('Could not keep a copy before upgrading', e); }
+}
+
+export async function listUpgradeBackups(): Promise<UpgradeBackup[]> {
+  const rows = await db.meta.where('key').startsWith(BACKUP_PREFIX).toArray();
+  return rows.map((r) => ({ key: r.key, projectId: r.projectId, ...(r.value as Omit<UpgradeBackup, 'key' | 'projectId'>) }))
+    .sort((a, b) => b.keptAt.localeCompare(a.keptAt));
+}
+
+export async function deleteUpgradeBackup(key: string): Promise<void> {
+  if (key.startsWith(BACKUP_PREFIX)) await db.meta.delete(key);
 }
 
 export async function listProjects(): Promise<{ id: string; title: string; updatedAt: string }[]> {
