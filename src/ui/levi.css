@@ -20,6 +20,7 @@
   --accent: #b49ad8;
   --accent-2: #c5afe5;
   --accent-soft: rgba(180, 154, 216, .16);
+  --accent-tint: rgba(180, 154, 216, .24); /* selected items: clearly violet, not grey */
   --accent-line: rgba(180, 154, 216, .4);
   --accent-text: #1b1424;
   --cream: #f0e6d2;
@@ -31,7 +32,7 @@
   --bg: #f5f5f7; --panel: #ffffff; --panel-2: #f0f0f3; --panel-3: #e6e6ea;
   --border: rgba(0, 0, 0, .1); --hairline: rgba(0, 0, 0, .06);
   --text: #1d1d22; --muted: #6b6878; --faint: #9a97a6;
-  --accent: #76599d; --accent-2: #654989; --accent-soft: rgba(118, 89, 157, .12); --accent-line: rgba(118, 89, 157, .35); --accent-text: #ffffff;
+  --accent: #76599d; --accent-2: #654989; --accent-soft: rgba(118, 89, 157, .12); --accent-tint: rgba(118, 89, 157, .18); --accent-line: rgba(118, 89, 157, .35); --accent-text: #ffffff;
 }
 
 /* ---------- Controls: quiet by default, violet only when primary or active ---------- */
@@ -56,7 +57,7 @@
 .ui2-shell .levi-workspaces { background: var(--bg); border-top: 1px solid var(--hairline); }
 .ui2-shell .levi-workspaces button { background: transparent; color: var(--muted); }
 .ui2-shell .levi-workspaces button:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
-.ui2-shell .levi-workspaces button[aria-current=page] { background: var(--accent-soft); color: var(--text); box-shadow: none; }
+.ui2-shell .levi-workspaces button[aria-current=page] { background: var(--accent-tint); color: var(--accent-2); box-shadow: none; }
 .ui2-shell .levi-plan-tabs button[aria-current=page] { box-shadow: none; }
 .ui2-shell .menu, .ui2-shell .more-menu:not(.as-sheet) { border-color: var(--border); background: var(--panel); }
 .ui2-shell .modal { border-color: var(--border); }
@@ -99,7 +100,7 @@
 .ui2-shell .table.shots td:nth-child(2) input { font-weight: 650; }
 .ui2-shell .table.shots tbody tr:nth-child(even):not(.plan-linked), .ui2-shell .table.shots tbody tr:nth-child(even):not(.plan-linked):not(.sel) { background: transparent; }
 .ui2-shell .table.shots tbody tr:hover:not(.plan-linked) { background: var(--panel-2); }
-.ui2-shell .table.shots tbody tr.plan-linked { background: var(--accent-soft); }
+.ui2-shell .table.shots tbody tr.plan-linked { background: var(--accent-tint); }
 .ui2-shell .table.shots tbody tr.plan-linked td { box-shadow: none; }
 .ui2-shell .table.shots tbody tr.plan-linked td:first-child { border-radius: var(--control-radius) 0 0 var(--control-radius); }
 .ui2-shell .table.shots tbody tr.plan-linked td:last-child { border-radius: 0 var(--control-radius) var(--control-radius) 0; }
@@ -115,3 +116,47 @@
 .ui2-shell .table.shots .plan-select-shot { color: var(--faint); }
 .ui2-shell .table.shots .plan-select-shot[aria-pressed=true] { color: var(--accent); }
 @media (pointer: coarse) { .ui2-shell .table.shots td.actions { opacity: 1; } }
+
+/* ---------- Screenplay ---------- */
+/* Sidebar tabs: Scenes | Characters as the main switch; Title · Drafts · Notes (· Limits) as quiet utilities below. */
+.ui2-shell .side-tabs { display: flex; flex-wrap: wrap; gap: 4px 2px; padding: 10px 10px 6px; border-bottom: 0; }
+.ui2-shell .side-tabs button { flex: 0 0 auto; border-radius: 7px; padding: 4px 8px; font-size: 12px; color: var(--faint); background: none; box-shadow: none; }
+.ui2-shell .side-tabs button:hover:not(:disabled) { color: var(--text); background: var(--panel-2); }
+.ui2-shell .side-tabs button.active { color: var(--accent-2); background: var(--accent-soft); box-shadow: none; }
+.ui2-shell .side-tabs :is(.side-tab-scenes, .side-tab-characters) { order: -1; flex: 1 1 calc(50% - 2px); /* the pair fills row 1; the rest wrap to row 2 */ padding: 6px 8px; font-size: 13px; font-weight: 550; color: var(--muted); background: var(--panel-2); }
+.ui2-shell .side-tabs .side-tab-scenes { border-radius: 8px 0 0 8px; }
+.ui2-shell .side-tabs .side-tab-characters { border-radius: 0 8px 8px 0; }
+.ui2-shell .side-tabs :is(.side-tab-scenes, .side-tab-characters).active { background: var(--accent-tint); color: var(--accent-2); }
+.ui2-shell .ui2-scene-search { padding: 4px 10px 8px; }
+.ui2-shell .ui2-scene-search input { background: var(--panel-2); }
+
+/* Scene list: Inter instead of Courier (fits far more of each heading), plain numbers, day/night strip. */
+.ui2-shell .scene-nav { padding: 2px 8px 16px; }
+.ui2-shell .scene-nav li:not(.beat-marker) { position: relative; grid-template-columns: 22px 1fr auto; gap: 8px; min-height: 32px; padding: 7px 8px 7px 14px; border: 0; border-radius: 8px; align-items: center; }
+.ui2-shell .scene-nav li:not(.beat-marker)::before { content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: var(--strip, transparent); opacity: .9; }
+.ui2-shell .scene-nav li.active { background: var(--accent-tint); border: 0; box-shadow: none; } /* the day/night strip marks the edge; no second bar */
+.ui2-shell .scene-nav .num { background: none; padding: 0; color: var(--faint); font-weight: 600; text-align: right; font-size: 12px; }
+.ui2-shell .scene-nav li.active .num { color: var(--accent-2); background: none; }
+.ui2-shell .scene-nav .h { font-family: inherit; font-size: 12px; font-weight: 500; letter-spacing: .02em; color: var(--muted); }
+.ui2-shell .scene-nav li.active .h, .ui2-shell .scene-nav li:hover .h { color: var(--text); }
+.ui2-shell .scene-nav li .small { color: var(--faint); font-variant-numeric: tabular-nums; }
+
+/* Element bar: the current element is the only highlighted one. */
+.ui2-shell .screenplay-tools .script-element { color: var(--muted); }
+.ui2-shell .screenplay-tools .script-element:hover:not(:disabled) { color: var(--text); }
+.ui2-shell .screenplay-tools .script-element.active { color: var(--accent-2); background: var(--accent-tint); box-shadow: none; }
+/* Tablets / small windows: keep the element bar on one line (tighter, then scroll rather than wrap). */
+@media (max-width: 1280px) {
+  .ui2-shell .screenplay-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 1px; }
+  .ui2-shell .screenplay-tools::-webkit-scrollbar { display: none; }
+  .ui2-shell .screenplay-tools > * { flex-shrink: 0; }
+  .ui2-shell .screenplay-tools .script-element { padding: 5px 6px; }
+}
+/* Touchscreens: no "sticky" hover highlight left behind after a tap. Hover styles only where there is a mouse. */
+@media (hover: none) {
+  :where(.ui2-shell, .ui2-home) button:hover:not(:disabled) { background: var(--panel-2); }
+  :where(.ui2-shell, .ui2-home) :is(button.icon-btn, button.link):hover:not(:disabled) { background: none; }
+  .ui2-shell .levi-workspaces button:hover:not(:disabled):not([aria-current=page]) { background: transparent; color: var(--muted); }
+  .ui2-shell .side-tabs button:hover:not(.active):not(:disabled) { background: none; color: var(--faint); }
+  .ui2-shell .side-tabs :is(.side-tab-scenes, .side-tab-characters):hover:not(.active) { background: var(--panel-2); color: var(--muted); }
+}

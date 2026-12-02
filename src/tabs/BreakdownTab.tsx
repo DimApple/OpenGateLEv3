@@ -13,6 +13,7 @@ import { useChangedScenes } from '../script/useChangedScenes';
 import { formatEighths, parseEighths } from '../model/dates';
 import { newId } from '../model/ids';
 import type { Category, DerivedScene } from '../model/types';
+import { stripColor } from '../schedule/engine';
 import { ElementManager } from '../components/ElementManager';
 import { TagPicker } from '../components/TagPicker';
 import { LinkedImages } from '../components/LinkedImages';
@@ -114,7 +115,7 @@ export function BreakdownTab() {
             const changed = changedScenes.get(s.id);
             const count = s.taggedElementIds.length + p.elements.filter((e) => e.sceneIds.includes(s.id)).length;
             return (
-              <li key={s.id} className={scene?.id === s.id ? 'active' : ''} onClick={() => jump(s.id)}>
+              <li key={s.id} className={scene?.id === s.id ? 'active' : ''} style={{ '--strip': stripColor(p, s) } as React.CSSProperties} title={s.heading || undefined} onClick={() => jump(s.id)}>
                 <span className="num">{s.number}</span>
                 <span className="h">{s.heading}</span>
                 <span className="breakdown-scene-badges">

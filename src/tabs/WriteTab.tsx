@@ -23,6 +23,7 @@ import { FRAMEWORKS, placeBeats } from '../reference/story';
 import { RefLink } from './ReferenceTab';
 import { LimitsPanel } from '../components/LimitsPanel';
 import { StartFromBudget } from '../components/StartFromBudget';
+import { stripColor } from '../schedule/engine';
 
 const BAR: ElementType[] = ['sceneHeading', 'action', 'character', 'parenthetical', 'dialogue', 'transition', 'shot', 'centered', 'pageBreak'];
 
@@ -105,7 +106,7 @@ export function WriteTab({ onOpenPlan, navigatorWidth, onResizeNavigator }: { on
       <aside className="side" data-panel="Scenes & characters" data-panel-pick>
         <div className="side-tabs keep-open">
           {(['title', 'scenes', 'characters', 'drafts', 'notes', ...(limitsOn ? ['limits'] as const : [])] as const).map((s) => (
-            <button key={s} className={side === s ? 'active' : ''} onClick={() => setSide(s)}>{s[0].toUpperCase() + s.slice(1)}</button>
+            <button key={s} className={`side-tab-${s}${side === s ? ' active' : ''}`} onClick={() => setSide(s)}>{s[0].toUpperCase() + s.slice(1)}</button>
           ))}
         </div>
         {side === 'title' && <TitleLogoControls />}
@@ -113,7 +114,7 @@ export function WriteTab({ onOpenPlan, navigatorWidth, onResizeNavigator }: { on
           <><div className="ui2-scene-search"><input type="search" placeholder="Find a scene…" aria-label="Search screenplay scenes" value={sceneQuery} onChange={e=>setSceneQuery(e.target.value)}/></div><ol className="scene-nav">
             {d.scenes.filter(s=>`${s.number} ${s.heading}`.toLowerCase().includes(sceneQuery.trim().toLowerCase())).map((s) => [
               ...(beatsAt.get(s.id) ?? []).map((pb) => <li key={`b${s.id}${pb.beat.name}`} className="beat-marker" title={pb.beat.what}><span>◆ {pb.beat.name}</span><span className="muted small">{pb.label}</span></li>),
-              <SceneItem key={s.id} s={s} active={current.sceneId === s.id} variants={(p.sceneVariants ?? []).filter((v) => v.sceneId === s.id).length}
+              <SceneItem key={s.id} s={s} strip={stripColor(p, s)} active={current.sceneId === s.id} variants={(p.sceneVariants ?? []).filter((v) => v.sceneId === s.id).length}
                 onGo={() => jumpTo(s.id)} onMenu={(at) => sceneMenu(s, at)} />,
             ])}
           </ol></>
@@ -206,10 +207,10 @@ export function WriteTab({ onOpenPlan, navigatorWidth, onResizeNavigator }: { on
   );
 }
 
-function SceneItem({ s, active, variants, onGo, onMenu }: { s: DerivedScene; active: boolean; variants: number; onGo: () => void; onMenu: (at?: { x: number; y: number }) => void }) {
+function SceneItem({ s, strip, active, variants, onGo, onMenu }: { s: DerivedScene; strip: string; active: boolean; variants: number; onGo: () => void; onMenu: (at?: { x: number; y: number }) => void }) {
   const lp = useLongPress((pos) => onMenu(pos));
   return (
-    <li {...lp} className={active ? 'active' : ''} onClick={onGo} onContextMenu={(e) => { e.preventDefault(); onMenu({ x: e.clientX, y: e.clientY }); }}>
+    <li {...lp} className={active ? 'active' : ''} style={{ '--strip': strip } as React.CSSProperties} title={s.heading || undefined} onClick={onGo} onContextMenu={(e) => { e.preventDefault(); onMenu({ x: e.clientX, y: e.clientY }); }}>
       <span className="num">{s.number}</span>
       <span className="h">{s.heading || '(untitled scene)'}</span>
       {variants > 0 && <span className="variant-badge" title={`${variants} other version${variants > 1 ? 's' : ''} — right-click or long-press to switch`}>⑂{variants}</span>}

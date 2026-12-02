@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Design system v1 (desktop and tablet):** calmer controls; violet only for primary or active items. Shot List: one pinned header row, empty scenes collapsed, day/night strips, no zebra rows, row actions on hover (always shown on touch). The Plan inspector starts closed on tablets.
+- **Screenplay clean-up:** the sidebar is now a Scenes | Characters switch with Title · Drafts · Notes beneath (all tabs kept). The scene list uses Inter (fits more of each heading) with day/night strips, matching the Shot List and Breakdown, and the full heading on hover. The current element and scene are clearly violet. The element bar stays on one line on tablets.
+- **Touchscreens:** no leftover hover highlight after a tap.
 - **Dusk strip colours are now magenta:** exterior dusk `#F05AB4`, interior dusk `#FBCFE8` (were purple and lavender, which looked like selection). Applies to the Stripboard, the Shot List and printed schedules for every project that hasn't set its own strip colours. Custom colours are unchanged.
 
 ## 1.0.2
