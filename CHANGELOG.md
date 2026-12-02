@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Call sheet: the **Sun** button under Weather & sun… was nearly invisible (dark button on the paper page). It now reads as a quiet violet outline button.
+- Tests: the private real-project upgrade check now allows exactly the changes the listed upgrade steps make (it failed once the format moved to 6, although the upgrade itself was right).
+
 ## Levi Edition 1.1.0-alpha.5
 
 - **Call sheets: sunrise and sunset in the shoot location's time (Phase 1, step 2).** Under **Weather & sun…**, each call sheet now has a **time zone** next to the coordinates (pick from the list, e.g. America/Los_Angeles). Sun times, on screen and in the PDF, are shown on that clock. Before, they used the clock of the computer the sheet was made on, so a sheet prepared in Toronto for a shoot in Los Angeles showed sunrise three hours late. With no time zone set, sun times still use this computer's clock, and the editor says so. A time zone the browser doesn't recognise gets a warning.

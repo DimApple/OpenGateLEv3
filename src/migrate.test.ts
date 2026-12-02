@@ -22,10 +22,15 @@ describe('upgrading a current project changes nothing', () => {
   // A real production, kept outside the repository (it is private). Run with
   // OPENGATE_REAL_PROJECT=/path/to/project.json npm test
   const real = process.env.OPENGATE_REAL_PROJECT;
-  it.runIf(!!real && existsSync(real))('a real project: no change, and a second run changes nothing', () => {
+  // It may be saved in an older format, so the upgrade is allowed to make exactly the changes its listed
+  // steps make (e.g. v6 adds a blank call-sheet time zone), and nothing else.
+  it.runIf(!!real && existsSync(real))('a real project: only the listed upgrade steps change it, and a second run changes nothing', () => {
     const p = JSON.parse(readFileSync(real!, 'utf8'));
+    const expected = structuredClone(p);
+    for (const step of pendingMigrations(schemaVersionOf(p))) step.up(expected);
+    expected.schemaVersion = Math.max(schemaVersionOf(p), SCHEMA_VERSION);
     const once = json(migrate(structuredClone(p)));
-    expect(once).toEqual(p);
+    expect(once).toEqual(json(expected));
     expect(json(migrate(once))).toEqual(once);
   });
 });
