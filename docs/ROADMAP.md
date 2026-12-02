@@ -61,6 +61,11 @@ Design runs **alongside** the feature milestones, not after them. If the new wor
 **D3: Consistency pass** (Milestone 6)
 - One review across every workspace: spacing, wording, shortcuts, dialogs, dark/light.
 
+## Navigation: Decided 2026-12-02
+- Bottom bar: Write · Plan · Storyboard · Office · Deliver · **More (⋯)**. More holds **OpenSet** and **OpenPlot** first, then every other tool grouped Story · Prep · Shoot · Money & release, with search (Ctrl/⌘K). Owner: "exactly the way I think a good app should group it."
+- **No redundant navigation:** the Tools sidebar (grid icon) is retired. New tools go into More's groups (`src/ui/ToolsMenu.tsx`), not into a second menu.
+- OpenSet and OpenPlot become real workspaces in Milestones 2–5; until then their entries open the Stripboard and the Shot Designer.
+
 ## Feature milestones (from the master brief, adjusted)
 0. **Audit + source recovery.** Done. See `PWAOPENGATELE/docs/M0-*.md`. Branch `claude/quirky-johnson-j09lmr` reconstructs 1.1.0-alpha.2.
 1. **Shared production data:** versioned migrations, location time zones (fixes call-sheet sun times), setups/continuity/reports collections, scene-reference validation.
@@ -71,5 +76,5 @@ Design runs **alongside** the feature milestones, not after them. If the new wor
 6. **Integration and release:** PWA release checks (offline, update, install), migration testing on real projects, D3. Desktop builds kept green but secondary.
 
 ## Open questions for the owner
-- Are OpenSet and OpenPlot new workspaces on the bottom bar, or regroupings of existing tabs?
+- ~~Are OpenSet and OpenPlot new workspaces on the bottom bar, or regroupings of existing tabs?~~ Answered: entries at the top of the More (⋯) menu (see Navigation).
 - ~~D0: what about the current design should change?~~ Answered: it feels cluttered and needs polish. Direction decided above.

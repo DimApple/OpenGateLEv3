@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **More (⋯) on the bottom bar replaces the Tools sidebar.** One menu with **OpenSet** and **OpenPlot** at the top, then every other tool grouped by stage (Story · Prep · Shoot · Money & release), Reference and Settings at the foot, and a search box (Ctrl/⌘K from anywhere; type, then Enter). Only tools your share link allows are listed. When you're in a tool reached from the menu, More is highlighted. Until OpenSet and OpenPlot are built, OpenSet opens the Stripboard and OpenPlot opens the Shot Designer.
+- The grid "Tools" button, the Tools sidebar and the View menu's "Collapse/Expand sidebar" item are removed. Everything they reached is in More, on the bar, or in Office.
+
 ## Levi Edition 1.1.0-alpha.3
 
 - **Design system v1 (desktop and tablet):** calmer controls; violet only for primary or active items. Shot List: one pinned header row, empty scenes collapsed, day/night strips, no zebra rows, row actions on hover (always shown on touch). The Plan inspector starts closed on tablets.

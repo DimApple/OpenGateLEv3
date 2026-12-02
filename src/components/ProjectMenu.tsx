@@ -34,7 +34,7 @@ export async function goHome() {
 }
 
 /** What the View menu controls (the app owns these). */
-export interface ViewControls { sidebarCollapsed: boolean; toggleSidebar: () => void; sidePanel?: { hidden: boolean; toggle: () => void } }
+export interface ViewControls { sidebarCollapsed?: boolean; toggleSidebar?: () => void; sidePanel?: { hidden: boolean; toggle: () => void } }
 
 type MenuId = 'file' | 'edit' | 'view' | 'help';
 const MENUS: { id: MenuId; label: string }[] = [{ id: 'file', label: 'File' }, { id: 'edit', label: 'Edit' }, { id: 'view', label: 'View' }, { id: 'help', label: 'Help' }];
@@ -89,7 +89,7 @@ export function ProjectMenu({ tab, view }: { tab?: string; view?: ViewControls }
                   <>
                     {THEMES.map((t) => <button key={t.id} role="menuitemradio" aria-checked={mode === t.id} onClick={() => { setMode(t.id); close(); }}><span>{t.label}</span>{mode === t.id && <span aria-hidden>✓</span>}</button>)}
                     {view && <hr />}
-                    {view && <button onClick={() => { view.toggleSidebar(); close(); }}>{view.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}</button>}
+                    {view?.toggleSidebar && <button onClick={() => { view.toggleSidebar!(); close(); }}>{view.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}</button>}
                     {view?.sidePanel && <button onClick={() => { view.sidePanel!.toggle(); close(); }}><span>{view.sidePanel.hidden ? 'Show side panel' : 'Hide side panel'}</span><kbd>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}\</kbd></button>}
                   </>
                 )}

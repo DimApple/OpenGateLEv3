@@ -36,6 +36,7 @@ import { ReferenceTab } from './tabs/ReferenceTab';
 import { CategoryStyles } from './components/CategoryStyles';
 import { ProjectMenu } from './components/ProjectMenu';
 import { ProjectSidebar } from './components/ProjectSidebar';
+import { ToolsMenu } from './ui/ToolsMenu';
 import { SyncIssues } from './components/SyncIssues';
 import { PinterestReceiver } from './tabs/boards/PinterestReceiver';
 import { DialogHost } from './components/dialogs';
@@ -235,7 +236,6 @@ export function App() {
   }
   const [planScene, setPlanScene] = useState('');
   const [planJump, setPlanJump] = useState<{ sceneId: string }>();
-  const [toolsOpen, setToolsOpen] = useState(() => localStorageGet('leviTools') === 'open');
   const isPlan = tab === 'shots';
   const isWrite = tab === 'screenplay';
   const canPlan = !tabHidden('shots') || !tabHidden('storyboard');
@@ -246,11 +246,6 @@ export function App() {
     setPlanJump(sceneId ? { sceneId } : undefined);
     if (!tabHidden('shots')) setTab('shots', true);
     else setTab('storyboard', true);
-  }
-  function toggleTools() {
-    const next = !toolsOpen;
-    setToolsOpen(next);
-    localStorageSet('leviTools', next ? 'open' : 'closed');
   }
   // Shared scripts use the existing single-view binding. Local scripts keep Write mounted
   // across both workspaces so the page and its scroll position survive a switch.
@@ -356,7 +351,7 @@ export function App() {
         <PhoneTopbar sections={shown} allSections={allowed} tab={tab} setTab={setTab as never} saveState={saveState} />
       ) : (
         <header className="topbar">
-          <ProjectMenu tab={tab} view={{ sidebarCollapsed: leviShell ? !toolsOpen : sidebarCollapsed, toggleSidebar: leviShell ? toggleTools : toggleSidebar, sidePanel: SIDE_TABS.has(tab) ? { hidden: sideHidden, toggle: toggleSide } : undefined }} />
+          <ProjectMenu tab={tab} view={{ sidebarCollapsed: leviShell ? undefined : sidebarCollapsed, toggleSidebar: leviShell ? undefined : toggleSidebar, sidePanel: SIDE_TABS.has(tab) ? { hidden: sideHidden, toggle: toggleSide } : undefined }} />
           <div className="topbar-right">
             {leviShell && needsShellBack(tab) && backTarget && <button type="button" onClick={goBack} className="chrome-action chrome-labeled" title={`Back to ${SECTIONS.flatMap(s => s.tabs).find(t => t.id === backTarget)?.label ?? backTarget}`} aria-label="Back to previous tool"><ToolbarIcon name="back"/><span>Back</span></button>}
             {leviShell && SIDE_TABS.has(tab) && <button type="button" aria-pressed={!sideHidden} onClick={toggleSide} className="chrome-action" title={tab === 'screenplay' ? 'Scene navigator' : 'Side panel'} aria-label={tab === 'screenplay' ? 'Scene navigator' : 'Side panel'}><ToolbarIcon name="panel" /></button>}
@@ -371,7 +366,6 @@ export function App() {
                 <button type="button" onClick={resetLayout}>Reset Layout</button>
               </div>
             </details>}
-            {leviShell && <button type="button" aria-expanded={toolsOpen} onClick={toggleTools} className="chrome-action" title="Tools sidebar" aria-label="Tools"><ToolbarIcon name="tools" /></button>}
             {leviShell && <>
               <button type="button" onClick={() => void saveToFile()} disabled={saveState === 'saving' || file.writing} className="chrome-action" title="Save project" aria-label="Save"><ToolbarIcon name="save" /></button>
               <button type="button" onClick={() => void saveToFile(true)} disabled={file.writing} className="chrome-action chrome-labeled" title="Export a portable .opengate file"><ToolbarIcon name="export" /><span>Export</span></button>
@@ -387,7 +381,7 @@ export function App() {
         </header>
       )}
       <div className="app-body">
-      {(!leviShell ? !narrow : toolsOpen && !focus) && <ProjectSidebar sections={allowed} tab={tab} setTab={setTab as (t: string) => void} firstTabIn={lastTabIn as never} collapsed={leviShell ? false : sidebarCollapsed} onToggle={leviShell ? toggleTools : toggleSidebar} />}
+      {!leviShell && !narrow && <ProjectSidebar sections={allowed} tab={tab} setTab={setTab as (t: string) => void} firstTabIn={lastTabIn as never} collapsed={sidebarCollapsed} onToggle={toggleSidebar} />}
       {leviShell && isOfficeTab(tab) && <Suspense fallback={null}><OfficeNavigation tabs={allowed.find(x=>x.id==='office')?.tabs??[]} active={tab} templates={templateMode} onTemplates={()=>{if(tab==='docs'){if(window.dispatchEvent(new Event('opengate:before-navigate',{cancelable:true})))setTemplateMode(true);}else if(setTab('docs'))setTemplateMode(true);}} onSelect={id=>{if(id===tab){if(window.dispatchEvent(new Event('opengate:before-navigate',{cancelable:true})))setTemplateMode(false);}else setTab(id);}} /></Suspense>}
       <div className="app-main" style={leviShell ? { '--workspace-panel-width': panelWidth + 'px' } as React.CSSProperties : undefined}>
       {narrow && !(leviShell && (isPlan || isOfficeTab(tab))) && (sec.tabs.length > 1 || (!phone && SIDE_TABS.has(tab))) && (
@@ -458,6 +452,7 @@ export function App() {
         {availableWorkspaces.map((workspace) => <button key={workspace.tab} type="button"
           aria-current={tab === workspace.tab || (workspace.tab === 'docs' && isOfficeTab(tab)) ? 'page' : undefined}
           onClick={() => selectWorkspace(workspace.tab)}><WorkspaceIcon tab={workspace.tab} /><span>{workspace.label}</span></button>)}
+        <ToolsMenu sections={allowed} tab={tab} active={!availableWorkspaces.some((w) => tab === w.tab || (w.tab === 'docs' && isOfficeTab(tab)))} onPick={(t) => { setTab(t as TabId); }} />
       </nav>}
     </div>
   );

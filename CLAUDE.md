@@ -23,6 +23,7 @@ Read this first. It is the hand-off between sessions; the previous conversation 
   - **Cream = film materials only** (script page, call sheet page, slates), never a button.
   - **Stripboard colours = day/night only.** Use `stripColor(p, scene)` so custom colours are respected. Dusk is magenta (`#F05AB4` / `#FBCFE8`).
   - Space instead of boxes; headers once; empty things collapse; values read as text until hovered; quiet chrome; no hover-only affordance on touch.
+- **Navigation:** bottom bar plus **More (⋯)**, which holds OpenSet, OpenPlot and all other tools (`src/ui/ToolsMenu.tsx`). The old Tools sidebar is retired. Don't add a second way to navigate; add new tools to More's groups.
 - **Every existing feature is kept.** A redesign is done only when its retention checklist (in the roadmap) works. Removals need the owner's explicit OK, and their functions must be rehomed. Example: the Plan inspector was removed at the owner's request, and "add storyboard panel" moved to the shot row (⊞ and right-click menu).
 - New control styles use `:where(.ui2-shell, .ui2-home) …` (lowest priority) so elements with their own class keep their look. An earlier, broader rule made the call-sheet PDF buttons invisible.
 
@@ -51,7 +52,7 @@ npm run build
 - The LACC templates (`src/office/lacc-personal.zip`) have unverified redistribution permission. The owner chose to publish the repo with them; don't add more third-party assets without asking.
 
 ## Where we left off (2026-12-02)
-- **Redesigned:** Screenplay, Plan · Shot List (and Split's shot side), Call Sheet, the shared scene list (Screenplay and Breakdown), the bottom workspace bar, iPad behaviour (one-line element bar, no sticky hover, pinned row actions). **New:** shot list PDF export. **Removed:** Plan inspector.
+- **Redesigned:** Screenplay, Plan · Shot List (and Split's shot side), Call Sheet, the shared scene list (Screenplay and Breakdown), the bottom workspace bar, iPad behaviour (one-line element bar, no sticky hover, pinned row actions). **New:** shot list PDF export. **Removed:** Plan inspector; Tools sidebar (replaced by More ⋯).
 - **Not redesigned yet:** Deliver (≈15 violet Export buttons, the obvious next one), Storyboard, Shot Designer (overlapping labels), Budget, Office, Release tabs, Settings.
 - **Open bugs worth fixing soon** (see KNOWN_ISSUES): call-sheet PDF saves as "download" because of the en dash in its default name; call-sheet sun times use the computer's time zone (needs a time zone on locations, Milestone 1).
 - **Bigger next steps:** the lined-script Plan view (direction D: tramlines on the script page, needs its own milestone), then Milestone 1 (shared production data) toward OpenSet / OpenPlot.

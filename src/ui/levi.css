@@ -195,3 +195,42 @@
 /* Typing hints (e.g. "m:ss") only on the row you're working on, not on every row. */
 .ui2-shell .table.shots td input::placeholder { color: transparent; }
 .ui2-shell .table.shots tbody tr:hover td input::placeholder, .ui2-shell .table.shots td input:focus::placeholder { color: var(--faint); }
+
+/* ---------- More (⋯) menu on the bottom bar: OpenSet, OpenPlot and every other tool ---------- */
+.ui2-shell .tools-menu-wrap { display: flex; }
+.ui2-shell .levi-workspaces .tools-menu-btn { display: flex; align-items: center; gap: 9px; flex: 0 1 120px; min-height: 39px; justify-content: center; border-radius: 7px; font-size: 13px; background: transparent; color: var(--muted); }
+.ui2-shell .levi-workspaces .tools-menu-btn:hover:not(:disabled), .ui2-shell .levi-workspaces .tools-menu-btn.open { background: var(--panel-2); color: var(--text); }
+.ui2-shell .levi-workspaces .tools-menu-btn[aria-current=page] { background: var(--accent-tint); color: var(--accent-2); }
+.ui2-shell .tools-menu {
+  position: fixed; z-index: 70; left: 50%; bottom: 72px; transform: translateX(-50%);
+  width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 140px); overflow: auto;
+  padding: 14px; border-radius: 16px; background: var(--panel); color: var(--text);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .55), 0 0 0 1px var(--border);
+}
+.ui2-shell .tools-menu .tools-search { width: 100%; height: 38px; padding: 0 12px; font-size: 14px; margin-bottom: 14px; }
+.ui2-shell .tools-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.ui2-shell .tools-menu .tools-card { display: grid; grid-template-columns: 40px 1fr; gap: 2px 12px; align-items: center; text-align: left; padding: 14px 16px; border-radius: 12px; background: var(--panel-2); white-space: normal; }
+.ui2-shell .tools-menu .tools-card:hover:not(:disabled) { background: var(--panel-3); }
+.ui2-shell .tools-menu .tools-card.current { background: var(--accent-tint); }
+.ui2-shell .tools-card-icon { grid-row: span 2; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-2); }
+.ui2-shell .tools-card-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ui2-shell .tools-card b { font-size: 15px; }
+.ui2-shell .tools-card small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.ui2-shell .tools-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); margin: 4px 4px 8px; }
+.ui2-shell .tools-groups { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 18px; }
+.ui2-shell .tools-group { display: flex; flex-direction: column; align-items: stretch; }
+.ui2-shell .tools-group h5 { margin: 6px 8px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.ui2-shell .tools-menu :is(.tools-group, .tools-footer, .tools-results) button { text-align: left; padding: 6px 8px; border-radius: 7px; background: none; font-size: 13.5px; color: var(--text); white-space: normal; }
+.ui2-shell .tools-menu :is(.tools-group, .tools-footer, .tools-results) button:hover:not(:disabled) { background: var(--panel-2); }
+.ui2-shell .tools-menu :is(.tools-group, .tools-footer, .tools-results) button.current { background: var(--accent-tint); color: var(--accent-2); }
+.ui2-shell .tools-footer { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hairline); }
+.ui2-shell .tools-footer button { color: var(--muted) !important; }
+.ui2-shell .tools-results { display: flex; flex-direction: column; }
+.ui2-shell .tools-results button { display: flex; justify-content: space-between; gap: 12px; }
+.ui2-shell .tools-results button span { color: var(--faint); font-size: 12px; }
+@media (max-width: 900px) { .ui2-shell .tools-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ui2-shell .tools-hero { grid-template-columns: 1fr; } }
+@media (pointer: coarse) { .ui2-shell .tools-menu :is(.tools-group, .tools-footer, .tools-results) button { min-height: 40px; } }
+/* The menu sits inside the bottom bar, so undo the bar's own button sizing (146px flex basis, 39px height) inside it. */
+.ui2-shell .levi-workspaces .tools-menu button { flex: none; min-height: 0; justify-content: flex-start; gap: 0; box-shadow: none; }
+.ui2-shell .levi-workspaces .tools-menu .tools-card { display: grid; gap: 2px 12px; }
+.ui2-shell .levi-workspaces .tools-menu .tools-results button { justify-content: space-between; gap: 12px; }
