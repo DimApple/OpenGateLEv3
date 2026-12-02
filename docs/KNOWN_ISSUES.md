@@ -1,6 +1,6 @@
 # Known issues and verification gaps
 
-- Windows installer launch was reported to fail. This baseline does not include the installer recipe or a Windows test environment. Root cause is undetermined.
+- ~~Windows installer launch was reported to fail.~~ **Resolved in 1.1.0-alpha.2:** the installer installs and launches from the Start menu on Windows 11. Verified by the owner in a VM on 2026-12-02 (docs/RELEASE-1.1.0-alpha.2-TEST.md). Root cause in earlier builds is still unknown; the RC2 executable-name fix is the likely one.
 - Flatpak manifest and published Flatpak were unavailable in the baseline source. Flatpak installation and launch remain unverified.
 - The debounced IndexedDB autosave and manual flush both call the database save path without explicit write serialization. Manual flush can mark the store saved after a newer edit. The error path returns to dirty state and the UI has no separate Save Failed state. Asynchronous before-unload flushing needs exit/recovery testing.
 - The current shell exposes Write and Plan on the bottom bar. The stage selector, independent Storyboard and Deliver workspaces, Focus Mode and hybrid layout persistence remain planned.

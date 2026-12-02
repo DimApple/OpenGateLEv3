@@ -3,23 +3,24 @@ Tested by the owner on 2026-12-02. Builds were made by the owner on CachyOS with
 
 Artifacts: `OpenGate-Levi-Edition-1.1.0-alpha.2-x86_64.flatpak` and `OpenGate-Levi-Edition-1.1.0-alpha.2-Windows-x64-Setup.exe`. **SHA-256: not yet recorded.** Add the lines the build printed.
 
-| # | Check | Flatpak (Linux) | Windows installer |
+| # | Check | Flatpak (Linux) | Windows 11 (VM) |
 |---|---|---|---|
-| 1 | Installs; launches from app menu / Start menu | ✅ | not tested on Windows (ran under Wine) |
-| 2 | Relaunches after full quit | ✅ | not tested on Windows (ran under Wine) |
-| 3 | New project survives quit and relaunch | ✅ | not tested on Windows (ran under Wine) |
-| 4 | Opens a `.opengate` file exported from the previous version | ✅ | not tested on Windows (ran under Wine) |
-| 5 | Save As to home folder | ✅ | not tested on Windows (ran under Wine) |
+| 1 | Installs; launches from app menu / Start menu | ✅ | ✅ |
+| 2 | Relaunches after full quit | ✅ | ✅ |
+| 3 | New project survives quit and relaunch | ✅ | ✅ |
+| 4 | Opens a `.opengate` file exported from the previous version | ✅ | ✅ |
+| 5 | Save As to home folder | ✅ | ✅ |
 | 5b | Save to removable or second disk (Flatpak sandbox) | not tested (no device available) | n/a |
-| 6 | No web-app status panel in the desktop app | ✅ | not tested on Windows (ran under Wine) |
-| 7 | Ctrl-based shortcut labels | ✅ | not tested on Windows (ran under Wine) |
-| 8 | Narrow window keeps the desktop shell | ✅ | not tested on Windows (ran under Wine) |
-| 9 | Office PDF edit and export (edit a real PDF, save, verify in an external viewer) | ✅ | not tested on Windows (ran under Wine) |
-| 10 | Call sheet PDF from the sample production | ✅ | not tested on Windows (ran under Wine) |
-| 11 | Excel export opens | ✅ | not tested on Windows (ran under Wine) |
-| 12 | Uninstall and reinstall keeps projects | n/a | not tested on Windows (ran under Wine) |
+| 6 | No web-app status panel in the desktop app | ✅ | ✅ |
+| 7 | Ctrl-based shortcut labels | ✅ | ✅ |
+| 8 | Narrow window keeps the desktop shell | ✅ | ✅ |
+| 9 | Office PDF edit and export (edit a real PDF, save, verify in an external viewer) | ✅ | ✅ |
+| 10 | Call sheet PDF from the sample production | ✅ | ✅ |
+| 11 | Excel export opens | ✅ | ✅ |
+| 12 | Uninstall and reinstall keeps projects | n/a | ✅ |
 
 Notes
-- **The Windows installer has not been tested on Windows.** The owner ran it under Wine on CachyOS, where it made the laptop unstable. Electron under Wine is not representative, so the Windows column records no result. The earlier Windows launch failure (KNOWN_ISSUES.md) is **unresolved, not disproven**. An earlier claim in this session that it was fixed was wrong.
+- Windows: the owner ran all 12 checks on Windows 11 in a quickemu/QEMU virtual machine. An earlier run under Wine made the laptop unstable and is discarded as unrepresentative. An interim claim that the launch failure was fixed, based on the Wine run, was wrong; it is now confirmed by the VM run.
+- **The Windows launch failure recorded for earlier releases does not occur in this build.**
 - Item 9 passes on Flatpak: a real PDF was edited, saved and verified. This is the only feature that uses the pdf-lib dependency changed in this release.
-- Windows needs a real Windows 10/11 machine or virtual machine. Do not use Wine.
+- For future Windows testing, use a Windows machine or VM, never Wine.
