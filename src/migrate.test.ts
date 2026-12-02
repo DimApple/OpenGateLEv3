@@ -10,6 +10,8 @@ import { db, deleteProject, listUpgradeBackups, loadProject } from './store/db';
 // and the copy kept before upgrades (store/db.ts).
 
 const json = (x: unknown) => JSON.parse(JSON.stringify(x));
+// One upgrade step on its own. Each step's test checks only that step, so adding later steps never breaks it.
+const step = (to: number) => MIGRATIONS.find((m) => m.to === to)!;
 
 describe('upgrading a current project changes nothing', () => {
   it('sample production: no change, and a second run changes nothing', () => {
@@ -82,16 +84,23 @@ describe('version 5 → 6: call sheets get a time zone', () => {
     return { p, days };
   };
 
-  it('adds a blank (not set) time zone and changes nothing else', () => {
+  it('the step adds a blank (not set) time zone and changes nothing else', () => {
     const { p, days } = v5();
-    const out = json(migrate(p));
-    expect(out.schemaVersion).toBe(6);
+    const out = structuredClone(p);
+    step(6).up(out);
     expect(out.callSheets[days[0].id]).toEqual({ notes: 'Walkies ch 2', coords: '34.05, -118.24', timeZone: '' });
     expect(out.callSheets[days[1].id]).toEqual({ notes: '', timeZone: '' });
-    expect(p.callSheets[days[0].id]).not.toHaveProperty('timeZone'); // the input is never modified
-    const { callSheets: a, schemaVersion: _a, ...restOut } = out;
-    const { callSheets: b, schemaVersion: _b, ...restIn } = p;
+    const { callSheets: _a, ...restOut } = out;
+    const { callSheets: _b, ...restIn } = p;
     expect(restOut).toEqual(restIn);
+  });
+
+  it('a full upgrade reaches the current version, adds the time zone and leaves the input alone', () => {
+    const { p, days } = v5();
+    const out = json(migrate(p));
+    expect(out.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(out.callSheets[days[0].id].timeZone).toBe('');
+    expect(p.callSheets[days[0].id]).not.toHaveProperty('timeZone');
   });
 
   it('keeps a time zone set earlier when OpenGate 1.0.2 relabelled the file as version 5', () => {
@@ -100,6 +109,41 @@ describe('version 5 → 6: call sheets get a time zone', () => {
     const out = json(migrate(p));
     expect(out.callSheets[days[0].id].timeZone).toBe('America/Los_Angeles');
     expect(json(migrate({ ...out, schemaVersion: 5 }))).toEqual(out); // running the step again changes nothing
+  });
+});
+
+describe('version 6 → 7: room for daily production reports', () => {
+  const v6 = () => { const p = json(buildSampleProduction()); p.schemaVersion = 6; delete p.dailyReports; return p; };
+
+  it('the step adds an empty set of reports and changes nothing else', () => {
+    const p = v6();
+    const out = structuredClone(p);
+    step(7).up(out);
+    const { dailyReports, ...restOut } = out;
+    expect(dailyReports).toEqual({});
+    expect(restOut).toEqual(p);
+  });
+
+  it('a full upgrade reaches the current version and leaves the input alone', () => {
+    const p = v6();
+    const out = json(migrate(p));
+    expect(out.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(out.dailyReports).toEqual({});
+    expect(p).not.toHaveProperty('dailyReports');
+  });
+
+  it('keeps reports written earlier when OpenGate 1.0.2 relabelled the file as version 5', () => {
+    const p = v6();
+    p.schemaVersion = 5;
+    const day = p.schedule.days[0].id;
+    p.dailyReports = { [day]: { times: { crewCall: '07:00' }, scenes: [], media: { cards: 2 }, extras: [], notes: 'Rain delay 40 min' } };
+    const out = json(migrate(p));
+    expect(out.dailyReports[day].notes).toBe('Rain delay 40 min');
+    expect(json(migrate({ ...out, schemaVersion: 5 }))).toEqual(out); // running the steps again changes nothing
+  });
+
+  it('replaces a damaged value instead of failing', () => {
+    expect(json(migrate({ ...v6(), dailyReports: [] })).dailyReports).toEqual({});
   });
 });
 

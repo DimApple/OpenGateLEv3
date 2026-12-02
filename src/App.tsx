@@ -38,6 +38,7 @@ import { ProjectMenu } from './components/ProjectMenu';
 import { ProjectSidebar } from './components/ProjectSidebar';
 import { ToolsMenu } from './ui/ToolsMenu';
 import { SyncIssues } from './components/SyncIssues';
+import { startSceneGuard } from './store/sceneGuard';
 import { PinterestReceiver } from './tabs/boards/PinterestReceiver';
 import { DialogHost } from './components/dialogs';
 import { UndoRedo } from './components/EditMenu';
@@ -275,6 +276,8 @@ export function App() {
     const first = SECTIONS.flatMap((x) => x.tabs).find((t) => !tabHidden(t.id));
     if (first) setTab(first.id);
   }, [hiddenSync, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Warn when a script edit removes a scene that shots, plans, notes… still point to.
+  useEffect(() => startSceneGuard(), []);
   // Other tabs can jump somewhere (e.g. a cast row's "Profile →" opens Characters).
   useEffect(() => {
     const go = (e: Event) => { const t = (e as CustomEvent).detail as TabId; if (ALL_TABS.includes(t)) setTab(t); };

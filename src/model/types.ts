@@ -224,6 +224,53 @@ export interface ShootDay {
   notes?: string;
 }
 
+/**
+ * Daily production report for one shoot day: what actually happened, as opposed to what the call sheet
+ * planned. Only what a person must type is stored here; scene counts, pages, screen time, cast lists and
+ * W/S/F codes are worked out from the script, schedule and Day Out of Days. Cast and crew in/out and meal
+ * times come from the time cards (budget.timecards), not from here, so they are kept in one place.
+ * Added in schema 7.
+ */
+export interface DailyReport {
+  /** Actual times, "HH:MM" 24 h. Blank = not recorded. */
+  times: {
+    crewCall?: string;
+    shootingCall?: string;
+    firstShot?: string;
+    lunchStart?: string;
+    lunchEnd?: string;
+    firstShotAfterLunch?: string;
+    cameraWrap?: string;
+    crewWrap?: string;
+    lastOut?: string;
+  };
+  /** Scenes worked on this day. A partial scene records the pages shot, in eighths. */
+  scenes: DailyReportScene[];
+  /** Camera setups completed this day. */
+  setups?: number;
+  /** What was recorded (digital): cards, size, running time, and whether it's backed up. */
+  media: { cards?: number; gigabytes?: number; recordedMinutes?: number; backedUp?: boolean; notes?: string };
+  extras: DailyReportExtras[];
+  /** Delays and why, injuries, damage, anything else that happened. */
+  notes: string;
+}
+
+export interface DailyReportScene {
+  sceneId: Id;
+  status: 'complete' | 'partial';
+  /** Pages shot today in eighths. Complete scenes: blank = whatever was left of the scene. */
+  eighths?: number;
+}
+
+export interface DailyReportExtras {
+  id: Id;
+  /** Who, e.g. "Diner patrons". */
+  description: string;
+  count: number;
+  call?: string;
+  dismiss?: string;
+}
+
 export interface ScheduleLock {
   lockedAt: string;
   workingDays: Record<string, ISODate[]>;
@@ -957,6 +1004,8 @@ export interface TimeCard {
   person: PersonRef;
   /** "HH:MM" (24 h). Out before in = past midnight. */
   in?: string;
+  /** Into hair & makeup (cast), "HH:MM". Shown on the daily production report. Added in schema 7. */
+  makeup?: string;
   mealOut?: string;
   mealIn?: string;
   out?: string;
@@ -1242,6 +1291,8 @@ export interface Project {
   events: CalendarEvent[];
   /** Call sheet per shoot day, keyed by ShootDay.id. */
   callSheets: Record<Id, CallSheet>;
+  /** Daily production report per shoot day, keyed by ShootDay.id (schema 7). */
+  dailyReports?: Record<Id, DailyReport>;
   storyboard: StoryboardFrame[];
   storyboardSettings?: StoryboardSettings;
   contacts: Contact[];

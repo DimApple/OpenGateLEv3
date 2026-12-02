@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Removing a scene no longer goes unnoticed (Phase 1, step 3).** Scenes live in the screenplay, so deleting a scene heading, or turning it into another kind of line, removes the scene, and its shots, Shot Designer plan, strips, breakdown, notes, gear, clearances and so on were left pointing at nothing without a word. Now a message says so right away ("Scene 17 was removed from the script. 2 shots, 1 Shot Designer plan and 10 other items still point to it…") with **Undo**, which brings the scene back with everything attached. Nothing is ever deleted automatically. The **sync issues** button in the top bar now lists every kind of thing left behind (before: only shots and strips). Moving a scene by cut and paste keeps it intact and doesn't warn.
+- **Room for daily production reports (Phase 1, step 3).** Project format version 7 adds a daily report per shoot day: actual times (crew call to last person out), scenes completed or partly shot, setups, what was recorded (cards, size, running time, backed up or not), extras, crew call and wrap, and notes (delays, injuries, damage). The progress numbers (scenes, pages, screen minutes and setups, in script / previous / today / to date / remaining, and the percentage shot) are worked out by the app. Cast times come from the time cards, which gain a makeup time. There is no screen for it yet: it arrives with OpenSet.
 - Call sheet: the **Sun** button under Weather & sun… was nearly invisible (dark button on the paper page). It now reads as a quiet violet outline button.
 - Tests: the private real-project upgrade check now allows exactly the changes the listed upgrade steps make (it failed once the format moved to 6, although the upgrade itself was right).
 

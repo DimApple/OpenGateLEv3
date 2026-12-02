@@ -30,6 +30,15 @@ export const MIGRATIONS: Migration[] = [
       for (const cs of Object.values(sheets)) if (cs && typeof cs === 'object' && typeof cs.timeZone !== 'string') cs.timeZone = '';
     },
   },
+  {
+    to: 7,
+    label: 'Room for daily production reports',
+    // An empty set of reports (one per shoot day, added as they're written). Keeps any reports already
+    // there, e.g. after a round trip through OpenGate 1.0.2, which keeps the field but says version 5.
+    up: (p) => {
+      if (!p.dailyReports || typeof p.dailyReports !== 'object' || Array.isArray(p.dailyReports)) p.dailyReports = {};
+    },
+  },
 ];
 
 /** The format version a saved project says it has (0 when unknown, e.g. very old files). */

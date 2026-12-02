@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useProject, useDerived, useStore } from '../store/project';
 import { unschedule } from '../schedule/engine';
+import { describeRefs, orphanedSceneRefs, sumRefs, totalRefs } from '../model/sceneRefs';
 import type { TabId } from '../App';
 
 /** Shows references that point at scenes no longer in the script (deleted or renamed away). */
@@ -17,8 +18,10 @@ export function SyncIssues({ onGo, compact }: { onGo: (t: TabId) => void; compac
       text: `${orphanStrips.length} scheduled strip(s) point to scenes deleted from the script`, tab: 'stripboard',
       fix: () => update((dr) => unschedule(dr.schedule, orphanStrips.map((o) => o.id)), 'Remove deleted scenes from schedule'),
     });
-    const orphanShots = p.shots.filter((s) => s.sceneId && !d.sceneById.has(s.sceneId));
-    if (orphanShots.length) out.push({ text: `${orphanShots.length} shot(s) belong to scenes deleted from the script`, tab: 'shots' });
+    // Everything else that points at a deleted scene (strips are listed above, with their fix).
+    const { strips: _strips, ...rest } = sumRefs(orphanedSceneRefs(p, new Set(d.sceneById.keys())).values());
+    const other = describeRefs(rest);
+    if (other) out.push({ text: `${other} ${totalRefs(rest) === 1 ? 'belongs' : 'belong'} to scenes deleted from the script`, tab: rest.shots ? 'shots' : 'screenplay' });
     if (d.scenes.length === 0) out.push({ text: 'The script has no scene headings yet', tab: 'screenplay' });
     return out;
   }, [p, d, update]);

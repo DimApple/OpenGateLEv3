@@ -52,7 +52,8 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 /** Brief message at the bottom of the screen, optionally with one action button (e.g. Undo). */
-export function toast(msg: string, action?: { label: string; run: () => void }) {
+/** Brief message at the bottom of the screen. `ms`: how long it stays (default 3.2 s, 6 s with an action). */
+export function toast(msg: string, action?: { label: string; run: () => void }, ms?: number) {
   let el = document.getElementById('toast');
   if (!el) {
     el = document.createElement('div');
@@ -68,5 +69,5 @@ export function toast(msg: string, action?: { label: string; run: () => void }) 
   }
   el.className = action ? 'show actionable' : 'show';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el!.className = ''; }, action ? 6000 : 3200);
+  toastTimer = setTimeout(() => { el!.className = ''; }, ms ?? (action ? 6000 : 3200));
 }
