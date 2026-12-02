@@ -268,3 +268,6 @@
 /* Angle-of-view cones and light beams are pictures, not handles: clicks go to what's under them. */
 .designer-canvas .cone, .designer-canvas .beam { pointer-events: none; }
 .designer-canvas.moving-bg svg { cursor: move; }
+/* Length and depth handles on a selected wall, door, window or piece of furniture. */
+.designer-canvas .size-handle { fill: var(--panel); stroke: var(--accent); stroke-width: .1; cursor: ew-resize; }
+@media (pointer: coarse) { .designer-canvas .size-handle { stroke-width: .15; } }

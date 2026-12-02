@@ -1,3 +1,4 @@
+import { doorSwingPath, furniturePath } from './planShapes';
 import type { PlanElement, ScenePlan } from '../model/types';
 import { fovDeg, kelvinColor, sensorOf } from './plan';
 
@@ -44,7 +45,9 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
     if (e.kind === 'wall' || e.kind === 'door' || e.kind === 'window' || e.kind === 'prop') {
       const w = e.w ?? 3, h = e.h ?? 0.5;
       const fill = e.kind === 'wall' ? INK : e.kind === 'window' ? '#93c5fd' : '#d1d5db';
-      out.push(`<g transform="rotate(${e.rot} ${e.x} ${e.y})"><rect x="${e.x - w / 2}" y="${e.y - h / 2}" width="${w}" height="${h}" fill="${fill}" stroke="${INK}" stroke-width="0.05"/></g>`);
+      const outline = e.kind === 'prop' ? `<path d="${furniturePath(e)}" fill="${fill}" stroke="${INK}" stroke-width="0.05"/>` : `<rect x="${e.x - w / 2}" y="${e.y - h / 2}" width="${w}" height="${h}" fill="${fill}" stroke="${INK}" stroke-width="0.05"/>`;
+      const swing = e.kind === 'door' ? `<path d="${doorSwingPath(e)}" fill="none" stroke="${INK}" stroke-width="0.05" stroke-dasharray="0.3 0.2"/>` : '';
+      out.push(`<g transform="rotate(${e.rot} ${e.x} ${e.y})">${outline}${swing}</g>`);
       if (e.kind !== 'wall' && e.label) label(e.x, e.y + h / 2 + 1, e.label, '#4b5563', 0.75);
     }
   }

@@ -123,3 +123,34 @@ describe('sharing', () => {
     expect(channelOf('sets', 1)).toBe(channelOf('plans', 1));
   });
 });
+
+describe('furniture shapes, doors and resizing', () => {
+  it('draws each furniture shape and each kind of door', async () => {
+    const { furniturePath, doorSwingPath } = await import('./visualize/planShapes');
+    const base = { x: 0, y: 0, w: 4, h: 2 };
+    expect(furniturePath(base)).toMatch(/^M -2 -1 H 2 V 1 H -2 Z$/);
+    expect(furniturePath({ ...base, shape: 'round' })).toContain(' A 2 1 ');
+    expect(furniturePath({ ...base, shape: 'l' }).match(/L/g)).toHaveLength(5);
+    const door = { x: 0, y: 0, w: 3 };
+    expect(doorSwingPath(door)).toBe('M -1.5 0 L -1.5 -3 A 3 3 0 0 1 1.5 0'); // hinge left, opens up
+    expect(doorSwingPath({ ...door, hinge: 'right' })).toBe('M 1.5 0 L 1.5 -3 A 3 3 0 0 0 -1.5 0');
+    expect(doorSwingPath({ ...door, swingFlip: true })).toBe('M -1.5 0 L -1.5 3 A 3 3 0 0 0 1.5 0'); // opens down
+    const dbl = doorSwingPath({ ...door, hinge: 'double', swingFlip: true });
+    expect(dbl.match(/M/g)).toHaveLength(2); // two leaves, both opening the same way
+    expect(dbl).toContain('L -1.5 1.5');
+    expect(dbl).toContain('L 1.5 1.5');
+  });
+
+  it('dragging a length or depth handle resizes from the opposite edge, also when turned', async () => {
+    const { resizeTo } = await import('./visualize/planShapes');
+    // A 4 x 2 table at the origin: drag the length handle from x=2 to x=3.
+    expect(resizeTo({ x: 0, y: 0, w: 4, h: 2, rot: 0 }, 'length', { x: 3, y: 0 })).toEqual({ x: 0.5, y: 0, w: 5, h: 2 });
+    // Depth handle from y=1 to y=2: 3 deep, the far edge stays at y=-1.
+    expect(resizeTo({ x: 0, y: 0, w: 4, h: 2, rot: 0 }, 'depth', { x: 0, y: 2 })).toEqual({ x: 0, y: 0.5, w: 4, h: 3 });
+    // Turned 90°: its length runs down the page.
+    const r = resizeTo({ x: 0, y: 0, w: 4, h: 2, rot: 90 }, 'length', { x: 0, y: 3 });
+    expect(r.w).toBeCloseTo(5); expect(r.x).toBeCloseTo(0); expect(r.y).toBeCloseTo(0.5);
+    // Never smaller than a quarter foot.
+    expect(resizeTo({ x: 0, y: 0, w: 4, h: 2, rot: 0 }, 'length', { x: -9, y: 0 }).w).toBe(0.25);
+  });
+});

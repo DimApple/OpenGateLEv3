@@ -228,6 +228,16 @@ describe('version 7 → 8: OpenPlot sets and a diagram per shot', () => {
   });
 });
 
+describe('version 8 → 9: furniture shapes and door hinges', () => {
+  it('the step changes nothing (not set = rectangle, single door hinged left), and a full upgrade reaches the current version', () => {
+    const p = { ...json(buildSampleProduction()), schemaVersion: 8 };
+    const out = structuredClone(p);
+    step(9).up(out);
+    expect(out).toEqual(p);
+    expect(json(migrate(p)).schemaVersion).toBe(SCHEMA_VERSION);
+  });
+});
+
 describe('a project saved by a newer version of the app', () => {
   it('keeps its version number and the data this version does not understand', () => {
     const newer = { ...json(buildSampleProduction()), schemaVersion: SCHEMA_VERSION + 3, lightingSetups: [{ id: 'x', name: 'Night key' }] };

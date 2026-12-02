@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **OpenPlot: furniture shapes, real doors, drag to resize** (owner feedback while blocking).
+  - Furniture and props can be **rectangular, round or L-shaped** (turn an L to face any way).
+  - Doors: **hinge on the left or right, or double doors**, and **Flip swing** to open them to the other side of the wall, so a pair of doors opening outward is possible. The swing is drawn as a standard plan symbol (open leaf and arc).
+  - Select a wall, door, window or piece of furniture and **drag the small squares** to change its length and depth; the opposite edge stays put. The turn handle for these moved above them so it doesn't sit on the length handle.
+  - Storyboard set-plan pictures draw the same shapes and door swings.
+  - Project format 9: these are new optional settings, nothing to convert (not set = rectangle, single door hinged on the left).
 ## Levi Edition 1.1.0-alpha.6
 
 - **OpenPlot, first piece: a diagram for every shot (Milestone 2).** The Shot Designer used to hold one drawing per scene, so every camera position and lighting change of a scene was piled on top of each other. Now:

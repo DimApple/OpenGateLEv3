@@ -14,6 +14,7 @@ import { prepareImage } from '../storyboard/images';
 import { isPdf, pdfFirstPageImage } from '../../io/pdfImage';
 import { blankShot } from '../ShotsTab';
 import { FOCALS, KIND_LABEL, LIGHT_TYPES, SENSORS, fovDeg, kelvinColor, newElement, newPlan, sensorOf, shotTypeFor, syncMoveFrames } from '../../visualize/plan';
+import { DOOR_HINGES, FURNITURE_SHAPES, doorSwingPath, furniturePath, isSized, resizeTo } from '../../visualize/planShapes';
 import { copyDiagram, diagramOf, footprint, isFurniture, newSet, placeLabels, placedSetElements, planOf, setById, setNameFrom, type LabelSpot } from '../../visualize/openplot';
 import { newId } from '../../model/ids';
 import { syncPlanGear } from '../../budget/gear';
@@ -88,7 +89,7 @@ export function ShotDesignerTab() {
   const [sel, setSel] = useState<string | null>(null);
   const [view, setView] = useState<View>({ x: -4, y: -4, w: 44 });
   const svg = useRef<SVGSVGElement>(null);
-  const [drag, setDrag] = useState<null | { kind: 'move' | 'rotate' | 'key' | 'pan' | 'bg'; id?: string; key?: number; start: { x: number; y: number }; orig: { x: number; y: number; rot: number }; moved: boolean }>(null);
+  const [drag, setDrag] = useState<null | { kind: 'move' | 'rotate' | 'key' | 'pan' | 'bg' | 'length' | 'depth'; id?: string; key?: number; start: { x: number; y: number }; orig: { x: number; y: number; rot: number; w?: number; h?: number }; moved: boolean }>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const press = useRef<ReturnType<typeof setTimeout>>();
   const pinch = useRef<{ d0: number; w0: number } | null>(null);
@@ -317,7 +318,7 @@ export function ShotDesignerTab() {
   };
 
   // ---- pointer handling ----
-  const onDown = (e: React.PointerEvent, target?: { id: string; kind: 'move' | 'rotate' | 'key'; key?: number }) => {
+  const onDown = (e: React.PointerEvent, target?: { id: string; kind: 'move' | 'rotate' | 'key' | 'length' | 'depth'; key?: number }) => {
     notePointer(e);
     if (isPalm(e)) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -346,7 +347,7 @@ export function ShotDesignerTab() {
         press.current = setTimeout(() => { setDrag(null); itemMenu(el, at); }, 500);
       }
       const k = target.key != null ? el.path?.[target.key] : undefined;
-      setDrag({ kind: target.kind, id: el.id, key: target.key, start: pt, orig: { x: k?.x ?? el.x, y: k?.y ?? el.y, rot: el.rot }, moved: false });
+      setDrag({ kind: target.kind, id: el.id, key: target.key, start: pt, orig: { x: k?.x ?? el.x, y: k?.y ?? el.y, rot: el.rot, w: el.w, h: el.h }, moved: false });
       return;
     }
     if (target) { setSel(target.id); return; }
@@ -385,8 +386,10 @@ export function ShotDesignerTab() {
     const el = all.find((x) => x.id === drag.id);
     if (!el) return;
     if (drag.kind === 'move') setEl(el.id, { x: snap(drag.orig.x + pt.x - drag.start.x), y: snap(drag.orig.y + pt.y - drag.start.y) });
+    if (drag.kind === 'length' || drag.kind === 'depth') { setEl(el.id, resizeTo(drag.orig, drag.kind, pt, snap)); return; }
     if (drag.kind === 'rotate') {
-      let deg = (Math.atan2(pt.y - el.y, pt.x - el.x) * 180) / Math.PI;
+      // Sized things have their turn handle above them (their length handle is in front).
+      let deg = (Math.atan2(pt.y - el.y, pt.x - el.x) * 180) / Math.PI + (isSized(el) ? 90 : 0);
       if (!e.shiftKey) deg = Math.round(deg / 15) * 15;
       setEl(el.id, { rot: deg });
     }
@@ -526,7 +529,7 @@ export function ShotDesignerTab() {
               const canMove = movable(el) && !ro;
               return <ElementView key={`s${el.id}`} el={el} spot={labels.get(el.id)} onSet={false} locked={!canMove} fromSet selected={el.id === sel}
                 moved={!!found?.diagram.moved?.[el.id]}
-                onDown={(e, kind) => canMove && onDown(e, { id: el.id, kind })} onMenu={(at) => canMove && itemMenu(el, at)} />;
+                onDown={(e, kind) => canMove && kind !== 'length' && kind !== 'depth' && onDown(e, { id: el.id, kind })} onMenu={(at) => canMove && itemMenu(el, at)} />;
             })}
             {own.filter((x) => x.path?.length).map((el) => (
               <g key={`p${el.id}`} className="path">
@@ -539,7 +542,7 @@ export function ShotDesignerTab() {
                 ))}
               </g>
             ))}
-            {own.map((el) => <ElementView key={el.id} el={el} spot={labels.get(el.id)} onSet={onSet} selected={el.id === sel} onDown={(e, kind) => onDown(e, { id: el.id, kind })} onMenu={(at) => itemMenu(el, at)} />)}
+            {own.map((el) => <ElementView key={el.id} el={el} spot={labels.get(el.id)} onSet={onSet} selected={el.id === sel} resizable={!ro} onDown={(e, kind) => onDown(e, { id: el.id, kind })} onMenu={(at) => itemMenu(el, at)} />)}
             {measure?.a && (() => { const b = measure.b ?? measureHover ?? measure.a; return (
               <g className="measure">
                 <line x1={measure.a.x} y1={measure.a.y} x2={b.x} y2={b.y} />
@@ -625,12 +628,14 @@ function labelText(el: PlanElement): string {
   return el.label;
 }
 
-function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSet, moved }: {
-  el: PlanElement; spot?: LabelSpot; selected: boolean; onSet: boolean; locked?: boolean; fromSet?: boolean; moved?: boolean;
-  onDown: (e: React.PointerEvent, kind: 'move' | 'rotate') => void; onMenu: (at: { x: number; y: number }) => void;
+function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSet, moved, resizable }: {
+  el: PlanElement; spot?: LabelSpot; selected: boolean; onSet: boolean; locked?: boolean; fromSet?: boolean; moved?: boolean; resizable?: boolean;
+  onDown: (e: React.PointerEvent, kind: 'move' | 'rotate' | 'length' | 'depth') => void; onMenu: (at: { x: number; y: number }) => void;
 }) {
   const rot = el.rot;
-  const handle = { x: el.x + Math.cos((rot * Math.PI) / 180) * 2.2, y: el.y + Math.sin((rot * Math.PI) / 180) * 2.2 };
+  // The turn handle: in front of people, cameras and lights; above things with a length and depth (whose length handle is in front).
+  const ha = ((isSized(el) ? rot - 90 : rot) * Math.PI) / 180, hd = isSized(el) ? (el.h ?? 0.5) / 2 + 1.2 : 2.2;
+  const handle = { x: el.x + Math.cos(ha) * hd, y: el.y + Math.sin(ha) * hd };
   const label = spot && labelText(el) ? <text className="el-label" x={spot.x} y={spot.y} textAnchor={spot.anchor}>{labelText(el)}</text> : null;
   let body: JSX.Element;
   if (el.kind === 'camera') {
@@ -667,8 +672,14 @@ function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSe
     const w = el.w ?? 3, h = el.h ?? 0.5;
     body = (
       <g transform={`rotate(${rot} ${el.x} ${el.y})`}>
-        <rect className={`shape ${el.kind}`} x={el.x - w / 2} y={el.y - h / 2} width={w} height={h} style={{ fill: el.color }} />
-        {el.kind === 'door' && <path className="door-swing" d={`M ${el.x - w / 2} ${el.y} A ${w} ${w} 0 0 1 ${el.x + w / 2} ${el.y - w}`} />}
+        {el.kind === 'prop'
+          ? <path className="shape prop" d={furniturePath(el)} style={{ fill: el.color }} />
+          : <rect className={`shape ${el.kind}`} x={el.x - w / 2} y={el.y - h / 2} width={w} height={h} style={{ fill: el.color }} />}
+        {el.kind === 'door' && <path className="door-swing" d={doorSwingPath(el)} />}
+        {selected && !locked && resizable && isSized(el) && <>
+          <rect className="size-handle" x={el.x + w / 2 - 0.3} y={el.y - 0.3} width={0.6} height={0.6} onPointerDown={(e) => { e.stopPropagation(); onDown(e, 'length'); }}><title>Drag to change the length</title></rect>
+          <rect className="size-handle" x={el.x - 0.3} y={el.y + h / 2 - 0.3} width={0.6} height={0.6} onPointerDown={(e) => { e.stopPropagation(); onDown(e, 'depth'); }}><title>Drag to change the depth</title></rect>
+        </>}
       </g>
     );
   }
@@ -738,6 +749,24 @@ function Inspector({ el, ro, scene, onSet, onChange, onRemove, onAddPoint }: { e
           <label className="field"><span>Depth</span><NumberInput suffix={dist} className="cell-num small" decimals={2} disabled={ro} value={showDistance(el.h ?? 0.5, dist)} onChange={(n) => n && onChange({ h: Math.max(0.1, storeDistance(n, dist)) })} /></label>
         </div>
       )}
+      {el.kind === 'prop' && (
+        <label className="field"><span>Shape</span>
+          <select disabled={ro} value={el.shape ?? 'rect'} onChange={(e) => onChange({ shape: e.target.value === 'rect' ? undefined : e.target.value as PlanElement['shape'] }, 'Change shape')}>
+            {FURNITURE_SHAPES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+          </select>
+        </label>
+      )}
+      {el.kind === 'door' && (
+        <div className="field"><span>Door</span>
+          <div className="row">
+            <select disabled={ro} value={el.hinge ?? 'left'} aria-label="Hinge" onChange={(e) => onChange({ hinge: e.target.value === 'left' ? undefined : e.target.value as PlanElement['hinge'] }, 'Change door')}>
+              {DOOR_HINGES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+            </select>
+            {!ro && <button className="small" onClick={() => onChange({ swingFlip: el.swingFlip ? undefined : true }, 'Flip door swing')} title="Open to the other side of the wall">⇅ Flip swing</button>}
+          </div>
+        </div>
+      )}
+      {isSized(el) && <p className="muted small">Drag the small squares on the plan to change the length and depth.</p>}
       {onSet && el.kind === 'prop' && <p className="muted small">This is where it starts. Any shot can move it for itself.</p>}
       <label className="field"><span>Facing</span>
         <span className="row nowrap"><input type="range" min={-180} max={180} step={5} disabled={ro} value={((el.rot + 540) % 360) - 180} aria-label="Facing" onChange={(e) => onChange({ rot: Number(e.target.value) })} /><NumberInput suffix="°" className="cell-num small" min={0} max={359} decimals={0} disabled={ro} value={Math.round(((el.rot % 360) + 360) % 360)} aria-label="Facing in degrees" onChange={(n) => n != null && onChange({ rot: n })} /></span>

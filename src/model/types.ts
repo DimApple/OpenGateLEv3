@@ -1138,6 +1138,12 @@ export interface PlanElement {
   /** Lights: fixture type and colour temperature. */
   lightType?: string;
   kelvin?: number;
+  /** Furniture and props: outline (rectangle when not set). */
+  shape?: 'rect' | 'round' | 'l';
+  /** Doors: hinge on the left (when not set) or right, or a pair of doors. */
+  hinge?: 'left' | 'right' | 'double';
+  /** Doors: opens to the other side of the wall. */
+  swingFlip?: boolean;
 }
 
 /**

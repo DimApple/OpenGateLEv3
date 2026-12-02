@@ -69,6 +69,13 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    to: 9,
+    label: 'Furniture shapes and door hinges',
+    // New optional fields on plan elements (shape; hinge, swingFlip). Not set means what every element
+    // looked like before (a rectangle; a single door hinged on the left), so there is nothing to convert.
+    up: () => {},
+  },
 ];
 
 /** The format version a saved project says it has (0 when unknown, e.g. very old files). */
