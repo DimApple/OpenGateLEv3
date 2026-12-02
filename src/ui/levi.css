@@ -234,3 +234,7 @@
 .ui2-shell .levi-workspaces .tools-menu button { flex: none; min-height: 0; justify-content: flex-start; gap: 0; box-shadow: none; }
 .ui2-shell .levi-workspaces .tools-menu .tools-card { display: grid; gap: 2px 12px; }
 .ui2-shell .levi-workspaces .tools-menu .tools-results button { justify-content: space-between; gap: 12px; }
+
+/* Call sheet: which clock the sun times are on (editor only, not printed). */
+.cs-zone-note { margin: 0; font-size: 11px; line-height: 1.35; color: var(--muted, #6b7280); }
+.cs-zone-note.warn { color: #b45309; }

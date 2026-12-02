@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Call sheets: sunrise and sunset in the shoot location's time (Phase 1, step 2).** Under **Weather & sun…**, each call sheet now has a **time zone** next to the coordinates (pick from the list, e.g. America/Los_Angeles). Sun times, on screen and in the PDF, are shown on that clock. Before, they used the clock of the computer the sheet was made on, so a sheet prepared in Toronto for a shoot in Los Angeles showed sunrise three hours late. With no time zone set, sun times still use this computer's clock, and the editor says so. A time zone the browser doesn't recognise gets a warning.
+- Project format version 6: call sheets get a time zone (blank on existing sheets). Projects stay compatible with OpenGate 1.0.2, which keeps the field.
+
 ## Levi Edition 1.1.0-alpha.4
 
 - **Safer updates for saved projects (Phase 1, step 1).** Changes to how projects are stored now run as numbered, one-time upgrade steps. Before a project stored in this browser is upgraded, the app keeps an untouched copy; **Settings → Data & backups → Copies kept before updates** lists them with Download and Delete. A project saved by a newer version of the app keeps its version and the data this version doesn't understand, and opening it shows a warning to update first.

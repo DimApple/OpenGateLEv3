@@ -67,6 +67,37 @@ describe('upgrading older projects', () => {
   });
 });
 
+describe('version 5 → 6: call sheets get a time zone', () => {
+  // A version-5 project as OpenGate 1.0.2 saves it: call sheets have no timeZone field.
+  const v5 = () => {
+    const p = json(buildSampleProduction());
+    p.schemaVersion = 5;
+    const days = p.schedule.days.slice(0, 2);
+    p.callSheets = { [days[0].id]: { notes: 'Walkies ch 2', coords: '34.05, -118.24' }, [days[1].id]: { notes: '' } };
+    return { p, days };
+  };
+
+  it('adds a blank (not set) time zone and changes nothing else', () => {
+    const { p, days } = v5();
+    const out = json(migrate(p));
+    expect(out.schemaVersion).toBe(6);
+    expect(out.callSheets[days[0].id]).toEqual({ notes: 'Walkies ch 2', coords: '34.05, -118.24', timeZone: '' });
+    expect(out.callSheets[days[1].id]).toEqual({ notes: '', timeZone: '' });
+    expect(p.callSheets[days[0].id]).not.toHaveProperty('timeZone'); // the input is never modified
+    const { callSheets: a, schemaVersion: _a, ...restOut } = out;
+    const { callSheets: b, schemaVersion: _b, ...restIn } = p;
+    expect(restOut).toEqual(restIn);
+  });
+
+  it('keeps a time zone set earlier when OpenGate 1.0.2 relabelled the file as version 5', () => {
+    const { p, days } = v5();
+    p.callSheets[days[0].id].timeZone = 'America/Los_Angeles'; // saved by this version, re-saved by 1.0.2
+    const out = json(migrate(p));
+    expect(out.callSheets[days[0].id].timeZone).toBe('America/Los_Angeles');
+    expect(json(migrate({ ...out, schemaVersion: 5 }))).toEqual(out); // running the step again changes nothing
+  });
+});
+
 describe('a project saved by a newer version of the app', () => {
   it('keeps its version number and the data this version does not understand', () => {
     const newer = { ...json(buildSampleProduction()), schemaVersion: SCHEMA_VERSION + 3, lightingSetups: [{ id: 'x', name: 'Night key' }] };

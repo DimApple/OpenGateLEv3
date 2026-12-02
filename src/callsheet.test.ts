@@ -46,7 +46,7 @@ describe('call sheet page layout', () => {
   });
   it('shows live values in blank info rows', () => {
     const { p, d, day } = setup();
-    const p2 = produce(p, (dr) => { dr.callSheets[day.id] = { ...autofillCallSheet(p, d, day), weatherTemp: '30°', weatherCondition: 'Rain', coords: '43.65, -79.38' }; });
+    const p2 = produce(p, (dr) => { dr.callSheets[day.id] = { ...autofillCallSheet(p, d, day), weatherTemp: '30°', weatherCondition: 'Rain', coords: '43.65, -79.38', timeZone: 'America/Toronto' }; });
     const r = resolveCallSheet(p2, d, p2.schedule.days[0]);
     const row = (bind: string) => r.sheet.infoRows!.find((x) => x.bind === bind)!;
     expect(infoValue(row('lunch'), r, day)).toBe('1:30 PM');

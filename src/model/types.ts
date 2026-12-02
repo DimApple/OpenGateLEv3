@@ -343,6 +343,9 @@ export interface CallSheet {
   sunTimes: string;
   /** "lat, lon" used to compute sunrise / sunset. */
   coords: string;
+  /** IANA time zone of the shoot location (e.g. "America/Los_Angeles"); sun times are shown in it.
+   *  Blank: not set, so sun times fall back to this computer's time zone. Added in schema 6. */
+  timeZone: string;
   basecamp: string;
   nearestHospital: string;
   locations: CallSheetLocation[];

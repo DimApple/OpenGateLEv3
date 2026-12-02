@@ -19,6 +19,17 @@ export interface Migration { to: number; label: string; up: (p: Record<string, u
 
 export const MIGRATIONS: Migration[] = [
   // Versions 1–5 predate ordered steps; `normalize` below covers them (it is idempotent).
+  {
+    to: 6,
+    label: 'Call sheets get a time zone for sun times',
+    // Blank = not set. Safe to repeat: OpenGate 1.0.2 keeps this field but relabels the file as version 5,
+    // so a project round-tripped through it runs this step again.
+    up: (p) => {
+      const sheets = p.callSheets as Record<string, Record<string, unknown>> | undefined;
+      if (!sheets || typeof sheets !== 'object') return;
+      for (const cs of Object.values(sheets)) if (cs && typeof cs === 'object' && typeof cs.timeZone !== 'string') cs.timeZone = '';
+    },
+  },
 ];
 
 /** The format version a saved project says it has (0 when unknown, e.g. very old files). */

@@ -5,7 +5,7 @@ import { inviteUrl, parseInvite, relayHost } from './sync/links';
 import { parseVCards } from './tabs/ContactsTab';
 import { migrate } from './store/migrate';
 import { mediaIds } from './io/files';
-import { newProject } from './model/defaults';
+import { SCHEMA_VERSION, newProject } from './model/defaults';
 
 function dt(data: Record<string, string>): DataTransfer {
   return {
@@ -98,7 +98,7 @@ describe('project migration', () => {
     const p = migrate(old);
     expect(p.boards).toEqual([]);
     expect(p.tasks).toEqual([]);
-    expect(p.schemaVersion).toBe(5);
+    expect(p.schemaVersion).toBe(SCHEMA_VERSION);
     expect(p.characters).toEqual([]);
     expect(p.budget.accounts.length).toBeGreaterThan(20);
     expect(p.budget.lines).toEqual([]);

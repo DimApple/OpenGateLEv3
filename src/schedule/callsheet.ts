@@ -12,7 +12,7 @@ import { buildDood, doodCodeFor, type Dood } from './dood';
 export function emptyCallSheet(): CallSheet {
   return {
     workDaySchedule: '', quote: '', snack: '', dinner: '',
-    weatherTemp: '', weatherCondition: '', weatherPrecipWind: '', sunTimes: '', coords: '',
+    weatherTemp: '', weatherCondition: '', weatherPrecipWind: '', sunTimes: '', coords: '', timeZone: '',
     basecamp: '', nearestHospital: '',
     locations: [], cast: [], crew: [], notes: '',
   };
@@ -173,7 +173,7 @@ export function infoValue(row: CallSheetInfoRow, r: ResolvedCallSheet, day: Shoo
     case 'sunset': {
       const co = parseCoords(s.coords);
       if (co) {
-        const t = sunriseSunset(day.date, co.lat, co.lon);
+        const t = sunriseSunset(day.date, co.lat, co.lon, s.timeZone);
         return clock(row.bind === 'sunrise' ? t.sunrise : t.sunset);
       }
       const m = s.sunTimes.match(row.bind === 'sunrise' ? /sunrise\s*([\d:]+\s*[AP]M)/i : /sunset\s*([\d:]+\s*[AP]M)/i);
@@ -337,8 +337,31 @@ export function parseCoords(s: string): { lat: number; lon: number } | null {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
 }
 
-/** Local sunrise / sunset in minutes after midnight (browser time zone), or null at polar day/night. */
-export function sunriseSunset(iso: string, lat: number, lon: number): { sunrise: number | null; sunset: number | null } {
+/** True when `tz` is a time zone this browser knows (IANA name such as "Europe/London"). */
+export function isValidTimeZone(tz: string): boolean {
+  if (!tz.trim()) return false;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz.trim() }); return true; } catch { return false; }
+}
+
+/** This computer's time zone, e.g. "America/Toronto". */
+export function computerTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+/** Minutes after midnight of an instant, on the clock of `tz` (this computer's clock when blank or unknown). */
+function minutesInZone(ms: number, tz?: string): number {
+  const d = new Date(ms);
+  if (!tz || !isValidTimeZone(tz)) return d.getHours() * 60 + d.getMinutes();
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz.trim(), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+  const n = (t: string) => Number(parts.find((x) => x.type === t)?.value ?? 0);
+  return (n('hour') % 24) * 60 + n('minute');
+}
+
+/**
+ * Sunrise / sunset in minutes after midnight on the shoot location's clock (`timeZone`, IANA), or null at
+ * polar day/night. Without a valid time zone, this computer's clock is used.
+ */
+export function sunriseSunset(iso: string, lat: number, lon: number, timeZone?: string): { sunrise: number | null; sunset: number | null } {
   const rad = Math.PI / 180;
   const date = fromISO(iso);
   const start = new Date(date.getFullYear(), 0, 0);
@@ -360,8 +383,7 @@ export function sunriseSunset(iso: string, lat: number, lon: number): { sunrise:
     const H = (rising ? 360 - Math.acos(cosH) / rad : Math.acos(cosH) / rad) / 15;
     const T = H + RA - 0.06571 * t - 6.622;
     const UT = (((T - lngHour) % 24) + 24) % 24;
-    const utc = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) + UT * 3600000);
-    return utc.getHours() * 60 + utc.getMinutes();
+    return minutesInZone(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) + UT * 3600000, timeZone);
   };
   return { sunrise: calc(true), sunset: calc(false) };
 }

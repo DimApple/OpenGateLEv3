@@ -6,7 +6,7 @@ import { Empty, toast } from '../../components/common';
 import { newId } from '../../model/ids';
 import { formatClock12, formatDate, formatEighths, parseClock } from '../../model/dates';
 import {
-  autofillCallSheet, ensureLayout, resolveCallSheet, infoValue, advanceSchedule, btsItems, callDayLabel, parseCoords, sunriseSunset,
+  autofillCallSheet, ensureLayout, resolveCallSheet, infoValue, advanceSchedule, btsItems, callDayLabel, parseCoords, sunriseSunset, isValidTimeZone, computerTimeZone,
   SECTION_LABELS, SECTION_TEMPLATES, type ResolvedCallSheet,
 } from '../../schedule/callsheet';
 import { buildDood, shootDays } from '../../schedule/dood';
@@ -326,7 +326,7 @@ function InfoBox({ cs, r, day, edit }: { cs: CallSheet; r: ResolvedCallSheet; da
   const calcSun = () => {
     const c = parseCoords(cs.coords);
     if (!c) { toast('Enter coordinates as "latitude, longitude", e.g. 34.05, -118.24'); return; }
-    const t = sunriseSunset(day.date, c.lat, c.lon);
+    const t = sunriseSunset(day.date, c.lat, c.lon, cs.timeZone);
     edit((s) => { s.sunTimes = `Sunrise ${t.sunrise !== null ? formatClock12(t.sunrise) : '—'} · Sunset ${t.sunset !== null ? formatClock12(t.sunset) : '—'}`; }, 'Sun times');
   };
   return (
@@ -356,10 +356,28 @@ function InfoBox({ cs, r, day, edit }: { cs: CallSheet; r: ResolvedCallSheet; da
             <input key={k} value={cs[k]} placeholder={{ weatherTemp: 'Temp, e.g. 72°F / 58°F', weatherCondition: 'Conditions', weatherPrecipWind: 'Rain / wind' }[k]} onChange={(e) => { const v = e.target.value; edit((s) => { s[k] = v; }); }} />
           ))}
           <div className="row"><input value={cs.coords} placeholder="Lat, long for sun times" onChange={(e) => { const v = e.target.value; edit((s) => { s.coords = v; }); }} /><button onClick={calcSun}>Sun</button></div>
+          <input value={cs.timeZone ?? ''} list="cs-time-zones" aria-label="Location time zone" placeholder="Time zone, e.g. Europe/London" onChange={(e) => { const v = e.target.value; edit((s) => { s.timeZone = v; }); }} />
+          <datalist id="cs-time-zones">{timeZoneNames().map((z) => <option key={z} value={z} />)}</datalist>
+          <SunZoneNote cs={cs} />
         </div>
       )}
     </div>
   );
+}
+
+/** Every time zone this browser knows (empty in very old browsers, where typing still works). */
+function timeZoneNames(): string[] {
+  const f = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf;
+  try { return f ? f('timeZone') : []; } catch { return []; }
+}
+
+/** Says which clock the sun times are on, so a sheet made far from the shoot isn't silently wrong. */
+function SunZoneNote({ cs }: { cs: CallSheet }) {
+  const tz = (cs.timeZone ?? '').trim();
+  if (tz && !isValidTimeZone(tz)) return <p className="cs-zone-note warn">“{tz}” isn’t a time zone this browser knows. Pick one from the list, e.g. America/Los_Angeles. Until then, sun times use this computer’s time zone ({computerTimeZone()}).</p>;
+  if (tz) return <p className="cs-zone-note">Sun times are in {tz} time.</p>;
+  if (!parseCoords(cs.coords)) return null;
+  return <p className="cs-zone-note warn">No time zone set: sun times use this computer’s time zone ({computerTimeZone()}). Set the location’s time zone if you’re shooting somewhere else.</p>;
 }
 
 function MapBox({ cs, edit }: { cs: CallSheet; edit: Edit }) {
