@@ -76,3 +76,123 @@ export function resizeTo(orig: Pick<PlanElement, 'x' | 'y' | 'w' | 'h' | 'rot'>,
   const shift = (nh - h) / 2;
   return { x: orig.x - shift * sin, y: orig.y + shift * cos, w, h: nh };
 }
+
+// ---- Walls: drawing rooms, joining corners, doors and windows set into walls ----
+
+type Pt = { x: number; y: number };
+type Box = Pick<PlanElement, 'x' | 'y' | 'w' | 'h' | 'rot'>;
+const r4 = (n: number) => Math.round(n * 10000) / 10000 || 0;
+
+/**
+ * A wall from corner `a` to corner `b` (points on the wall's centre line). It runs half its thickness
+ * past each corner, so two walls meeting at a corner close it with no gap.
+ */
+export function wallBetween(a: Pt, b: Pt, thick = 0.5): { x: number; y: number; w: number; h: number; rot: number } {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  return { x: r4((a.x + b.x) / 2), y: r4((a.y + b.y) / 2), w: r4(len + thick), h: thick, rot: r4((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI) };
+}
+
+/** The four walls of a rectangular room dragged from corner `a` to corner `b` (empty if it's too small). */
+export function roomWalls(a: Pt, b: Pt, thick = 0.5) {
+  const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+  if (x1 - x0 < 1 || y1 - y0 < 1) return [];
+  const c = [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+  return c.map((p, i) => wallBetween(p, c[(i + 1) % 4], thick));
+}
+
+const dirOf = (e: Box) => { const a = (e.rot * Math.PI) / 180; return { x: Math.cos(a), y: Math.sin(a) }; };
+
+/** A wall's two corner points (where it meets the next wall), on its centre line. */
+export function wallEnds(e: Box): [Pt, Pt] {
+  const d = dirOf(e), half = Math.max(0, (e.w ?? 3) / 2 - (e.h ?? 0.5) / 2);
+  return [{ x: e.x - d.x * half, y: e.y - d.y * half }, { x: e.x + d.x * half, y: e.y + d.y * half }];
+}
+
+/** The nearest wall corner within `tol` feet of `p`, if any. */
+export function nearestCorner(p: Pt, walls: Box[], tol = 0.75): Pt | null {
+  let best: Pt | null = null, bd = tol;
+  for (const w of walls) for (const q of wallEnds(w)) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d <= bd) { bd = d; best = q; } }
+  return best;
+}
+
+/** A moved wall, nudged so one of its ends meets a nearby wall's corner. */
+export function snapWallMove(moved: Box, others: Box[], tol = 0.75): Pt {
+  let best: { dx: number; dy: number } | null = null, bd = tol;
+  for (const end of wallEnds(moved)) for (const w of others) for (const q of wallEnds(w)) {
+    const d = Math.hypot(q.x - end.x, q.y - end.y);
+    if (d <= bd) { bd = d; best = { dx: q.x - end.x, dy: q.y - end.y }; }
+  }
+  return best ? { x: r4(moved.x + best.dx), y: r4(moved.y + best.dy) } : { x: moved.x, y: moved.y };
+}
+
+/**
+ * A wall whose length is being dragged: if its moving end comes near another wall's corner, the length
+ * is set so the two meet. `orig` is the wall when the drag began (its far end stays put).
+ */
+export function snapWallLength(orig: Box, sized: { x: number; y: number; w: number; h: number }, others: Box[], tol = 0.75) {
+  const d = dirOf(orig), h = orig.h ?? 0.5;
+  const fixed = wallEnds(orig)[0];
+  const moving = wallEnds({ ...orig, ...sized })[1];
+  const q = nearestCorner(moving, others, tol);
+  if (!q) return sized;
+  const along = (q.x - fixed.x) * d.x + (q.y - fixed.y) * d.y;
+  if (along <= 0.25) return sized;
+  const end = { x: fixed.x + d.x * along, y: fixed.y + d.y * along };
+  return { x: r4((fixed.x + end.x) / 2), y: r4((fixed.y + end.y) / 2), w: r4(along + h), h };
+}
+
+/**
+ * A door or window dragged near a wall sits in it: on the wall's centre line, turned with it, as thick as
+ * it, and kept within its length. Keeps which way a door faces (it may run either way along the wall).
+ * Returns nothing when no wall is close enough.
+ */
+export function snapIntoWall(el: Box, p: Pt, walls: Box[], tol = 1.25): { x: number; y: number; rot: number; h: number } | null {
+  let best: { x: number; y: number; rot: number; h: number } | null = null, bd = Infinity;
+  const ow = el.w ?? 3;
+  for (const w of walls) {
+    const d = dirOf(w), wl = w.w ?? 3, wh = w.h ?? 0.5;
+    const along = (p.x - w.x) * d.x + (p.y - w.y) * d.y, across = -(p.x - w.x) * d.y + (p.y - w.y) * d.x;
+    const room = (wl - wh) / 2 - ow / 2; // how far from the wall's middle the opening's middle can go
+    if (Math.abs(across) > tol + wh / 2 || room < 0 || Math.abs(along) > room + tol) continue;
+    if (Math.abs(across) >= bd) continue;
+    bd = Math.abs(across);
+    const t = Math.max(-room, Math.min(room, along));
+    const diff = ((((el.rot - w.rot) % 360) + 540) % 360) - 180; // -180..180
+    best = { x: r4(w.x + d.x * t), y: r4(w.y + d.y * t), rot: Math.abs(diff) > 90 ? r4(w.rot + 180) : w.rot, h: wh };
+  }
+  return best;
+}
+
+/** Is `p` inside the (turned) rectangle `e`, grown by `pad` feet across its depth? */
+function inside(e: Box, p: Pt, pad = 0): boolean {
+  const d = dirOf(e), dx = p.x - e.x, dy = p.y - e.y;
+  return Math.abs(dx * d.x + dy * d.y) <= (e.w ?? 3) / 2 && Math.abs(-dx * d.y + dy * d.x) <= (e.h ?? 0.5) / 2 + pad;
+}
+
+/**
+ * How far a line of sight from `o` at `deg` reaches before a wall stops it (at most `max` feet). It passes
+ * through doors and windows set in a wall, and through a wall the camera itself stands in.
+ */
+export function sightReach(o: Pt, deg: number, max: number, walls: Box[], openings: Box[] = []): number {
+  const a = (deg * Math.PI) / 180, rx = Math.cos(a), ry = Math.sin(a);
+  const hits: number[] = [];
+  for (const w of walls) {
+    const d = dirOf(w), hw = (w.w ?? 3) / 2, hh = (w.h ?? 0.5) / 2;
+    // The ray in the wall's own frame, then the slab test.
+    const ox = (o.x - w.x) * d.x + (o.y - w.y) * d.y, oy = -(o.x - w.x) * d.y + (o.y - w.y) * d.x;
+    const vx = rx * d.x + ry * d.y, vy = -rx * d.y + ry * d.x;
+    let t0 = -Infinity, t1 = Infinity;
+    for (const [oo, vv, hh2] of [[ox, vx, hw], [oy, vy, hh]] as const) {
+      if (Math.abs(vv) < 1e-9) { if (Math.abs(oo) > hh2) { t0 = Infinity; break; } continue; }
+      const a1 = (-hh2 - oo) / vv, a2 = (hh2 - oo) / vv;
+      t0 = Math.max(t0, Math.min(a1, a2)); t1 = Math.min(t1, Math.max(a1, a2));
+    }
+    if (t0 > 0 && t0 <= t1 && t0 < max) hits.push(t0);
+  }
+  hits.sort((x, y) => x - y);
+  for (const t of hits) {
+    const p = { x: o.x + rx * (t + 0.05), y: o.y + ry * (t + 0.05) };
+    if (!openings.some((op) => inside(op, p, 0.6))) return t;
+  }
+  return max;
+}

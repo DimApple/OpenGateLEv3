@@ -178,17 +178,6 @@ export function App() {
     setPanelWidths((current) => ({ ...current, [tab]: width }));
     localStorageSet(layoutKey(tab), String(width));
   }
-  function resetLayout() {
-    resizePanel(defaultWidth);
-    setHiddenSides((current) => {
-      const next = current.filter((entry) => entry !== tab);
-      localStorageSet('sideHidden', JSON.stringify(next));
-      return next;
-    });
-    if (tab === 'shots') { rememberPlan('shots'); }
-    setLayoutReset((current) => current + 1);
-  }
-  const [layoutReset, setLayoutReset] = useState(0);
 
   const availableWorkspaces = availableWorkspacesFor(tabHidden);
   function selectWorkspace(next: typeof workspaces[number]['tab']) {
@@ -358,17 +347,6 @@ export function App() {
           <div className="topbar-right">
             {leviShell && needsShellBack(tab) && backTarget && <button type="button" onClick={goBack} className="chrome-action chrome-labeled" title={`Back to ${SECTIONS.flatMap(s => s.tabs).find(t => t.id === backTarget)?.label ?? backTarget}`} aria-label="Back to previous tool"><ToolbarIcon name="back"/><span>Back</span></button>}
             {leviShell && SIDE_TABS.has(tab) && <button type="button" aria-pressed={!sideHidden} onClick={toggleSide} className="chrome-action" title={tab === 'screenplay' ? 'Scene navigator' : 'Side panel'} aria-label={tab === 'screenplay' ? 'Scene navigator' : 'Side panel'}><ToolbarIcon name="panel" /></button>}
-            {leviShell && tab === 'shots' && <details className="workspace-layout">
-              <summary className="chrome-action" title="Workspace layout" aria-label="Workspace layout"><ToolbarIcon name="layout" /></summary>
-              <div className="workspace-layout-controls">
-                <label>Inspector width
-                  <input type="range" min={180} max={420} step={10} value={panelWidth}
-                    onChange={(event) => resizePanel(event.target.valueAsNumber)} />
-                  <output>{panelWidth} px</output>
-                </label>
-                <button type="button" onClick={resetLayout}>Reset Layout</button>
-              </div>
-            </details>}
             {leviShell && <>
               <button type="button" onClick={() => void saveToFile()} disabled={saveState === 'saving' || file.writing} className="chrome-action" title="Save project" aria-label="Save"><ToolbarIcon name="save" /></button>
               <button type="button" onClick={() => void saveToFile(true)} disabled={file.writing} className="chrome-action chrome-labeled" title="Export a portable .opengate file"><ToolbarIcon name="export" /><span>Export</span></button>
@@ -432,7 +410,7 @@ export function App() {
         {tab === 'contacts' && <ContactsTab />}
         {tab === 'calendar' && <CalendarTab />}
         {tab === 'tasks' && <TasksTab />}
-        {leviShell && isPlan && <PlanWorkspace key={project.id + ':' + layoutReset} layout={planLayout} focus={focus} onLayout={(layout) => {
+        {leviShell && isPlan && <PlanWorkspace key={project.id} layout={planLayout} focus={focus} onLayout={(layout) => {
           rememberPlan(layout);
         }} scene={planScene} jump={planJump} onSceneChange={(id) => { setPlanJump(undefined); setPlanScene(id); }} />}
         {tab === 'storyboard' && <StoryboardTab jump={planJump} />}

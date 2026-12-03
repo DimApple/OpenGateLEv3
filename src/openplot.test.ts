@@ -154,3 +154,104 @@ describe('furniture shapes, doors and resizing', () => {
     expect(resizeTo({ x: 0, y: 0, w: 4, h: 2, rot: 0 }, 'length', { x: -9, y: 0 }).w).toBe(0.25);
   });
 });
+
+describe('drawing rooms and walls', () => {
+  it('a dragged room is four walls that close their corners', async () => {
+    const { roomWalls, wallEnds } = await import('./visualize/planShapes');
+    const ws = roomWalls({ x: 0, y: 0 }, { x: 12, y: 10 });
+    expect(ws).toHaveLength(4);
+    expect(ws[0]).toEqual({ x: 6, y: 0, w: 12.5, h: 0.5, rot: 0 }); // runs a quarter foot past each corner
+    expect(ws[1]).toMatchObject({ x: 12, y: 5, w: 10.5, rot: 90 });
+    // Each wall's end is the next wall's start.
+    for (let i = 0; i < 4; i++) {
+      const [, end] = wallEnds(ws[i]), [start] = wallEnds(ws[(i + 1) % 4]);
+      expect(end.x).toBeCloseTo(start.x); expect(end.y).toBeCloseTo(start.y);
+    }
+    expect(roomWalls({ x: 0, y: 0 }, { x: 0.5, y: 8 })).toEqual([]);
+  });
+
+  it('a wall dragged near another wall\'s corner joins it; its length snaps to meet it', async () => {
+    const { snapWallMove, snapWallLength, wallBetween } = await import('./visualize/planShapes');
+    const a = { ...wallBetween({ x: 0, y: 0 }, { x: 10, y: 0 }) };
+    const b = { ...wallBetween({ x: 10.3, y: 0.4 }, { x: 10.3, y: 8 }) }; // a little off the corner
+    const moved = snapWallMove(b, [a]);
+    expect(moved.x).toBeCloseTo(10); expect(moved.y).toBeCloseTo(b.y - 0.4);
+    // Wall a stretched to x≈9.6 snaps to the corner of a wall at x=10.
+    const c = { ...wallBetween({ x: 10, y: 0 }, { x: 10, y: 8 }) };
+    const short = { ...wallBetween({ x: 0, y: 0 }, { x: 8, y: 0 }) };
+    const sized = snapWallLength(short, { x: 4.8, y: 0, w: 9.6 + 0.5, h: 0.5 }, [c]);
+    expect(sized.w).toBeCloseTo(10.5); expect(sized.x).toBeCloseTo(5);
+  });
+
+  it('a door dropped near a wall goes into it, turned with it, and stays within it', async () => {
+    const { snapIntoWall, wallBetween } = await import('./visualize/planShapes');
+    const wall = wallBetween({ x: 0, y: 0 }, { x: 0, y: 10 }); // runs down the page (90°)
+    const door = { x: 0, y: 0, w: 3, h: 0.2, rot: 0 };
+    expect(snapIntoWall(door, { x: 0.8, y: 4 }, [wall])).toEqual({ x: 0, y: 4, rot: 90, h: 0.5 });
+    expect(snapIntoWall({ ...door, rot: 265 }, { x: 0.8, y: 4 }, [wall])!.rot).toBe(270); // keeps facing the other way
+    expect(snapIntoWall(door, { x: 0.3, y: 9.5 }, [wall])!.y).toBeCloseTo(8.5); // near the end: kept inside the wall
+    expect(snapIntoWall(door, { x: 0.3, y: 13 }, [wall])).toBeNull(); // past the end: not snapped
+    expect(snapIntoWall(door, { x: 5, y: 4 }, [wall])).toBeNull(); // too far away
+  });
+
+  it('a camera\'s line of sight stops at a wall, but not at a door or window in it', async () => {
+    const { sightReach, wallBetween } = await import('./visualize/planShapes');
+    const wall = wallBetween({ x: 10, y: -10 }, { x: 10, y: 10 });
+    expect(sightReach({ x: 0, y: 0 }, 0, 28, [wall])).toBeCloseTo(9.75);
+    expect(sightReach({ x: 0, y: 0 }, 180, 28, [wall])).toBe(28);
+    const win = { x: 10, y: 0, w: 4, h: 0.5, rot: 90 };
+    expect(sightReach({ x: 0, y: 0 }, 0, 28, [wall], [win])).toBe(28);
+    expect(sightReach({ x: 0, y: 0 }, 30, 28, [wall], [win])).toBeLessThan(13); // misses the window
+    expect(sightReach({ x: 10, y: 0 }, 0, 28, [wall])).toBe(28); // a camera standing in the wall sees out
+  });
+});
+
+describe('character colours', () => {
+  it('a character is one colour everywhere; a new one gets a colour nobody has; one picked wins', async () => {
+    const { actorColor, nextCharacterColor, CHARACTER_PALETTE } = await import('./visualize/openplot');
+    const p = { characterColors: { MAYA: '#123456' } };
+    expect(actorColor(p, { character: 'Maya' })).toBe('#123456');
+    expect(actorColor({}, { character: 'THEO' })).toBe(actorColor({}, { character: 'Theo' })); // steady before one is picked
+    expect(actorColor({}, { color: '#abcdef' })).toBe('#abcdef');
+    expect(nextCharacterColor({ characterColors: { A: CHARACTER_PALETTE[0] } })).toBe(CHARACTER_PALETTE[1]);
+  });
+
+  it('travel with the Shot Designer when a project is shared', async () => {
+    const { channelOf } = await import('./sync/channels');
+    expect(channelOf('characterColors', 2)).toBe(channelOf('plans', 2));
+  });
+});
+
+describe('labels at any zoom', () => {
+  it('make room for bigger labels when zoomed out', async () => {
+    const { placeLabels } = await import('./visualize/openplot');
+    const near = placeLabels([{ id: 'a', x: 0, y: 0, r: 0.75, text: 'Maya' }], 0.75).get('a')!;
+    const far = placeLabels([{ id: 'a', x: 0, y: 0, r: 0.75, text: 'Maya' }], 3).get('a')!;
+    expect(far.y).toBeGreaterThan(near.y);
+  });
+});
+
+describe('the scene\'s shot plans as a PDF', () => {
+  it('has the set and a page per shot', async () => {
+    const { shotPlansPdf } = await import('./pdf/shotPlansPdf');
+    const doc = shotPlansPdf('Film', 'Scene 17. INT. BOOTH', [
+      { title: 'Set: Booth', facts: [], lists: [{ head: 'Furniture', items: ['Projector'] }] },
+      { title: 'Shot 17A', facts: ['WS', '35mm'], note: 'Maya threads the film.', lists: [{ head: 'Cameras', items: ['Camera A · 35mm'] }] },
+    ]);
+    expect(doc.getNumberOfPages()).toBe(2);
+    const text = new TextDecoder().decode(doc.output('arraybuffer'));
+    expect(text).toContain('Shot 17A');
+    expect(text).toContain('Projector');
+  });
+});
+
+describe('colour themes', () => {
+  it('reach the redesigned app, which sets its own colours on its shell', async () => {
+    const { paletteCss } = await import('./theme');
+    const css = paletteCss('dark', { accent: '#15803d', bg: '#000000' });
+    expect(css).toContain(':root[data-theme="dark"] .ui2-shell');
+    expect(css).toContain('--accent:#15803d');
+    expect(css).toContain('--accent-tint:');
+    expect(paletteCss('dark', {})).toBe('');
+  });
+});

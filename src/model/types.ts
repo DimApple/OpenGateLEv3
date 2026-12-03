@@ -1350,6 +1350,8 @@ export interface Project {
   plans?: ScenePlan[];
   /** OpenPlot sets: rooms at locations, shared by the scenes played in them (format 8). */
   sets?: PlanSet[];
+  /** OpenPlot: each character's colour on plans, by name as in the script (uppercase), e.g. "#3b82f6" (format 10). */
+  characterColors?: Record<string, string>;
   drafts?: ScriptDraft[];
   revision?: ScriptRevision;
   sceneVariants?: SceneVariant[];

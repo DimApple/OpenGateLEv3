@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { designerPng } from '../../visualize/designerExport';
 import { download, safeName } from '../../io/files';
-import { scaleBar } from '../../visualize/planImage';
+import { planPng, scaleBar } from '../../visualize/planImage';
+import { shotPlansPdf, type PlanPage } from '../../pdf/shotPlansPdf';
 import { NumberInput, useUnits } from '../../components/NumberInput';
 import { showDistance, storeDistance } from '../../model/units';
 import type { Draft } from 'immer';
@@ -14,8 +15,9 @@ import { prepareImage } from '../storyboard/images';
 import { isPdf, pdfFirstPageImage } from '../../io/pdfImage';
 import { blankShot } from '../ShotsTab';
 import { FOCALS, KIND_LABEL, LIGHT_TYPES, SENSORS, fovDeg, kelvinColor, newElement, newPlan, sensorOf, shotTypeFor, syncMoveFrames } from '../../visualize/plan';
-import { DOOR_HINGES, FURNITURE_SHAPES, doorSwingPath, furniturePath, isSized, resizeTo } from '../../visualize/planShapes';
-import { copyDiagram, diagramOf, footprint, isFurniture, newSet, placeLabels, placedSetElements, planOf, setById, setNameFrom, type LabelSpot } from '../../visualize/openplot';
+import { DOOR_HINGES, FURNITURE_SHAPES, doorSwingPath, furniturePath, isSized, nearestCorner, resizeTo, roomWalls, sightReach, snapIntoWall, snapWallLength, snapWallMove, wallBetween } from '../../visualize/planShapes';
+import { actorColor, actorSize, characterKey, copyDiagram, diagramOf, footprint, storyboardPlan, isFurniture, newSet, nextCharacterColor, placeLabels, placedSetElements, planOf, setById, setNameFrom, type LabelSpot } from '../../visualize/openplot';
+import { ColorMixer } from '../../components/ColorMixer';
 import { newId } from '../../model/ids';
 import { syncPlanGear } from '../../budget/gear';
 import { openActions } from '../../components/ActionSheet';
@@ -33,12 +35,17 @@ import { RefLink } from '../ReferenceTab';
 // angles of view, lights, actors and props. Any shot can move the set's furniture for itself. Shot tabs
 // are the Shot List's shots; cameras and lights fill the gear manifest.
 
-const SET_KINDS_ADD: PlanElementKind[] = ['wall', 'door', 'window', 'prop', 'text'];
+const SET_KINDS_ADD: PlanElementKind[] = ['door', 'window', 'prop', 'wall', 'text'];
 const SHOT_KINDS_ADD: PlanElementKind[] = ['actor', 'camera', 'light', 'prop', 'text'];
 const CONE = 28; // feet the angle-of-view cone is drawn out to
 const DRAG_KIND = 'application/x-opengate-plan-kind';
 
 type View = { x: number; y: number; w: number };
+type Pt = { x: number; y: number };
+/** Drawing walls: a room (drag a rectangle) or walls corner by corner (click each corner). */
+type Draw = { mode: 'room' | 'walls'; a?: Pt; pts?: Pt[]; hover?: Pt };
+type DragKind = 'move' | 'rotate' | 'key' | 'pan' | 'bg' | 'length' | 'depth' | 'size';
+const coarsePointer = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 /** 'set', 'scene' (the scene's drawing from before shots had their own) or a shot id. */
 type Tab = string;
 
@@ -89,7 +96,7 @@ export function ShotDesignerTab() {
   const [sel, setSel] = useState<string | null>(null);
   const [view, setView] = useState<View>({ x: -4, y: -4, w: 44 });
   const svg = useRef<SVGSVGElement>(null);
-  const [drag, setDrag] = useState<null | { kind: 'move' | 'rotate' | 'key' | 'pan' | 'bg' | 'length' | 'depth'; id?: string; key?: number; start: { x: number; y: number }; orig: { x: number; y: number; rot: number; w?: number; h?: number }; moved: boolean }>(null);
+  const [drag, setDrag] = useState<null | { kind: DragKind; id?: string; key?: number; start: { x: number; y: number }; orig: { x: number; y: number; rot: number; w?: number; h?: number }; moved: boolean }>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const press = useRef<ReturnType<typeof setTimeout>>();
   const pinch = useRef<{ d0: number; w0: number } | null>(null);
@@ -98,6 +105,11 @@ export function ShotDesignerTab() {
   const [exporting, setExporting] = useState(false);
   const [measure, setMeasure] = useState<null | { a?: { x: number; y: number }; b?: { x: number; y: number } }>(null);
   const [adding, setAdding] = useState<null | { from: string }>(null);
+  const [draw, setDraw] = useState<Draw | null>(null);
+  // Feet per screen pixel: labels, handles and lines keep one size on screen whatever the zoom.
+  const [pxWide, setPxWide] = useState(900);
+  const u = view.w / Math.max(100, pxWide);
+  const coarse = useMemo(coarsePointer, []);
 
   const all = [...backdrop, ...own];
   const exportPng = async (grid: boolean) => {
@@ -114,6 +126,51 @@ export function ShotDesignerTab() {
     finally { setExporting(false); }
   };
 
+  /** The scene's shot plans as a PDF: the set, then a page per shot. */
+  const printPlans = async () => {
+    if (!scene) return;
+    setExporting(true);
+    try {
+      const toUrl = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('Could not draw the plan.')); r.readAsDataURL(b); });
+      const picture = async (pl: ScenePlan) => {
+        if (!pl.elements.length) return undefined;
+        const blob = await planPng(pl, undefined, 0, 2000, distance, p, { pad: 2.5, aspect: 1.1 }); // about the shape of the box on the page
+        const img = await createImageBitmap(blob);
+        return { data: await toUrl(blob), w: img.width, h: img.height };
+      };
+      const pages: PlanPage[] = [];
+      const name = (e: PlanElement, onSetPage = false) => e.label || kindName(e.kind, onSetPage);
+      if (set?.elements.length) {
+        const furn = set.elements.filter(isFurniture);
+        pages.push({
+          title: `Set: ${set.name}`, facts: [p.locations.find((l) => l.id === set.locationId)?.setName ?? ''].filter(Boolean),
+          lists: [{ head: 'Furniture', items: furn.map((e) => name(e, true)) }, { head: 'Doors and windows', items: set.elements.filter((e) => e.kind === 'door' || e.kind === 'window').map((e) => name(e, true)) }],
+          image: await picture({ ...newPlan(scene.id), elements: set.elements }),
+        });
+      }
+      for (const s of sceneShots) {
+        const pic = storyboardPlan(p, s);
+        const dg = diagramOf(p, s.id, plan)?.diagram;
+        const els = dg?.elements ?? [];
+        const cams = els.filter((e) => e.kind === 'camera'), actors = els.filter((e) => e.kind === 'actor');
+        pages.push({
+          title: `Shot ${s.shotNumber}`, facts: [s.shotType, s.lens, s.move].filter(Boolean), note: s.name || s.action || undefined,
+          lists: [
+            { head: 'Cameras', items: cams.map((c) => `${c.label} · ${c.focal ?? 35}mm${c.path?.length ? ` · moves (${c.path.length} point${c.path.length > 1 ? 's' : ''})` : ''}`) },
+            { head: 'Actors', items: actors.map((a) => `${a.label || 'Actor'}${cams[0] ? ` · ${fmtDist(Math.hypot(a.x - cams[0].x, a.y - cams[0].y), distance)} from ${cams[0].label.replace(/^Camera\s+/i, 'cam ')}` : ''}`) },
+            { head: 'Lights', items: els.filter((e) => e.kind === 'light').map((l) => `${l.lightType ?? 'Light'}${l.kelvin ? ` · ${l.kelvin}K` : ''}${l.label && l.label !== 'Light' ? ` · ${l.label}` : ''}`) },
+            { head: 'Props', items: els.filter((e) => e.kind === 'prop').map((e) => name(e)) },
+            { head: 'Furniture moved', items: (set?.elements ?? []).filter((e) => dg?.moved?.[e.id]).map((e) => name(e, true)) },
+          ],
+          image: pic ? await picture(pic.plan) : undefined,
+        });
+      }
+      if (!pages.length) { toast('Draw the set or a shot first.'); return; }
+      download(`${safeName(p.title)} - Scene ${safeName(scene.number)} shot plans.pdf`, shotPlansPdf(p.title, `Scene ${scene.number}. ${scene.heading}`, pages).output('blob'));
+    } catch (err) { toast((err as Error).message || 'Could not make the PDF.'); }
+    finally { setExporting(false); }
+  };
+
   /** Frames everything on the plan (or a default 40-foot area when it's empty). */
   const fit = (els = all, asp = aspectRef.current) => {
     const pts = els.flatMap((e) => [{ x: e.x, y: e.y }, ...(e.path ?? [])]);
@@ -124,9 +181,9 @@ export function ShotDesignerTab() {
     setView({ x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * asp) / 2, w });
   };
   const aspectRef = useRef(0.7);
-  useEffect(() => { setSel(null); setMeasure(null); setTab(defaultTab()); }, [scene?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setSel(null); setMeasure(null); setDraw(null); setTab(defaultTab()); }, [scene?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { fit(); }, [scene?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setSel(null); setMeasure(null); setMovingBg(false); }, [tab]);
+  useEffect(() => { setSel(null); setMeasure(null); setMovingBg(false); setDraw(null); }, [tab]);
 
   // ---- writing ----
   /** Edits the project for this scene: makes its plan on first use, links the shared set, keeps the gear list in step. */
@@ -176,6 +233,8 @@ export function ShotDesignerTab() {
     for (let i = 0; !place && i < 40 && all.some((e) => Math.hypot(e.x - at.x, e.y - at.y) < 1.5); i++) at = { x: at.x + 2.5, y: at.y + (i % 4 === 3 ? 2.5 : 0) };
     const el = newElement(kind, Math.round(at.x * 2) / 2, Math.round(at.y * 2) / 2, { elements: own } as ScenePlan);
     if (kind === 'prop' && onSet) el.label = 'Furniture';
+    // A door or window put down near a wall goes into it.
+    if (kind === 'door' || kind === 'window') { const into = snapIntoWall(el, at, walls); if (into) Object.assign(el, into); }
     if (kind === 'actor') {
       const cast = sceneCast(p, scene);
       const used = new Set(own.filter((e) => e.kind === 'actor').map((e) => e.character));
@@ -185,11 +244,51 @@ export function ShotDesignerTab() {
     if (kind === 'camera' && shot) el.shotId = shot.id;
     editLayer((h, dr) => {
       h.elements.push(el);
+      if (el.character) giveColor(dr, el.character);
       // The shot's lens follows its first camera.
       const s = el.shotId ? dr.shots.find((x) => x.id === el.shotId) : undefined;
       if (s && !s.lens) { s.lens = `${el.focal}mm`; s.shotType ||= shotTypeFor(el.focal ?? 35); }
     }, `Add ${kindName(kind, onSet).toLowerCase()}`);
     setSel(el.id);
+  };
+
+  /** A character placed for the first time gets the next colour of their own (the same in every shot). */
+  const giveColor = (dr: Draft<Project>, name: string) => {
+    const k = characterKey(name);
+    if (!k || dr.characterColors?.[k]) return;
+    dr.characterColors ??= {};
+    dr.characterColors[k] = nextCharacterColor(dr as Project);
+  };
+  /** An actor's colour: their character's everywhere, or this one actor's if it has no character. */
+  const setActorColor = (el: PlanElement, hex: string, label: string | null) => {
+    if (!el.character) { setEl(el.id, { color: hex }, label); return; }
+    write((dr) => { dr.characterColors ??= {}; dr.characterColors[characterKey(el.character!)] = hex; }, label);
+  };
+  const walls = useMemo(() => [...backdrop, ...own].filter((e) => e.kind === 'wall'), [backdrop, own]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openings = useMemo(() => [...backdrop, ...own].filter((e) => e.kind === 'door' || e.kind === 'window'), [backdrop, own]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Adds walls drawn with the room or wall tool (corners on the walls' centre lines). */
+  const addWalls = (corners: Pt[], closed: boolean) => {
+    const segs: { x: number; y: number; w: number; h: number; rot: number }[] = [];
+    for (let i = 0; i + 1 < corners.length; i++) if (Math.hypot(corners[i + 1].x - corners[i].x, corners[i + 1].y - corners[i].y) >= 0.5) segs.push(wallBetween(corners[i], corners[i + 1]));
+    if (closed && corners.length > 2) segs.push(wallBetween(corners[corners.length - 1], corners[0]));
+    if (!segs.length) return;
+    editLayer((h) => { for (const g of segs) h.elements.push({ ...newElement('wall', g.x, g.y, { elements: [] } as unknown as ScenePlan), ...g }); }, closed && segs.length === 4 && corners.length === 4 ? 'Draw room' : `Draw ${segs.length} wall${segs.length > 1 ? 's' : ''}`);
+  };
+  /** Where a click lands when drawing walls: on a nearby wall corner, else on the half-foot grid, kept straight when nearly so. */
+  const drawPoint = (raw: Pt, free: boolean, from?: Pt): Pt => {
+    const corner = free ? null : nearestCorner(raw, walls, Math.max(0.5, 10 * u)) ?? (draw?.pts?.length ? nearestCorner(raw, draw.pts.map((q) => ({ x: q.x, y: q.y, w: 0.5, h: 0.5, rot: 0 })), Math.max(0.5, 10 * u)) : null);
+    if (corner) return corner;
+    let q = free ? raw : { x: Math.round(raw.x * 2) / 2, y: Math.round(raw.y * 2) / 2 };
+    if (from && !free) {
+      const ang = Math.abs((Math.atan2(q.y - from.y, q.x - from.x) * 180) / Math.PI) % 90;
+      if (ang < 6 || ang > 84) q = Math.abs(q.x - from.x) > Math.abs(q.y - from.y) ? { x: q.x, y: from.y } : { x: from.x, y: q.y };
+    }
+    return q;
+  };
+  const finishWalls = (closed = false) => {
+    if (draw?.mode === 'walls' && draw.pts && draw.pts.length > 1) addWalls(draw.pts, closed);
+    setDraw(null);
   };
 
   /** Moves a piece of the set's furniture for this shot only. */
@@ -246,6 +345,7 @@ export function ShotDesignerTab() {
       const e = h.elements.find((x) => x.id === id);
       if (!e) return;
       Object.assign(e, patch);
+      if (patch.character) giveColor(dr, patch.character);
       // Keep the camera's shot in step with its lens and movement.
       if (e.kind === 'camera' && e.shotId) {
         const s = dr.shots.find((x) => x.id === e.shotId);
@@ -318,7 +418,7 @@ export function ShotDesignerTab() {
   };
 
   // ---- pointer handling ----
-  const onDown = (e: React.PointerEvent, target?: { id: string; kind: 'move' | 'rotate' | 'key' | 'length' | 'depth'; key?: number }) => {
+  const onDown = (e: React.PointerEvent, target?: { id: string; kind: 'move' | 'rotate' | 'key' | 'length' | 'depth' | 'size'; key?: number }) => {
     notePointer(e);
     if (isPalm(e)) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -331,6 +431,18 @@ export function ShotDesignerTab() {
     e.stopPropagation();
     try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* gone */ }
     const pt = toFeet(e.clientX, e.clientY);
+    if (draw && !ro) {
+      try { svg.current?.setPointerCapture(e.pointerId); } catch { /* gone */ }
+      if (draw.mode === 'room') { const a = drawPoint(pt, e.shiftKey); setDraw({ mode: 'room', a, hover: a }); return; }
+      const pts = draw.pts ?? [];
+      const q = drawPoint(pt, e.shiftKey, pts[pts.length - 1]);
+      const last = pts[pts.length - 1];
+      // Clicking the last corner again finishes; clicking the first one closes the room.
+      if (last && Math.hypot(q.x - last.x, q.y - last.y) < 0.1) { finishWalls(); return; }
+      if (pts.length > 2 && Math.hypot(q.x - pts[0].x, q.y - pts[0].y) < 0.1) { addWalls(pts, true); setDraw(null); return; }
+      setDraw({ mode: 'walls', pts: [...pts, q], hover: q });
+      return;
+    }
     if (measure) {
       if (!measure.a) setMeasure({ a: pt });
       else { setMeasure({ a: measure.a, b: pt }); void finishMeasure(measure.a, pt); }
@@ -364,6 +476,12 @@ export function ShotDesignerTab() {
       return;
     }
     if (measure?.a && !measure.b) { setMeasureHover(toFeet(e.clientX, e.clientY)); return; }
+    if (draw) {
+      const raw = toFeet(e.clientX, e.clientY);
+      const from = draw.mode === 'walls' ? draw.pts?.[draw.pts.length - 1] : undefined;
+      setDraw({ ...draw, hover: drawPoint(raw, e.shiftKey, from) });
+      return;
+    }
     if (!drag) return;
     if (drag.kind === 'pan') {
       const r = svg.current!.getBoundingClientRect();
@@ -385,8 +503,26 @@ export function ShotDesignerTab() {
     setDrag(live);
     const el = all.find((x) => x.id === drag.id);
     if (!el) return;
-    if (drag.kind === 'move') setEl(el.id, { x: snap(drag.orig.x + pt.x - drag.start.x), y: snap(drag.orig.y + pt.y - drag.start.y) });
-    if (drag.kind === 'length' || drag.kind === 'depth') { setEl(el.id, resizeTo(drag.orig, drag.kind, pt, snap)); return; }
+    if (drag.kind === 'move') {
+      const to = { x: snap(drag.orig.x + pt.x - drag.start.x), y: snap(drag.orig.y + pt.y - drag.start.y) };
+      const others = walls.filter((w) => w.id !== el.id);
+      // Walls join up at corners; doors and windows go into the wall they're dragged onto (Shift: neither).
+      if (!e.shiftKey && el.kind === 'wall') { setEl(el.id, snapWallMove({ ...el, ...to }, others, Math.max(0.5, 10 * u))); return; }
+      if (!e.shiftKey && (el.kind === 'door' || el.kind === 'window')) {
+        const into = snapIntoWall(el, { x: drag.orig.x + pt.x - drag.start.x, y: drag.orig.y + pt.y - drag.start.y }, others);
+        if (into) { setEl(el.id, into); return; }
+      }
+      setEl(el.id, to);
+    }
+    if (drag.kind === 'length' || drag.kind === 'depth') {
+      // The edge follows the pointer by as much as it has moved (the handle sits a little outside the edge).
+      const ang = (drag.orig.rot * Math.PI) / 180, cos = Math.cos(ang), sin = Math.sin(ang);
+      const edge = drag.kind === 'length' ? { x: drag.orig.x + cos * (drag.orig.w ?? 3) / 2, y: drag.orig.y + sin * (drag.orig.w ?? 3) / 2 } : { x: drag.orig.x - sin * (drag.orig.h ?? 0.5) / 2, y: drag.orig.y + cos * (drag.orig.h ?? 0.5) / 2 };
+      const sized = resizeTo(drag.orig, drag.kind, { x: edge.x + pt.x - drag.start.x, y: edge.y + pt.y - drag.start.y }, snap);
+      setEl(el.id, el.kind === 'wall' && drag.kind === 'length' && !e.shiftKey ? snapWallLength({ ...el, ...drag.orig }, sized, walls.filter((w) => w.id !== el.id), Math.max(0.5, 10 * u)) : sized);
+      return;
+    }
+    if (drag.kind === 'size') { const w = Math.max(0.5, Math.min(10, 2 * Math.hypot(pt.x - el.x, pt.y - el.y))); setEl(el.id, { w: e.shiftKey ? Math.round(w * 100) / 100 : Math.round(w * 4) / 4 }); return; }
     if (drag.kind === 'rotate') {
       // Sized things have their turn handle above them (their length handle is in front).
       let deg = (Math.atan2(pt.y - el.y, pt.x - el.x) * 180) / Math.PI + (isSized(el) ? 90 : 0);
@@ -402,6 +538,11 @@ export function ShotDesignerTab() {
   const [measureHover, setMeasureHover] = useState<{ x: number; y: number } | null>(null);
   const onUp = (e: React.PointerEvent) => {
     notePointer(e);
+    if (draw?.mode === 'room' && draw.a && draw.hover) {
+      const corners = roomWalls(draw.a, draw.hover).length ? [draw.a, { x: draw.hover.x, y: draw.a.y }, draw.hover, { x: draw.a.x, y: draw.hover.y }] : [];
+      if (corners.length) addWalls(corners, true);
+      setDraw(null);
+    }
     clearTimeout(press.current);
     pointers.current.delete(e.pointerId);
     if (pointers.current.size < 2) pinch.current = null;
@@ -431,6 +572,7 @@ export function ShotDesignerTab() {
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
       if (e.key === 'Escape' && measure) { setMeasure(null); return; }
+      if (draw && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); finishWalls(); return; }
       if (!sel) return;
       const el = all.find((x) => x.id === sel);
       if (!el) return;
@@ -448,6 +590,7 @@ export function ShotDesignerTab() {
     if (!el) return;
     const obs = new ResizeObserver(([e]) => {
       const { width, height } = e.contentRect;
+      if (width > 0) setPxWide(width);
       if (width > 0 && height > 0) {
         const a = Math.max(0.4, Math.min(2.2, height / width));
         if (Math.abs(a - aspectRef.current) > 0.05) { aspectRef.current = a; setAspect(a); fit(undefined, a); }
@@ -467,7 +610,10 @@ export function ShotDesignerTab() {
     return lines;
   }, [view, aspect]);
   // Labels sit beside things, clear of other things and other labels.
-  const labels = useMemo(() => placeLabels(all.filter((e) => e.kind !== 'wall' && e.kind !== 'text').map((e) => ({ id: e.id, x: e.x, y: e.y, r: footprint(e), text: labelText(e) }))), [all]);
+  const labelH = 15 * u;
+  const labels = useMemo(() => placeLabels(all.filter((e) => e.kind !== 'wall' && e.kind !== 'text').map((e) => ({ id: e.id, x: e.x, y: e.y, r: footprint(e), text: labelText(e) })), labelH), [all, labelH]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sight = (o: Pt, deg: number) => sightReach(o, deg, CONE, walls, openings);
+  const sceneIdx = d.scenes.findIndex((s) => s.id === scene?.id);
 
   if (!d.scenes.length) return <Empty title="No scenes yet"><p className="muted">Write or import a script, then block each scene here.</p></Empty>;
 
@@ -481,9 +627,13 @@ export function ShotDesignerTab() {
     <div className="designer with-side">
       <section className="main designer-main">
         <div className="toolbar op-toolbar">
-          <select value={scene?.id} onChange={(e) => setSceneId(e.target.value)} aria-label="Scene">
-            {d.scenes.map((s) => <option key={s.id} value={s.id}>{s.number}. {s.heading}{(p.plans ?? []).some((x) => x.sceneId === s.id && (x.elements.length || Object.keys(x.shots ?? {}).length)) ? ' ●' : ''}</option>)}
-          </select>
+          <span className="op-scene">
+            <button className="icon-btn" disabled={sceneIdx <= 0} onClick={() => setSceneId(d.scenes[sceneIdx - 1].id)} title="Previous scene" aria-label="Previous scene">‹</button>
+            <select value={scene?.id} onChange={(e) => setSceneId(e.target.value)} aria-label="Scene">
+              {d.scenes.map((s) => <option key={s.id} value={s.id}>{s.number}. {s.heading}{(p.plans ?? []).some((x) => x.sceneId === s.id && (x.elements.length || Object.keys(x.shots ?? {}).length)) ? ' ●' : ''}</option>)}
+            </select>
+            <button className="icon-btn" disabled={sceneIdx < 0 || sceneIdx >= d.scenes.length - 1} onClick={() => setSceneId(d.scenes[sceneIdx + 1].id)} title="Next scene" aria-label="Next scene">›</button>
+          </span>
           <div className="op-tabs" role="tablist" aria-label="Set and shots">
             <button role="tab" aria-selected={onSet} className={onSet ? 'on' : ''} onClick={() => setTab('set')} title="The room: walls, doors, windows, furniture and the floor plan, shared by every shot">Set</button>
             <span className="op-div" />
@@ -497,37 +647,43 @@ export function ShotDesignerTab() {
           </div>
           <span className="spacer" />
           {canAdd && <span className="designer-add">
+            {onSet && <>
+              <button className={draw?.mode === 'room' ? 'on' : ''} onClick={() => { setSel(null); setMeasure(null); setDraw(draw?.mode === 'room' ? null : { mode: 'room' }); }} title="Drag a rectangle on the plan: four walls, joined at the corners">▭ Room</button>
+              <button className={draw?.mode === 'walls' ? 'on' : ''} onClick={() => { setSel(null); setMeasure(null); if (draw?.mode === 'walls') finishWalls(); else setDraw({ mode: 'walls' }); }} title="Click each corner; click the first corner to close the room">⌐ Walls</button>
+            </>}
             {main.map((k) => <button key={k} draggable title={`Add ${kindName(k, onSet).toLowerCase()} (or drag it onto the plan)`} onDragStart={(e) => { e.dataTransfer.setData(DRAG_KIND, k); e.dataTransfer.effectAllowed = 'copy'; }} onClick={() => add(k)}>＋ {kindName(k, onSet)}</button>)}
             <More label="More to add">
               {extra.map((k) => <button key={k} draggable onDragStart={(e) => { e.dataTransfer.setData(DRAG_KIND, k); e.dataTransfer.effectAllowed = 'copy'; }} onClick={() => add(k)}>＋ {kindName(k, onSet)}</button>)}
             </More>
           </span>}
-          <More label="Plan options">
+          <More label="Plan options" always>
             <button onClick={() => fit()}>Fit to plan</button>
             <button disabled={exporting} onClick={() => void exportPng(false)}>Export PNG — fit to content</button>
             <button disabled={exporting} onClick={() => void exportPng(true)}>Export PNG with grid</button>
             {!ro && <button onClick={() => fileRef.current?.click()}>{bgId ? 'Replace' : 'Add'} floor plan…</button>}
+            <button disabled={exporting} onClick={() => void printPlans()}>Print this scene's shot plans (PDF)</button>
           </More>
           <input ref={fileRef} type="file" accept="image/*,application/pdf,.pdf" hidden onChange={(e) => {
             const f = e.target.files?.[0]; e.target.value = '';
             if (f) void importFloorPlan(f);
           }} />
         </div>
-        <div className={`designer-canvas${measure ? ' measuring' : ''}${movingBg ? ' moving-bg' : ''}`}>
+        <div className={`designer-canvas${measure || draw ? ' measuring' : ''}${movingBg ? ' moving-bg' : ''}`}>
           <svg ref={svg} viewBox={`${view.x} ${view.y} ${view.w} ${view.w * aspect}`} preserveAspectRatio="xMidYMid meet"
             onPointerDown={(e) => onDown(e)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
             onDragOver={(e) => { if (canAdd && e.dataTransfer.types.includes(DRAG_KIND)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
             onDrop={(e) => { const k = e.dataTransfer.getData(DRAG_KIND) as PlanElementKind; if (!k || !canAdd) return; e.preventDefault(); add(k, toFeet(e.clientX, e.clientY)); }}
             onDoubleClick={(e) => {
-              if (!canAdd || measure || (e.target !== svg.current && !(e.target as Element).classList.contains('bg'))) return;
+              if (!canAdd || measure || draw || (e.target !== svg.current && !(e.target as Element).classList.contains('bg'))) return;
               const at = toFeet(e.clientX, e.clientY);
               openActions('Add here', addKinds.map((k) => ({ label: kindName(k, onSet), run: () => add(k, at) })), { x: e.clientX, y: e.clientY });
             }}>
+            <style>{zoomCss(u, coarse)}</style>
             {bgUrl && <image className="bg" href={bgUrl} x={bgX} y={bgY} width={bgWidth} opacity={bgOpacity} preserveAspectRatio="xMinYMin meet" />}
             <g className="grid">{grid}</g>
             {backdrop.map((el) => {
               const canMove = movable(el) && !ro;
-              return <ElementView key={`s${el.id}`} el={el} spot={labels.get(el.id)} onSet={false} locked={!canMove} fromSet selected={el.id === sel}
+              return <ElementView key={`s${el.id}`} el={el} spot={labels.get(el.id)} u={u} coarse={coarse} sight={sight} color={actorColor(p, el)} onSet={false} locked={!canMove} fromSet selected={el.id === sel}
                 moved={!!found?.diagram.moved?.[el.id]}
                 onDown={(e, kind) => canMove && kind !== 'length' && kind !== 'depth' && onDown(e, { id: el.id, kind })} onMenu={(at) => canMove && itemMenu(el, at)} />;
             })}
@@ -536,24 +692,46 @@ export function ShotDesignerTab() {
                 <polyline points={[{ x: el.x, y: el.y }, ...el.path!].map((k) => `${k.x},${k.y}`).join(' ')} />
                 {el.path!.map((k, i) => (
                   <g key={i} className="key" onPointerDown={(e) => onDown(e, { id: el.id, kind: 'key', key: i })}>
-                    <circle cx={k.x} cy={k.y} r={0.45} />
-                    <text x={k.x} y={k.y + 0.16} textAnchor="middle">{i + 1}</text>
+                    <circle cx={k.x} cy={k.y} r={Math.max(0.3, (coarse ? 13 : 9) * u)} />
+                    <text x={k.x} y={k.y + 3.5 * u} textAnchor="middle">{i + 1}</text>
                   </g>
                 ))}
               </g>
             ))}
-            {own.map((el) => <ElementView key={el.id} el={el} spot={labels.get(el.id)} onSet={onSet} selected={el.id === sel} resizable={!ro} onDown={(e, kind) => onDown(e, { id: el.id, kind })} onMenu={(at) => itemMenu(el, at)} />)}
+            {selected?.kind === 'camera' && selectedIsOwn && own.filter((a) => a.kind === 'actor').map((a) => {
+              const ft = Math.hypot(a.x - selected.x, a.y - selected.y);
+              return (
+                <g key={`d${a.id}`} className="dist">
+                  <line x1={selected.x} y1={selected.y} x2={a.x} y2={a.y} />
+                  <text x={(selected.x + a.x) / 2} y={(selected.y + a.y) / 2 - 4 * u} textAnchor="middle">{fmtDist(ft, distance)}</text>
+                </g>
+              );
+            })}
+            {own.map((el) => <ElementView key={el.id} el={el} spot={labels.get(el.id)} u={u} coarse={coarse} sight={sight} color={actorColor(p, el)} onSet={onSet} selected={el.id === sel} resizable={!ro} onDown={(e, kind) => onDown(e, { id: el.id, kind })} onMenu={(at) => itemMenu(el, at)} />)}
             {measure?.a && (() => { const b = measure.b ?? measureHover ?? measure.a; return (
               <g className="measure">
                 <line x1={measure.a.x} y1={measure.a.y} x2={b.x} y2={b.y} />
                 <circle cx={measure.a.x} cy={measure.a.y} r={0.3} /><circle cx={b.x} cy={b.y} r={0.3} />
               </g>
             ); })()}
-            <g className="scale-bar" transform={`translate(${view.x + 1} ${view.y + view.w * aspect - 1.2})`}>
-              <line x1={0} y1={0} x2={scaleBar(distance).len} y2={0} /><text x={scaleBar(distance).len / 2} y={-0.4} textAnchor="middle">{scaleBar(distance).label}</text>
+            {draw?.mode === 'room' && draw.a && draw.hover && (
+              <rect className="draw-preview" x={Math.min(draw.a.x, draw.hover.x)} y={Math.min(draw.a.y, draw.hover.y)} width={Math.abs(draw.hover.x - draw.a.x)} height={Math.abs(draw.hover.y - draw.a.y)} />
+            )}
+            {draw?.mode === 'walls' && !!draw.pts?.length && (
+              <polyline className="draw-preview" points={[...draw.pts, ...(draw.hover ? [draw.hover] : [])].map((q) => `${q.x},${q.y}`).join(' ')} />
+            )}
+            {draw?.hover && <circle className="draw-dot" cx={draw.hover.x} cy={draw.hover.y} r={5 * u} />}
+            {draw?.mode === 'room' && draw.a && draw.hover && <text className="draw-size" x={Math.max(draw.a.x, draw.hover.x) + 6 * u} y={Math.max(draw.a.y, draw.hover.y) + 14 * u}>{fmtDist(Math.abs(draw.hover.x - draw.a.x), distance)} × {fmtDist(Math.abs(draw.hover.y - draw.a.y), distance)}</text>}
+            <g className="scale-bar" transform={`translate(${view.x + 16 * u} ${view.y + view.w * aspect - 18 * u})`}>
+              <line x1={0} y1={0} x2={scaleBar(distance).len} y2={0} /><text x={scaleBar(distance).len / 2} y={-5 * u} textAnchor="middle">{scaleBar(distance).label}</text>
             </g>
           </svg>
-          {movingBg && !measure ? (
+          {draw ? (
+            <div className="designer-hint op-start small">
+              <span>{draw.mode === 'room' ? 'Drag a rectangle where the room\'s walls are.' : !draw.pts?.length ? 'Click the first corner.' : draw.pts.length < 3 ? 'Click the next corner.' : 'Click the next corner, or the first one to close the room.'} <span className="muted">Corners snap to walls already there; Shift draws freely.</span></span>
+              <button className="small" onClick={() => finishWalls()}>{draw.mode === 'walls' && (draw.pts?.length ?? 0) > 1 ? 'Done' : 'Cancel'}</button>
+            </div>
+          ) : movingBg && !measure ? (
             <div className="designer-hint op-start small"><span>Drag anywhere to move the floor plan under the set.</span><button className="small" onClick={() => setMovingBg(false)}>Done</button></div>
           ) : measure ? (
             <p className="designer-hint small">{measure.a ? 'Now click the other end.' : 'Click one end of something you know the length of, like a wall on the floor plan.'} <span className="muted">Esc cancels.</span></p>
@@ -565,7 +743,7 @@ export function ShotDesignerTab() {
             </div>
           ) : !all.length ? (
             <p className="designer-hint muted small"><Hint>{onSet
-              ? 'Draw the room once here: walls, doors, windows and furniture, or bring in a floor plan (Plan options ⋯). Every shot in this set is drawn on top of it.'
+              ? 'Draw the room once here: ▭ Room drags out four walls, ⌐ Walls draws them corner by corner. Doors and windows dropped on a wall go into it. Or bring in a floor plan (Plan options ⋯). Every shot in this set is drawn on top of it.'
               : sceneShots.length ? 'Add actors, cameras and lights with the buttons above, or double-click the grid. Drag to move, use the round handle to turn.'
               : 'This scene has no shots yet. Add one with ＋ Shot, then place its camera, lights and actors.'}</Hint></p>
           ) : null}
@@ -573,7 +751,8 @@ export function ShotDesignerTab() {
       </section>
       <aside className="side designer-side" data-panel="Inspector">
         {selected && selectedIsOwn ? (
-          <Inspector el={selected} ro={ro} scene={scene!} onSet={onSet} onChange={(patch, label) => setEl(selected.id, patch, label)} onRemove={() => remove(selected)} onAddPoint={() => addMovePoint(selected)} />
+          <Inspector el={selected} ro={ro} scene={scene!} onSet={onSet} color={actorColor(p, selected)} onColor={(hex, label) => setActorColor(selected, hex, label)}
+            actors={own.filter((a) => a.kind === 'actor')} onChange={(patch, label) => setEl(selected.id, patch, label)} onRemove={() => remove(selected)} onAddPoint={() => addMovePoint(selected)} />
         ) : selected && shot ? (
           <div className="inspector pad">
             <div className="side-head"><b>{selected.label || 'Furniture'}</b></div>
@@ -628,22 +807,49 @@ function labelText(el: PlanElement): string {
   return el.label;
 }
 
-function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSet, moved, resizable }: {
+/** Sizes that stay the same on screen at any zoom (the plan itself is in feet). */
+function zoomCss(u: number, coarse: boolean): string {
+  const px = (n: number) => `${(n * u).toFixed(4)}px`;
+  return `.designer-canvas .el-label{font-size:${px(12)};stroke-width:${px(3)}}`
+    + `.designer-canvas .el-note{font-size:${px(14)}}`
+    + `.designer-canvas .scale-bar text{font-size:${px(11)}}.designer-canvas .scale-bar line{stroke-width:${px(1.5)}}`
+    + `.designer-canvas .path .key text{font-size:${px(coarse ? 12 : 10)}}.designer-canvas .path .key circle{stroke-width:${px(1.5)}}`
+    + `.designer-canvas .path polyline{stroke-width:${px(1.5)};stroke-dasharray:${px(6)} ${px(4)}}`
+    + `.designer-canvas .cone-line{stroke-width:${px(1.5)};stroke-dasharray:${px(2)} ${px(4)}}`
+    + `.designer-canvas .el.sel .cone-line{stroke-width:${px(2)}}`
+    + `.designer-canvas .rot-handle line{stroke-width:${px(1)};stroke-dasharray:${px(3)} ${px(3)}}`
+    + `.designer-canvas .size-handle{stroke-width:${px(1.5)}}`
+    + `.designer-canvas .dist line{stroke-width:${px(1)};stroke-dasharray:${px(2)} ${px(3)}}.designer-canvas .dist text{font-size:${px(11)};stroke-width:${px(3)}}`
+    + `.designer-canvas .draw-preview{stroke-width:${px(2)};stroke-dasharray:${px(6)} ${px(4)}}.designer-canvas .draw-size{font-size:${px(12)}}`
+    + `.designer-canvas .measure line{stroke-width:${px(2)}}`;
+}
+
+/** A distance for the plan: 8.5 ft, or 2.6 m. */
+const fmtDist = (ft: number, unit: 'ft' | 'm') => `${Math.round(showDistance(ft, unit) * 10) / 10} ${unit}`;
+
+function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSet, moved, resizable, u, coarse, sight, color }: {
   el: PlanElement; spot?: LabelSpot; selected: boolean; onSet: boolean; locked?: boolean; fromSet?: boolean; moved?: boolean; resizable?: boolean;
-  onDown: (e: React.PointerEvent, kind: 'move' | 'rotate' | 'length' | 'depth') => void; onMenu: (at: { x: number; y: number }) => void;
+  u: number; coarse: boolean; sight: (o: { x: number; y: number }, deg: number) => number; color: string;
+  onDown: (e: React.PointerEvent, kind: 'move' | 'rotate' | 'length' | 'depth' | 'size') => void; onMenu: (at: { x: number; y: number }) => void;
 }) {
   const rot = el.rot;
+  const hr = (coarse ? 14 : 8) * u; // handle size on screen
   // The turn handle: in front of people, cameras and lights; above things with a length and depth (whose length handle is in front).
-  const ha = ((isSized(el) ? rot - 90 : rot) * Math.PI) / 180, hd = isSized(el) ? (el.h ?? 0.5) / 2 + 1.2 : 2.2;
+  const ha = ((isSized(el) ? rot - 90 : rot) * Math.PI) / 180, hd = isSized(el) ? (el.h ?? 0.5) / 2 + 26 * u : footprint(el) + 30 * u;
   const handle = { x: el.x + Math.cos(ha) * hd, y: el.y + Math.sin(ha) * hd };
   const label = spot && labelText(el) ? <text className="el-label" x={spot.x} y={spot.y} textAnchor={spot.anchor}>{labelText(el)}</text> : null;
+  const sq = (x: number, y: number, kind: 'length' | 'depth' | 'size', title: string) => {
+    const s = (coarse ? 20 : 11) * u;
+    return <rect className={`size-handle ${kind}`} x={x - s / 2} y={y - s / 2} width={s} height={s} rx={s * 0.2} onPointerDown={(e) => { e.stopPropagation(); onDown(e, kind); }}><title>{title}</title></rect>;
+  };
   let body: JSX.Element;
   if (el.kind === 'camera') {
+    // What the lens sees: two dotted lines at the edges of the frame, stopped by walls.
     const fov = fovDeg(el.focal ?? 35, sensorOf(el.sensor).w);
-    const a1 = ((rot - fov / 2) * Math.PI) / 180, a2 = ((rot + fov / 2) * Math.PI) / 180;
+    const edge = (deg: number) => { const r = sight(el, deg), a = (deg * Math.PI) / 180; return <line className="cone-line" x1={el.x} y1={el.y} x2={el.x + Math.cos(a) * r} y2={el.y + Math.sin(a) * r} />; };
     body = (
       <>
-        <polygon className="cone" points={`${el.x},${el.y} ${el.x + Math.cos(a1) * CONE},${el.y + Math.sin(a1) * CONE} ${el.x + Math.cos(a2) * CONE},${el.y + Math.sin(a2) * CONE}`} />
+        {edge(rot - fov / 2)}{edge(rot + fov / 2)}
         <g transform={`rotate(${rot} ${el.x} ${el.y})`}>
           <rect className="cam-body" x={el.x - 0.9} y={el.y - 0.6} width={1.3} height={1.2} rx={0.15} />
           <polygon className="cam-lens" points={`${el.x + 0.4},${el.y - 0.35} ${el.x + 0.9},${el.y - 0.55} ${el.x + 0.9},${el.y + 0.55} ${el.x + 0.4},${el.y + 0.35}`} />
@@ -651,10 +857,12 @@ function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSe
       </>
     );
   } else if (el.kind === 'actor') {
+    const r = actorSize(el) / 2, a = (rot * Math.PI) / 180, side = ((rot + 90) * Math.PI) / 180;
     body = (
       <>
-        <circle className="actor" cx={el.x} cy={el.y} r={0.9} style={{ fill: el.color }} />
-        <line className="facing" x1={el.x} y1={el.y} x2={el.x + Math.cos((rot * Math.PI) / 180) * 1.3} y2={el.y + Math.sin((rot * Math.PI) / 180) * 1.3} />
+        <circle className="actor" cx={el.x} cy={el.y} r={r} style={{ fill: color }} />
+        <line className="facing" x1={el.x} y1={el.y} x2={el.x + Math.cos(a) * r * 1.45} y2={el.y + Math.sin(a) * r * 1.45} style={{ strokeWidth: Math.min(0.18, r * 0.25) }} />
+        {selected && !locked && resizable && sq(el.x + Math.cos(side) * r, el.y + Math.sin(side) * r, 'size', 'Drag to make the circle bigger or smaller')}
       </>
     );
   } else if (el.kind === 'light') {
@@ -677,8 +885,9 @@ function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSe
           : <rect className={`shape ${el.kind}`} x={el.x - w / 2} y={el.y - h / 2} width={w} height={h} style={{ fill: el.color }} />}
         {el.kind === 'door' && <path className="door-swing" d={doorSwingPath(el)} />}
         {selected && !locked && resizable && isSized(el) && <>
-          <rect className="size-handle" x={el.x + w / 2 - 0.3} y={el.y - 0.3} width={0.6} height={0.6} onPointerDown={(e) => { e.stopPropagation(); onDown(e, 'length'); }}><title>Drag to change the length</title></rect>
-          <rect className="size-handle" x={el.x - 0.3} y={el.y + h / 2 - 0.3} width={0.6} height={0.6} onPointerDown={(e) => { e.stopPropagation(); onDown(e, 'depth'); }}><title>Drag to change the depth</title></rect>
+          {/* Just outside the edges, so the middle of a thin wall or door is still for moving it. */}
+          {sq(el.x + w / 2 + (coarse ? 14 : 9) * u, el.y, 'length', 'Drag to change the length')}
+          {sq(el.x, el.y + h / 2 + (coarse ? 14 : 9) * u, 'depth', 'Drag to change the depth')}
         </>}
       </g>
     );
@@ -694,14 +903,17 @@ function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSe
       {selected && !locked && el.kind !== 'text' && (
         <g className="rot-handle" onPointerDown={(e) => { e.stopPropagation(); onDown(e, 'rotate'); }}>
           <line x1={el.x} y1={el.y} x2={handle.x} y2={handle.y} />
-          <circle cx={handle.x} cy={handle.y} r={0.4} />
+          <circle cx={handle.x} cy={handle.y} r={hr} />
         </g>
       )}
     </g>
   );
 }
 
-function Inspector({ el, ro, scene, onSet, onChange, onRemove, onAddPoint }: { el: PlanElement; ro: boolean; scene: DerivedScene; onSet: boolean; onChange: (patch: Partial<PlanElement>, label?: string | null) => void; onRemove: () => void; onAddPoint: () => void }) {
+function Inspector({ el, ro, scene, onSet, color, onColor, actors, onChange, onRemove, onAddPoint }: {
+  el: PlanElement; ro: boolean; scene: DerivedScene; onSet: boolean; color: string; onColor: (hex: string, label: string | null) => void; actors: PlanElement[];
+  onChange: (patch: Partial<PlanElement>, label?: string | null) => void; onRemove: () => void; onAddPoint: () => void;
+}) {
   const dist = useUnits().distance;
   const p = useProject();
   const shot = el.shotId ? p.shots.find((s) => s.id === el.shotId) : undefined;
@@ -718,6 +930,14 @@ function Inspector({ el, ro, scene, onSet, onChange, onRemove, onAddPoint }: { e
           </select>
         </label>
       )}
+      {el.kind === 'actor' && <>
+        <div className="field"><span>Colour</span>
+          <ColorMixer value={color} disabled={ro} onPreview={(hex) => onColor(hex, null)} onCommit={(hex, from) => { onColor(from, null); onColor(hex, el.character ? 'Character colour' : 'Actor colour'); }} />
+          <small className="muted">{el.character ? `${el.character} is this colour in every shot.` : 'Pick a character above to give them one colour in every shot.'}</small>
+        </div>
+        <label className="field"><span>Size across</span><NumberInput suffix={dist} className="cell-num small" decimals={2} disabled={ro} value={showDistance(actorSize(el), dist)} onChange={(n) => n && onChange({ w: Math.max(0.5, Math.min(10, storeDistance(n, dist))) }, 'Resize actor')} /></label>
+        <p className="muted small">Or drag the small square on the circle. Make it smaller to fit someone on a sofa or in a car seat.</p>
+      </>}
       {el.kind === 'camera' && <>
         <label className="field"><span>Lens — {el.focal}mm · {Math.round(fov)}° wide <RefLink page="dof" label="focus & depth" /></span>
           <div className="row">
@@ -733,6 +953,12 @@ function Inspector({ el, ro, scene, onSet, onChange, onRemove, onAddPoint }: { e
             {SENSORS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </label>
+        {actors.length > 0 && (
+          <div className="field"><span>Distance to</span>
+            <ul className="plan-list">{actors.map((a) => <li key={a.id}>{a.label || 'Actor'} <span className="muted">{fmtDist(Math.hypot(a.x - el.x, a.y - el.y), dist)}</span></li>)}</ul>
+            <small className="muted">From the camera to the middle of each actor, for focus marks.</small>
+          </div>
+        )}
         <p className="muted small">{shot ? <>Camera for shot <b>{shot.shotNumber}</b>{shot.shotType ? ` · ${shot.shotType}` : ''}. Its lens is the shot's lens in the Shot List.</> : 'Not linked to a shot.'}</p>
       </>}
       {el.kind === 'light' && <>

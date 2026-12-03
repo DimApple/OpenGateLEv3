@@ -121,7 +121,7 @@ export function StoryboardTab({ scene, onSceneChange, selectedShotId, selectedFr
     const f = planFor(panel);
     if (!f) return;
     try {
-      await setImage(panel, await planPng(f.plan, f.cameraId, f.pos, 1600, unitsOf(useStore.getState().project).distance), 'ref');
+      await setImage(panel, await planPng(f.plan, f.cameraId, f.pos, 1600, unitsOf(useStore.getState().project).distance, useStore.getState().project ?? {}), 'ref');
       if (!quiet) toast(f.cameraId ? 'Set plan added — this shot’s camera is highlighted' : 'Set plan added (no camera in the plan is this shot yet)');
     } catch (e) { toast((e as Error).message); }
   };

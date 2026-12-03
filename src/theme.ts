@@ -13,8 +13,8 @@ export interface SavedTheme { id: string; name: string; light: Palette; dark: Pa
 const KEY = 'slateline.theme';
 
 export const DEFAULTS: Record<'light' | 'dark', Required<Palette>> = {
-  light: { bg: '#f4f4f5', panel: '#ffffff', text: '#18181b', accent: '#76599d', logo: '#000000' },
-  dark: { bg: '#18181b', panel: '#222226', text: '#e6e3eb', accent: '#b49ad8', logo: '#ffffff' },
+  light: { bg: '#f5f5f7', panel: '#ffffff', text: '#1d1d22', accent: '#76599d', logo: '#000000' },
+  dark: { bg: '#18181b', panel: '#1e1e22', text: '#ececf0', accent: '#b49ad8', logo: '#ffffff' },
 };
 
 export const PRESETS: { name: string; light: Palette; dark: Palette }[] = [
@@ -121,12 +121,16 @@ export function paletteCss(which: 'light' | 'dark', pal: Palette): string {
   if (pal.accent) vars.push(`--accent:${pal.accent}`, `--accent-text:${accentText(pal.accent)}`);
   if (pal.logo) vars.push(`--logo:${pal.logo}`);
   if (pal.panel || pal.text) {
-    vars.push('--panel-2:color-mix(in srgb, var(--panel) 92%, var(--text))', '--border:color-mix(in srgb, var(--panel) 80%, var(--text))', '--muted:color-mix(in srgb, var(--text) 58%, var(--panel))');
+    vars.push('--panel-2:color-mix(in srgb, var(--panel) 92%, var(--text))', '--panel-3:color-mix(in srgb, var(--panel) 85%, var(--text))', '--border:color-mix(in srgb, var(--panel) 80%, var(--text))',
+      '--hairline:color-mix(in srgb, var(--panel) 90%, var(--text))', '--muted:color-mix(in srgb, var(--text) 58%, var(--panel))', '--faint:color-mix(in srgb, var(--text) 42%, var(--panel))');
   }
   if (pal.accent || pal.panel) {
-    vars.push(`--accent-2:color-mix(in srgb, var(--accent) 85%, ${which === 'dark' ? 'white' : 'black'})`, '--accent-soft:color-mix(in srgb, var(--accent) 16%, var(--panel))');
+    vars.push(`--accent-2:color-mix(in srgb, var(--accent) 85%, ${which === 'dark' ? 'white' : 'black'})`, '--accent-soft:color-mix(in srgb, var(--accent) 16%, var(--panel))',
+      '--accent-tint:color-mix(in srgb, var(--accent) 24%, transparent)', '--accent-line:color-mix(in srgb, var(--accent) 40%, transparent)');
   }
-  return vars.length ? `:root[data-theme="${which}"]{${vars.join(';')}}` : '';
+  // The Levi shell (.ui2-shell, .ui2-home) sets its own colours, so custom ones are set there too.
+  const at = `:root[data-theme="${which}"]`;
+  return vars.length ? `${at},${at} .ui2-shell,${at} .ui2-home{${vars.join(';')}}` : '';
 }
 
 export function applyTheme(prefs: ThemePrefs = useTheme.getState()) {

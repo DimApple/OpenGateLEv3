@@ -122,7 +122,7 @@ export function splitScenePlan(plan: ScenePlan, shotIds: Id[], name: string, loc
 /** Roughly how big a thing is on the plan, in feet from its centre (for keeping labels clear of it). */
 export function footprint(e: PlanElement): number {
   switch (e.kind) {
-    case 'actor': return 0.9;
+    case 'actor': return actorSize(e) / 2;
     case 'camera': return 1;
     case 'light': return 0.6;
     case 'text': return 0;
@@ -132,14 +132,40 @@ export function footprint(e: PlanElement): number {
 
 export interface LabelSpot { x: number; y: number; anchor: 'start' | 'middle' | 'end' }
 
-const LABEL_H = 0.75; // matches .el-label font-size
-const charW = 0.42;
+/** An actor's circle across, in feet (`w`; people are about 1.5 ft across the shoulders). */
+export const actorSize = (e: Pick<PlanElement, 'w'>) => e.w ?? 1.5;
+
+/** Colours handed out to characters as they're placed, in order; any colour can be picked instead. */
+export const CHARACTER_PALETTE = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#f97316', '#6366f1', '#84cc16', '#0ea5e9', '#e11d48'];
+const DEFAULT_ACTOR = '#3b82f6';
+const keyOf = (name: string) => name.trim().toUpperCase();
+
+/** An actor's colour: their character's (the same in every shot), else the one set on it, else blue. */
+export function actorColor(p: Pick<Project, 'characterColors'>, e: Pick<PlanElement, 'character' | 'color'>): string {
+  const c = e.character ? p.characterColors?.[keyOf(e.character)] : undefined;
+  if (c) return c;
+  if (e.color) return e.color;
+  if (!e.character) return DEFAULT_ACTOR;
+  // Not chosen yet: a steady colour from the name, so it's the same everywhere until one is picked.
+  let h = 0;
+  for (const ch of keyOf(e.character)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return CHARACTER_PALETTE[h % CHARACTER_PALETTE.length];
+}
+
+/** The first palette colour no character has yet (for a character placed for the first time). */
+export function nextCharacterColor(p: Pick<Project, 'characterColors'>): string {
+  const used = new Set(Object.values(p.characterColors ?? {}).map((c) => c.toLowerCase()));
+  return CHARACTER_PALETTE.find((c) => !used.has(c)) ?? CHARACTER_PALETTE[used.size % CHARACTER_PALETTE.length];
+}
+export const characterKey = keyOf;
 
 /**
  * Puts each label beside its thing, not on top of other things or other labels: tries below, above,
  * right and left, and takes the first clear spot (or the least crowded one).
  */
-export function placeLabels(items: { id: string; x: number; y: number; r: number; text: string }[]): Map<string, LabelSpot> {
+export function placeLabels(items: { id: string; x: number; y: number; r: number; text: string }[], LABEL_H = 0.75): Map<string, LabelSpot> {
+  // LABEL_H: the label's height in feet (the screen keeps labels one size, so it depends on the zoom).
+  const charW = LABEL_H * 0.56;
   type Box = { x0: number; y0: number; x1: number; y1: number };
   const discs = items.map((i) => ({ x: i.x, y: i.y, r: i.r }));
   const placed: Box[] = [];
@@ -159,7 +185,7 @@ export function placeLabels(items: { id: string; x: number; y: number; r: number
     const cands: { spot: LabelSpot; box: Box }[] = [];
     // Close in first (below, above, right, left, then the corners), then the same a little further out.
     for (const g of [0.25, 1.1]) {
-      const r = it.r + g;
+      const r = it.r + g * LABEL_H / 0.75;
       const at = (cx: number, top: number, anchor: LabelSpot['anchor']) => {
         const x0 = anchor === 'middle' ? cx - w / 2 : anchor === 'start' ? cx : cx - w;
         cands.push({ spot: { x: cx, y: top + LABEL_H * 0.8, anchor }, box: { x0, y0: top, x1: x0 + w, y1: top + LABEL_H } });

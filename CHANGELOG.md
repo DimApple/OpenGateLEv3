@@ -8,6 +8,18 @@
   - Select a wall, door, window or piece of furniture and **drag the small squares** to change its length and depth; the opposite edge stays put. The turn handle for these moved above them so it doesn't sit on the length handle.
   - Storyboard set-plan pictures draw the same shapes and door swings.
   - Project format 9: these are new optional settings, nothing to convert (not set = rectangle, single door hinged on the left).
+- **OpenPlot: the owner's second round of feedback.**
+  - **Drawing rooms:** on the Set tab, **▭ Room** drags out four walls joined at the corners, and **⌐ Walls** draws walls corner by corner (click the first corner again to close the room, Enter or Done to stop). Corners snap to walls already there; Shift draws freely. A wall dragged near another wall's corner joins it, and stretching a wall stops where it meets one. **Doors and windows dragged or dropped onto a wall go into it**, turned with it and as thick as it.
+  - **Labels, handles and lines keep one size on screen** at any zoom (they were sized in feet, so they shouted when zoomed in). Handles are bigger on touch screens, and the length and depth squares sit just outside the edges.
+  - **Actors are resizable:** drag the square on the circle or type a size, to fit someone on a sofa or in a car seat. People now start 1.5 ft across (was 1.8).
+  - **A colour per character, the same in every shot**, picked from swatches or mixed by hex code or red/green/blue sliders. Characters get different colours as they're placed. Project format 10 (a new optional list of colours; nothing to convert).
+  - **A camera's frame is two dotted lines**, no shading, and they stop at walls (they pass through doors and windows).
+  - **Select a camera to see how far each actor is from it** (on the plan and in the side panel), for focus marks.
+  - **Print this scene's shot plans (PDF)** (Plan options ⋯): the set, then a page per shot with its plan and a list of cameras, actors with their distance from the camera, lights, props and furniture moved. Printed plans place labels clear of each other, like the screen.
+  - ‹ › buttons step to the previous or next scene; Plan options is a ⋯ menu so the toolbar stays on one row.
+- **Fixed:** grabbing a plan item at its exact middle turned it instead of moving it (the dotted guide to the turn handle caught the click), and on thin walls and doors the depth square covered the middle.
+- **Colour themes work again** (Settings → Appearance): the redesign set its own colours under the theme's, so picking Forest, Warm paper and so on changed almost nothing. Custom colours and saved themes reach the whole app again.
+- **Removed:** the Plan tab's "Workspace layout" button. Its one setting was the width of the Plan inspector, which was removed earlier at the owner's request.
 ## Levi Edition 1.1.0-alpha.6
 
 - **OpenPlot, first piece: a diagram for every shot (Milestone 2).** The Shot Designer used to hold one drawing per scene, so every camera position and lighting change of a scene was piled on top of each other. Now:

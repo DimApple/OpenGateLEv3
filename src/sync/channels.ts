@@ -149,7 +149,7 @@ const KEY_CHANNEL: Record<string, Channel> = {
   titlePage: 'write', notes: 'write', characters: 'write', drafts: 'write', revision: 'write', sceneVariants: 'write', sceneVariantActive: 'write', autoDrafts: 'write', structure: 'write', writingPlan: 'write', bible: 'write', credits: 'write', relationships: 'write', characterMap: 'write', characterOptions: 'write', docs: 'write', avScripts: 'write', sceneNumbersLocked: 'write',
   elements: 'breakdown', sceneMeta: 'breakdown', categories: 'breakdown', schedule: 'breakdown',
   contacts: 'plan', tasks: 'plan', events: 'plan', cast: 'plan', crew: 'plan',
-  shots: 'visualize', gear: 'visualize', plans: 'visualize', sets: 'visualize', storyboard: 'visualize', storyboardSettings: 'visualize', boards: 'visualize',
+  shots: 'visualize', gear: 'visualize', plans: 'visualize', sets: 'visualize', characterColors: 'visualize', storyboard: 'visualize', storyboardSettings: 'visualize', boards: 'visualize',
   callSheets: 'shoot', locations: 'shoot',
   // Rooms shared before Release keep its data with Plan.
   festivals: 'plan', pressKit: 'plan', socialPosts: 'plan', deliverables: 'plan', outlets: 'plan',
@@ -163,7 +163,7 @@ const KEY_CHANNEL_V2: Record<string, Channel> = {
   bible: 'bible', docs: 'docs', avScripts: 'av',
   elements: 'breakdown', sceneMeta: 'breakdown', categories: 'breakdown', schedule: 'schedule',
   contacts: 'contacts', cast: 'contacts', crew: 'contacts', events: 'calendar', tasks: 'tasks',
-  storyboard: 'storyboard', storyboardSettings: 'storyboard', boards: 'boards', shots: 'shots', plans: 'designer', sets: 'designer', gear: 'gear',
+  storyboard: 'storyboard', storyboardSettings: 'storyboard', boards: 'boards', shots: 'shots', plans: 'designer', sets: 'designer', characterColors: 'designer', gear: 'gear',
   callSheets: 'callsheets', locations: 'locations',
   festivals: 'release', pressKit: 'release', socialPosts: 'release', deliverables: 'release', outlets: 'release',
   budget: 'budget',
@@ -175,7 +175,7 @@ export function channelOf(key: string, f: RoomFormat = format): Channel {
 }
 
 const COLLECTIONS = new Set(['drafts', 'sceneVariants', 'characters', 'relationships', 'gear', 'plans', 'sets', 'categories', 'elements', 'cast', 'locations', 'crew', 'shots', 'events', 'storyboard', 'contacts', 'tasks', 'docs', 'avScripts', 'festivals', 'socialPosts', 'deliverables', 'outlets']);
-const RECORDS = new Set(['sceneMeta', 'callSheets', 'characterMap']);
+const RECORDS = new Set(['sceneMeta', 'callSheets', 'characterMap', 'characterColors']);
 const BUDGET_LISTS = ['accounts', 'lines', 'fringes', 'scenarios', 'expenses', 'licenses', 'paperwork', 'clearances', 'timecards', 'agreements', 'fundingSources', 'festivals', 'festivalCosts'];
 
 /** Which project field an entry key belongs to. */
@@ -281,7 +281,7 @@ export function describeEntry(entryKey: string, value: unknown): string {
     sceneNumbersLocked: 'Scene numbering', elements: 'Breakdown elements', sceneMeta: 'Scene details', categories: 'Breakdown tags',
     schedule: entryKey.startsWith('schedule.days') ? 'Stripboard day' : 'Schedule settings', contacts: 'Contacts', tasks: 'Tasks', events: 'Calendar events',
     cast: 'Cast', crew: 'Crew', shots: 'Shots', storyboard: 'Storyboard frames', storyboardSettings: 'Storyboard layout', boards: entryKey.startsWith('boardItems') ? 'Board item' : 'Boards',
-    callSheets: 'Call sheets', locations: 'Locations', createdAt: 'Project info', characters: 'Characters', drafts: 'Script drafts', revision: 'Script revisions', sceneVariants: 'Scene variants', sceneVariantActive: 'Scene variants', autoDrafts: 'Draft settings', structure: 'Story structure', writingPlan: 'Writing to a budget', festivals: 'Festivals', pressKit: 'Press kit', socialPosts: 'Social posts', deliverables: 'Deliverables', outlets: 'Distribution', bible: 'Story Bible', credits: 'End credits', relationships: 'Relationships', characterMap: 'Relationship map', characterOptions: 'Character builder settings', gear: 'Gear', plans: 'Shot designer plans',
+    callSheets: 'Call sheets', locations: 'Locations', createdAt: 'Project info', characters: 'Characters', drafts: 'Script drafts', revision: 'Script revisions', sceneVariants: 'Scene variants', sceneVariantActive: 'Scene variants', autoDrafts: 'Draft settings', structure: 'Story structure', writingPlan: 'Writing to a budget', festivals: 'Festivals', pressKit: 'Press kit', socialPosts: 'Social posts', deliverables: 'Deliverables', outlets: 'Distribution', bible: 'Story Bible', credits: 'End credits', relationships: 'Relationships', characterMap: 'Relationship map', characterOptions: 'Character builder settings', gear: 'Gear', plans: 'Shot designer plans', characterColors: 'Character colours',
     budget: entryKey.startsWith('budget.lines') ? 'Budget line' : entryKey.startsWith('budget.expenses') ? 'Expense' : entryKey.startsWith('budget.accounts') ? 'Budget account'
       : entryKey.startsWith('budget.scenarios') ? 'Budget scenario' : entryKey.startsWith('budget.fringes') ? 'Fringe' : 'Budget settings',
   };

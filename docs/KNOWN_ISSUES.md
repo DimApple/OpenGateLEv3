@@ -14,5 +14,10 @@
 - **OpenPlot (format 8), not yet checked:** the upgrade was tested on the owner's real project as data (the project-upgrade test, and a look at what it makes: two sets, three shot diagrams, one "Scene drawing" kept because its camera's shot no longer exists), but that project hasn't been opened in the new screen in a browser. Only the sample was driven there.
 - **OpenPlot: storyboard set-plan pictures don't include the floor plan** (as before: the picture renderer never drew the set drawing). Exported PNGs from the Shot Designer do.
 - **OpenPlot: label placement is a best effort.** In a crowded room labels end up stacked close together; they no longer overlap each other, but a label can still cross a camera cone or a wall.
+- **OpenPlot: light beams are still shaded wedges** that pass through walls (only cameras were changed to dotted lines, as asked).
+- **OpenPlot: printed shot plans and storyboard set-plan pictures don't include the floor plan**, only what's drawn on it.
+- **OpenPlot: walls drawn before alpha.7 don't join at corners** (they keep their old ends). Drag one near the other's corner and it snaps into place.
+- **OpenPlot: the colour mixer's undo** records one step per choice; while the system colour picker is open, changes are live and become one undo step only when you click elsewhere.
+- **OpenPlot: on touch screens,** the new room and wall tools and bigger handles were checked in an emulated iPad (Chromium), not on a real iPad in Safari.
 - **OpenPlot: measuring scales the floor plan only.** If walls were traced before measuring, they keep their size; measure first, then trace (the hint says so).
 - **OpenPlot: sets are matched to scenes by name.** A scene without a set uses one whose name matches the location in its heading ("Projection Booth"); a scene can be moved to another set from the Set tab. Removing a set isn't offered yet (an unused set is harmless).

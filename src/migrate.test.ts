@@ -238,6 +238,17 @@ describe('version 8 → 9: furniture shapes and door hinges', () => {
   });
 });
 
+describe('version 9 → 10: character colours on plans', () => {
+  it('the step changes nothing (no colour = picked for them), and keeps colours already there', () => {
+    const p = { ...json(buildSampleProduction()), schemaVersion: 9 };
+    const out = structuredClone(p);
+    step(10).up(out);
+    expect(out).toEqual(p);
+    const kept = { ...p, characterColors: { MAYA: '#ff0000' } };
+    expect(json(migrate(kept)).characterColors).toEqual({ MAYA: '#ff0000' });
+  });
+});
+
 describe('a project saved by a newer version of the app', () => {
   it('keeps its version number and the data this version does not understand', () => {
     const newer = { ...json(buildSampleProduction()), schemaVersion: SCHEMA_VERSION + 3, lightingSetups: [{ id: 'x', name: 'Night key' }] };

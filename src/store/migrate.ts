@@ -76,6 +76,13 @@ export const MIGRATIONS: Migration[] = [
     // looked like before (a rectangle; a single door hinged on the left), so there is nothing to convert.
     up: () => {},
   },
+  {
+    to: 10,
+    label: 'A colour for each character on plans',
+    // A new optional map from character name to colour. Not set means the colour is picked for them, so
+    // there is nothing to convert; a map already there (after a round trip through 1.0.2) is kept.
+    up: () => {},
+  },
 ];
 
 /** The format version a saved project says it has (0 when unknown, e.g. very old files). */

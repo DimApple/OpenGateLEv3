@@ -270,4 +270,38 @@
 .designer-canvas.moving-bg svg { cursor: move; }
 /* Length and depth handles on a selected wall, door, window or piece of furniture. */
 .designer-canvas .size-handle { fill: var(--panel); stroke: var(--accent); stroke-width: .1; cursor: ew-resize; }
-@media (pointer: coarse) { .designer-canvas .size-handle { stroke-width: .15; } }
+/* Handle, label and line sizes that stay the same on screen are set by the plan itself (zoomCss). */
+.designer-canvas .rot-handle line { pointer-events: none; } /* only a guide: grabbing an item at its middle moves it */
+.designer-canvas .size-handle.depth { cursor: ns-resize; }
+.designer-canvas .size-handle.size { cursor: nwse-resize; }
+/* A camera's frame: two dotted lines, no shading. */
+.designer-canvas .cone-line { stroke: var(--accent); stroke-linecap: round; fill: none; pointer-events: none; opacity: .8; }
+.designer-canvas .el.sel .cone-line { opacity: 1; }
+/* Camera-to-actor distances while a camera is selected. */
+.designer-canvas .dist { pointer-events: none; }
+.designer-canvas .dist line { stroke: var(--muted); }
+.designer-canvas .dist text { fill: var(--text); font-weight: 600; paint-order: stroke; stroke: var(--panel-2); }
+/* Drawing a room or walls. */
+.designer-canvas .draw-preview { fill: var(--accent-soft); stroke: var(--accent); pointer-events: none; }
+.designer-canvas polyline.draw-preview { fill: none; }
+.designer-canvas .draw-dot { fill: var(--accent); pointer-events: none; }
+.designer-canvas .draw-size { fill: var(--accent); font-weight: 600; pointer-events: none; }
+:where(.ui2-shell, .ui2-home) .designer-add button.on { background: var(--accent-tint); color: var(--accent); }
+.op-scene { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.op-scene select { min-width: 0; }
+/* Colour mixer (character colours on plans). */
+.color-mixer { display: flex; flex-direction: column; gap: 8px; }
+.color-mixer .cm-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+:where(.ui2-shell, .ui2-home) .color-mixer .cm-current { width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--border); }
+:where(.ui2-shell, .ui2-home) .color-mixer .cm-swatch { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--border); min-height: 0; }
+:where(.ui2-shell, .ui2-home) .color-mixer .cm-swatch.on { box-shadow: 0 0 0 2px var(--accent); }
+@media (pointer: coarse) { :where(.ui2-shell, .ui2-home) .color-mixer .cm-swatch { width: 28px; height: 28px; } }
+.color-mixer .cm-panel { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; background: var(--panel-2); }
+.color-mixer input[type="color"] { width: 44px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+.color-mixer .cm-hex { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.color-mixer .cm-hex input { width: 84px; font-family: ui-monospace, monospace; }
+.color-mixer .cm-channel { display: grid; grid-template-columns: 14px 1fr 62px; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+.color-mixer .cm-channel input[type="range"] { width: 100%; appearance: none; -webkit-appearance: none; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--from), var(--to)); }
+.color-mixer .cm-channel input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 1px solid rgba(0,0,0,.35); }
+.color-mixer .cm-channel input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 1px solid rgba(0,0,0,.35); }
+.color-mixer .cm-num { width: 62px; padding-right: 4px; }

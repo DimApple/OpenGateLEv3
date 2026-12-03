@@ -1433,10 +1433,6 @@ input.bad { outline: 2px solid #dc2626; }
 .designer-hint { position: absolute; left: 12px; right: 12px; bottom: 12px; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); pointer-events: none; }
 .designer-side .inspector { display: flex; flex-direction: column; gap: 8px; }
 .plan-list { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-direction: column; gap: 4px; }
-@media (pointer: coarse) {
-  .designer-canvas .rot-handle circle { r: 0.7; }
-  .designer-canvas .path .key circle { r: 0.7; }
-}
 @media (max-width: 1024px) { .designer.with-side { grid-template-columns: 1fr 240px; } }
 @media (max-width: 760px) {
   .designer.with-side { grid-template-columns: 1fr; }
