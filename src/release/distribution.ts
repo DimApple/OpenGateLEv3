@@ -27,7 +27,7 @@ export const DELIVERABLE_TEMPLATE: { name: string; group: Deliverable['group']; 
   { name: 'Music cue sheet', group: 'legal', notes: 'Every piece of music, how long it plays and who owns it (Budget → Licenses exports it).', tab: 'licenses' },
   { name: 'Chain of title', group: 'legal', notes: 'Proof you own the story: script, rights options, writer agreements.' },
   { name: 'E&O insurance certificate', group: 'legal', notes: 'Errors & omissions insurance; distributors usually require it before release.' },
-  { name: 'Clearance report', group: 'legal', notes: 'Logos, artwork, locations and names checked and cleared (Plan → Paperwork makes one from the script).', tab: 'paperwork' },
+  { name: 'Clearance report', group: 'legal', notes: 'Logos, artwork, locations and names checked and cleared.' },
   { name: 'Signed releases and contracts', group: 'legal', notes: 'Cast, crew, locations and music: copies of every signed agreement.', tab: 'paperwork' },
   { name: 'Credits list (spelling checked)', group: 'legal', notes: 'Exports → End credits makes a list to check with everyone.', tab: 'reports' },
   { name: 'Poster / key art', group: 'marketing', notes: 'High-resolution, with and without text.', tab: 'presskit' },

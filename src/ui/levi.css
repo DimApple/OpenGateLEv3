@@ -348,4 +348,13 @@
 .pw .pw-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 16px 0 8px; }
 .pw .pw-docs-head { display: flex; align-items: center; gap: 8px; margin-top: 22px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
 .pw .pw-docs-head h3 { margin: 0; font-size: 16px; }
-.pw .pw-needs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); margin: 10px 0; }
+/* A person's documents: one row each, the signed copy to open, or what's missing with an upload button. */
+.pw .pw-needs, .pw .pw-docs { list-style: none; margin: 0; padding: 0; }
+.pw .pw-needs li, .pw .pw-doc-row { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-bottom: 1px solid var(--hairline); }
+.pw .pw-need-name { font-weight: 600; font-size: 15px; color: var(--muted); }
+.pw .pw-doc-name { border: 0; background: transparent; padding: 0; color: var(--text); font-weight: 600; font-size: 15px; cursor: pointer; text-align: left; }
+.pw .pw-doc-name:hover { color: var(--accent); }
+.pw .pw-doc.open .pw-doc-row { border-bottom-color: transparent; }
+.pw .pw-doc-body { padding: 4px 8px 16px; border-bottom: 1px solid var(--hairline); display: grid; gap: 10px; }
+.pw .pw-blank { color: var(--accent); white-space: nowrap; }
+.pw button.pw-chev { padding: 0 4px; text-decoration: none; }

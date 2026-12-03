@@ -20,3 +20,9 @@
 - **OpenPlot: on touch screens,** the new room and wall tools and bigger handles were checked in an emulated iPad (Chromium), not on a real iPad in Safari.
 - **OpenPlot: measuring scales the floor plan only.** If walls were traced before measuring, they keep their size; measure first, then trace (the hint says so).
 - **OpenPlot: sets are matched to scenes by name.** A scene without a set uses one whose name matches the location in its heading ("Projection Booth"); a scene can be moved to another set from the Set tab. Removing a set isn't offered yet (an unused set is harmless).
+
+## Cast & crew (was Paperwork), 2026-12-03
+- The **Blank form ↗** links (IRS W-4 and W-9, USCIS I-9) were not opened from the cloud session (those sites are blocked there). They are the official long-standing addresses; check them once on a real device.
+- Clearances, time cards and in-app document text/signing no longer have a screen (owner removed them). Their data is still read and kept in projects, and the code behind them (`src/paperwork/clearanceScan.ts`, `timecards.ts`, `templates.ts`, `SignaturePad`) is still used elsewhere (call sheet, locations' clearance status, budget) or unused. Decide later whether to delete what's unused.
+- No blank forms are offered for deal memos, releases or NDAs: there is no free official version, and the owner hasn't supplied their own.
+

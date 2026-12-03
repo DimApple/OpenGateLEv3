@@ -200,8 +200,6 @@ function LocationClearance({ loc, sceneIds }: { loc: Location; sceneIds: string[
           ? <button className="link small" onClick={() => openPaperwork('docs', release.id)}>Location release: <b>{release.status === 'signed' ? 'signed' : release.status}</b> →</button>
           : !ro && <button className="small" onClick={createRelease}>＋ Location release</button>}
         {!ro && release?.status === 'signed' && c?.status !== 'cleared' && <button className="small" onClick={() => update((dr) => { setLocationClearance(dr, loc, sceneIds, { status: 'cleared', docId: release.id }); }, 'Mark cleared')}>Mark cleared</button>}
-        <span className="spacer" />
-        <button className="link small" onClick={() => openPaperwork('clearances')}>Open in Clearances →</button>
       </div>
       {c?.notes && c.notes !== 'Location release / permission to film' && <p className="muted small">{c.notes}</p>}
     </div>
