@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { openPaperwork } from './PaperworkTab';
-import { lineSource, pipelineChecklist } from '../../budget/planLinks';
+import { dealSetting, lineSource, pipelineChecklist } from '../../budget/planLinks';
 import { MoneyInput, NumberInput, type Per } from '../../components/NumberInput';
 import type { Draft } from 'immer';
 import { useDerived, useProject, useStore } from '../../store/project';
@@ -475,7 +475,7 @@ function lineMath(l: BudgetLine, b: Budget, $: (n: number) => string): string {
   const per = PER[l.units];
   const rate = `${$(l.rate)}${per && per !== 'flat' && per !== 'each' ? `/${per}` : ''}`;
   switch (l.units) {
-    case 'flat': return `${many}${$(l.rate)} flat`;
+    case 'flat': return q === 1 ? `${many}${$(l.rate)}` : `${many}${q} × ${$(l.rate)}`;
     case 'allow': return `${many}${$(l.rate)} allowance`;
     case 'each': return `${many}${q} × ${$(l.rate)} each`;
     case 'rentdays': return `${many}${n('rental day', 'rental days')} (billed ${billedQty(l, b)}) × ${rate}`;
@@ -484,6 +484,9 @@ function lineMath(l: BudgetLine, b: Budget, $: (n: number) => string): string {
     default: return `${many}${n('day', 'days')} × ${rate}`;
   }
 }
+
+/** A line typed as one amount (not worked out as rate × time). */
+const isAmount = (l: BudgetLine) => l.units === 'flat' && l.qty === 1 && l.x === 1 && !l.items?.length;
 
 /** Editing lines: in a version, quantity / how many / rate are saved to that version; the rest to the line. */
 function useLineOps(scenarioId?: string) {
@@ -514,8 +517,8 @@ function useLineOps(scenarioId?: string) {
     for (const k of ['qtyExpr', 'xExpr'] as const) if (k in patch && patch[k] === undefined) { delete target[k]; delete patch[k]; }
     Object.assign(target, patch);
   }, label);
-  const addLine = (accountId: string): string => {
-    const l: BudgetLine = { id: newId(), accountId, description: '', qty: 1, units: 'days', x: 1, rate: 0, fringeIds: [] };
+  const addLine = (accountId: string, init: Partial<BudgetLine> = {}): string => {
+    const l: BudgetLine = { id: newId(), accountId, description: '', qty: 1, units: 'flat', x: 1, rate: 0, fringeIds: [], ...init };
     update((dr) => {
       const s = dr.budget.scenarios.find((x) => x.id === scenarioId);
       (s ? s.added : dr.budget.lines).push(l);
@@ -536,6 +539,19 @@ function useLineOps(scenarioId?: string) {
     const s = dr.budget.scenarios.find((y) => y.id === scenarioId);
     if (s?.overrides[l.id]) delete s.overrides[l.id].qty;
   }, 'Re-link line');
+  /** Amount ⇄ rate × time. Keeps what the line comes to (before fringes). Only on the line itself, not inside a version. */
+  const setMode = (l: BudgetLine, amount: boolean) => update((dr) => {
+    const t = dr.budget.lines.find((y) => y.id === l.id) ?? dr.budget.scenarios.flatMap((s2) => s2.added).find((y) => y.id === l.id);
+    if (!t) return;
+    if (amount) {
+      const total = Math.round(lineBase(l, b) * 100) / 100;
+      Object.assign(t, { units: 'flat', qty: 1, x: 1, rate: total });
+      for (const k of ['qtyExpr', 'xExpr', 'items', 'prepDays', 'wrapDays', 'otHours', 'sixthDays', 'seventhDays'] as const) delete t[k];
+      if (t.link?.auto) t.link.auto = false;
+    } else {
+      t.units = 'days';
+    }
+  }, amount ? 'Enter as an amount' : 'Enter as rate × time');
   const moveLine = (l: BudgetLine, accountId: string) => update((dr) => {
     const x = dr.budget.lines.find((y) => y.id === l.id) ?? dr.budget.scenarios.flatMap((s2) => s2.added).find((y) => y.id === l.id);
     if (x) x.accountId = accountId;
@@ -550,7 +566,7 @@ function useLineOps(scenarioId?: string) {
   }, label);
   /** The stored line (formulas live there; view lines have them worked out). */
   const base = (l: BudgetLine): BudgetLine => b.lines.find((x) => x.id === l.id) ?? b.scenarios.flatMap((x) => x.added).find((x) => x.id === l.id) ?? l;
-  return { sc, isAdded, set, addLine, removeLine, relink, moveLine, editItems, base };
+  return { sc, isAdded, set, addLine, removeLine, relink, setMode, moveLine, editItems, base };
 }
 
 /** The main budget: what it comes to, what's spent, then each category and its lines, then what's added on top. */
@@ -683,9 +699,9 @@ function CategoryLines({ account, view, scenarioId, ro, highlight, onDeleted }: 
         <LineRow key={l.id} l={l} view={view} ops={ops} ro={ro} editing={editing === l.id} flash={highlight.has(l.id)}
           onToggle={() => setEditing(editing === l.id ? null : l.id)} />
       ))}
-      {!lines.length && <p className="muted small bg2-none">{ro ? 'No lines yet.' : 'No lines yet. ＋ Line adds one: what it is, how long, how many, and what one costs.'}</p>}
+      {!lines.length && ro && <p className="muted small bg2-none">No lines yet.</p>}
+      {!ro && <QuickAdd onAdd={(description, rate) => ops.addLine(account.id, { description, rate })} currency={b.currency} />}
       <div className="bg2-lines-foot">
-        {!ro && <button className="small" onClick={() => setEditing(ops.addLine(account.id))}>＋ Line</button>}
         {expenses.length > 0 && <button className="link small" aria-expanded={showExp} onClick={() => setShowExp((x) => !x)}>{showExp ? '▾' : '▸'} {expenses.length} expense{expenses.length === 1 ? '' : 's'} in {account.name}</button>}
         <span className="spacer" />
         {!ro && <MoreMenu label={`${account.name}: more`}>
@@ -705,6 +721,29 @@ function CategoryLines({ account, view, scenarioId, ro, highlight, onDeleted }: 
   );
 }
 
+/** The bottom row of a category: type what it is and what it costs, press Enter. */
+function QuickAdd({ onAdd, currency }: { onAdd: (description: string, amount: number) => void; currency: string }) {
+  const [what, setWhat] = useState('');
+  const [amount, setAmount] = useState('');
+  const value = Number(amount.replace(/[^0-9.\-]/g, ''));
+  const ok = what.trim() !== '' || (amount.trim() !== '' && Number.isFinite(value));
+  const add = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!ok) return;
+    onAdd(what.trim(), Number.isFinite(value) ? value : 0);
+    setWhat(''); setAmount('');
+    (document.activeElement as HTMLElement | null)?.closest('form')?.querySelector<HTMLInputElement>('input')?.focus();
+  };
+  return (
+    <form className="bg2-quick" onSubmit={add}>
+      <input value={what} placeholder="Add: what is it?" aria-label="What it is" onChange={(e) => setWhat(e.target.value)} />
+      <span className="bg2-quick-amt"><span className="muted">{money(0, currency).replace(/[\d.,\s]/g, '') || '$'}</span>
+        <input value={amount} inputMode="decimal" placeholder="Amount" aria-label="Amount" onChange={(e) => setAmount(e.target.value)} /></span>
+      <button type="submit" className="small" disabled={!ok}>Add</button>
+    </form>
+  );
+}
+
 function LineRow({ l, view, ops, ro, editing, flash, onToggle }: { l: BudgetLine; view: View; ops: ReturnType<typeof useLineOps>; ro: boolean; editing: boolean; flash: boolean; onToggle: () => void }) {
   const p = useProject();
   const b = p.budget;
@@ -715,6 +754,7 @@ function LineRow({ l, view, ops, ro, editing, flash, onToggle }: { l: BudgetLine
   const overridden = ops.sc?.overrides[l.id];
   const total = view.t.lineTotal.get(l.id) ?? lineTotal(b, l);
   const src = lineSource(p, l);
+  const deal = dealSetting(p, l);
   const zeroDays = linked?.auto && view.facts.shootDays === 0 && ['cast', 'crew', 'location', 'element', 'shootDays', 'headcount'].includes(linked.kind);
   const extras = [
     l.prepDays ? `+${l.prepDays} prep` : '', l.wrapDays ? `+${l.wrapDays} wrap` : '',
@@ -731,7 +771,7 @@ function LineRow({ l, view, ops, ro, editing, flash, onToggle }: { l: BudgetLine
           {l.description || <span className="muted">New line</span>}
           {extras.length > 0 && <span className="bg2-extras">{extras.join(' · ')}</span>}
         </span>
-        <span className="bg2-line-math">{lineMath(l, b, $)}{(view.t.lineFringe.get(l.id) ?? 0) > 0.5 ? ` + ${$(view.t.lineFringe.get(l.id)!)} fringes` : ''}{(() => { const plain = (l.units === 'flat' || l.units === 'allow' ? 1 : l.units === 'rentdays' ? billedQty(l, b) : l.qty) * l.x * l.rate; const rest = lineBase(l, b) - plain; return rest > 0.5 ? ` + ${$(rest)} prep, wrap & overtime` : ''; })()}</span>
+        <span className="bg2-line-math">{isAmount(l) && !((view.t.lineFringe.get(l.id) ?? 0) > 0.5) ? '' : lineMath(l, b, $)}{(view.t.lineFringe.get(l.id) ?? 0) > 0.5 ? ` + ${$(view.t.lineFringe.get(l.id)!)} fringes` : ''}{(() => { const plain = (l.units === 'allow' ? 1 : billedQty(l, b)) * l.x * l.rate; const rest = lineBase(l, b) - plain; return rest > 0.5 ? ` + ${$(rest)} prep, wrap & overtime` : ''; })()}</span>
         <b className="bg2-line-total">{$(total)}</b>
       </button>
       {src && !editing && <button className="link small bg2-src" onClick={() => (src.docId ? openPaperwork('docs', src.docId) : goto(src.tab))}>{src.text} →</button>}
@@ -739,21 +779,35 @@ function LineRow({ l, view, ops, ro, editing, flash, onToggle }: { l: BudgetLine
         <div className="bg2-edit">
           <label className="field wide"><span>What</span>
             <input autoFocus={!l.description} disabled={ro} value={l.description} placeholder="e.g. Camera package, Gaffer, Lunch" onChange={(e) => set(l, { description: e.target.value })} /></label>
+          {deal && <p className="small bg2-deal wide">The amount on this line comes from the signed deal memo, so anything typed here would be put back. <button className="link small" onClick={() => openPaperwork('docs', deal.id)}>Change it in the deal memo →</button></p>}
+          {!ro && !deal && (
+            <div className="field wide"><span>Enter it as</span>
+              <span className="seg bg2-mode" title={!!ops.sc && !ops.isAdded(l.id) ? 'Switch this in the base budget; a version only changes the numbers' : undefined}>
+                <button className={isAmount(l) ? 'active' : ''} disabled={!!ops.sc && !ops.isAdded(l.id)} onClick={() => { if (!isAmount(l)) ops.setMode(l, true); }}>An amount</button>
+                <button className={!isAmount(l) ? 'active' : ''} disabled={!!ops.sc && !ops.isAdded(l.id)} onClick={() => { if (isAmount(l)) ops.setMode(l, false); }}>Rate × time</button>
+              </span>
+            </div>
+          )}
+          {isAmount(l) ? (
+            <label className="field"><span>Amount</span>
+              <NumIn money className="cell-num" disabled={ro} value={l.rate} onChange={(n) => set(l, { rate: n })} /></label>
+          ) : <>
           <label className="field"><span>How long<Explain tip="How many days, weeks or hours (or how many items). Lines with ⛓ take this from the schedule; typing a number here stops that." /></span>
-            <span className="row">
-              <ExprIn className="cell-num" disabled={ro} value={l.qty} expr={linked?.auto ? undefined : base(l).qtyExpr} vars={view.vars}
-                onNumber={(n) => set(l, { qty: n, qtyExpr: undefined })} onExpr={(x) => set(l, { qtyExpr: x })} title={linked?.auto ? LINK_LABEL[linked.kind] : 'A number, or a formula like SHOOT_WEEKS * 5'} />
-              <select disabled={ro} value={l.units} onChange={(e) => set(l, { units: e.target.value as BudgetUnits }, 'Edit budget')}>
-                {UNITS.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}
-              </select>
-            </span></label>
-          <label className="field"><span>How many<Explain tip="How many people or things at that cost: 2 PAs, 3 lights. A word like CREW means however many crew are in Cast & crew." /></span>
-            <ExprIn className="cell-num" disabled={ro} value={l.x} expr={base(l).xExpr} vars={view.vars}
-              onNumber={(n) => set(l, { x: n, xExpr: undefined })} onExpr={(x) => set(l, { xExpr: x })} title="How many people or things" /></label>
-          <label className="field"><span>Cost of one<Explain tip="What one of them costs for one day (or week, hour…): $150 a day for one PA. So 2 PAs × 3 days × $150 = $900." /></span>
-            <NumIn money per={PER[l.units]} className="cell-num" disabled={ro || !!l.items?.length} value={l.rate} onChange={(n) => set(l, { rate: n })} title={l.items?.length ? 'Adds up the parts below' : undefined} /></label>
+              <span className="row">
+                <ExprIn className="cell-num" disabled={ro} value={l.qty} expr={linked?.auto ? undefined : base(l).qtyExpr} vars={view.vars}
+                  onNumber={(n) => set(l, { qty: n, qtyExpr: undefined })} onExpr={(x) => set(l, { qtyExpr: x })} title={linked?.auto ? LINK_LABEL[linked.kind] : 'A number, or a formula like SHOOT_WEEKS * 5'} />
+                <select disabled={ro} value={l.units} onChange={(e) => set(l, { units: e.target.value as BudgetUnits }, 'Edit budget')}>
+                  {UNITS.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}
+                </select>
+              </span></label>
+            <label className="field"><span>How many<Explain tip="How many people or things at that cost: 2 PAs, 3 lights. A word like CREW means however many crew are in Cast & crew." /></span>
+              <ExprIn className="cell-num" disabled={ro} value={l.x} expr={base(l).xExpr} vars={view.vars}
+                onNumber={(n) => set(l, { x: n, xExpr: undefined })} onExpr={(x) => set(l, { xExpr: x })} title="How many people or things" /></label>
+            <label className="field"><span>Cost of one<Explain tip="What one of them costs for one day (or week, hour…): $150 a day for one PA. So 2 PAs × 3 days × $150 = $900." /></span>
+              <NumIn money per={PER[l.units]} className="cell-num" disabled={ro || !!l.items?.length || !!deal} value={l.rate} onChange={(n) => set(l, { rate: n })} title={deal ? 'Set by the deal memo' : l.items?.length ? 'Adds up the parts below' : undefined} /></label>
+          </>}
           <div className="field bg2-edit-total"><span>Total</span><b>{$(total)}</b></div>
-          {linked && !linked.auto && !orphan && !ro && <p className="small bg2-relink">You typed this amount, so it no longer follows the {LINK_LABEL[linked.kind].toLowerCase()}. <button className="link small" onClick={() => ops.relink(l)}>Follow it again</button></p>}
+          {linked && !linked.auto && !orphan && !ro && !isAmount(l) && <p className="small bg2-relink">You typed this amount, so it no longer follows the {LINK_LABEL[linked.kind].toLowerCase()}. <button className="link small" onClick={() => ops.relink(l)}>Follow it again</button></p>}
           {b.fringes.length > 0 && (
             <div className="field wide"><span>Fringes on top<Explain tip="Costs on top of wages: payroll taxes, union pension & health. Tick the ones that apply to this person." /></span>
               <span className="row wrap">{b.fringes.map((f) => (

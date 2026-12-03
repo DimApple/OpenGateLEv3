@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Budget: type amounts straight in** (owner: "I should be able to punch in numbers for the whole thing, not just the rate of"). Every category ends with an entry row: what it is, the amount, Enter. A line can be **an amount** (just the total) or **rate × time** (how long × how many × cost of one); switch in the line's editor and the total stays the same. New lines start as amounts, and amount lines show only their total (plus fringes if any). Lines set by a signed **deal memo** (a person's rate, a kit fee) say so and link to the deal memo instead of taking typing, because the deal memo would put its number back. Also fixed: a flat line counted more than once now shows the count in its sum.
+
 ## Levi Edition 1.1.0-alpha.9
 
 - **Budget, rebuilt to be simple** (owner: "rebuild the budget, make it a simple thing. But it needs to be comprehensive too"). One column instead of a top sheet beside a cut-off table, and one ⋯ menu instead of eleven buttons and a five-way View menu.

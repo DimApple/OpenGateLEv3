@@ -59,6 +59,15 @@ export function lineSource(p: Project, line: BudgetLine): { text: string; tab: s
   return deal ? { text: `${who} · rate from the deal memo`, tab: 'paperwork', docId: deal.id } : { text: `${who} · no deal memo yet`, tab: 'paperwork' };
 }
 
+/** The deal memo that sets this line's numbers (a person's rate, or a kit fee), if one does: typing over it would be undone. */
+export function dealSetting(p: Project, line: BudgetLine): PaperDoc | undefined {
+  const k = line.link?.kind;
+  if (k === 'kit') return (p.budget.paperwork ?? []).find((x) => x.id === line.link!.id && x.kind === 'deal' && x.status !== 'na');
+  if (k !== 'cast' && k !== 'crew') return undefined;
+  const deal = dealFor(p, { kind: k, id: line.link!.id! });
+  return deal?.deal && deal.deal.rate > 0 && deal.status !== 'na' ? deal : undefined;
+}
+
 export interface PipelineItem { id: string; ok: boolean; label: string; tab: string }
 
 /** What the budget depends on upstream, in pipeline order. Each item jumps to where it's missing. */
