@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.8
+
 - **Cast & crew: add and edit people right there** (owner: "I need to be able to edit the names, the roles, and stuff like that"). The list has **＋ Cast** and **＋ Crew**; a new person's page opens with the name box ready. Every cast or crew page now starts with their **name, role (the character an actor plays, or a crew job from the role list), phone and email**, edited in place. These are the same records Contacts, call sheets and the schedule use, so a change shows everywhere. **Remove … from the production** sits at the bottom of the page and asks first (Undo brings them back; their documents stay in the file). Crew members can now have an **email** (format 12; the upgrade changes nothing), which also shows in Contacts and fills in when you add them to a call sheet. **Contacts** is back in More (⋯) → Prep; before, only search found it.
 
 ## Levi Edition 1.1.0-alpha.7
