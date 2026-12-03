@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.9
+
 - **Budget, rebuilt to be simple** (owner: "rebuild the budget, make it a simple thing. But it needs to be comprehensive too"). One column instead of a top sheet beside a cut-off table, and one ⋯ menu instead of eleven buttons and a five-way View menu.
   - **At the top:** what the budget comes to, what's been spent (from Expenses) and what's left, with a bar; under/over your target and what's still to raise.
   - **Categories** (Cast, Camera, Locations…) show their total and, once money is spent in them, how much. Click one to open its lines, written out in words: "4 days × $257/day + $350 fringes = $1,378", so every sum adds up on screen. Click a line to edit it: what, how long, how many, cost of one. Prep, overtime, parts and notes sit one click further in. Empty categories are tucked away; ＋ Category and ＋ Line add your own.
