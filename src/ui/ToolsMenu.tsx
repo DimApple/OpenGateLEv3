@@ -16,7 +16,7 @@ export const HERO = [
 /** Tool groups shown in the menu (tab ids). Tabs reachable from the bar itself aren't repeated here, but search finds everything. */
 export const TOOL_GROUPS: { label: string; tabs: string[] }[] = [
   { label: 'Story', tabs: ['characters', 'bible', 'av', 'boards'] },
-  { label: 'Prep', tabs: ['breakdown', 'stripboard', 'dood', 'locations', 'calendar', 'tasks'] },
+  { label: 'Prep', tabs: ['breakdown', 'stripboard', 'dood', 'locations', 'contacts', 'calendar', 'tasks'] },
   { label: 'Shoot', tabs: ['callsheets', 'sides', 'paperwork', 'gear'] },
   { label: 'Money & release', tabs: ['budget', 'funding', 'expenses', 'licenses', 'festivals', 'presskit', 'social', 'distribution'] },
 ];

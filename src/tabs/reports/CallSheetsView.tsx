@@ -568,7 +568,7 @@ function CrewSection({ r, edit }: { r: ResolvedCallSheet; edit: Edit }) {
         {available.length > 0 && (
           <select className="cs-addfrom" value="" onChange={(e) => {
             const m = p.crew.find((x) => x.id === e.target.value);
-            if (m) edit((s) => { s.crew.push({ id: newId(), crewId: m.id, role: m.role, name: m.name, call: '', phone: m.phone ?? '' }); }, 'Add crew');
+            if (m) edit((s) => { s.crew.push({ id: newId(), crewId: m.id, role: m.role, name: m.name, call: '', phone: m.phone ?? '', email: m.email ?? '' }); }, 'Add crew');
           }}>
             <option value="">+ Add from crew list…</option>
             {available.map((m) => <option key={m.id} value={m.id}>{m.role ? `${m.role}: ` : ''}{m.name}</option>)}

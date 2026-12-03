@@ -146,6 +146,7 @@ export interface CrewMember {
   name: string;
   role: string;
   phone?: string;
+  email?: string;
   dailyDefault?: boolean;
   /** Union membership (no member ID numbers — see Paperwork). */
   union?: string;

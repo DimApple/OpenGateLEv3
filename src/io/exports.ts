@@ -87,7 +87,7 @@ export interface ContactRow extends Unioned, Societied { key: string; group: 'Ca
 export function contactRows(p: Project): ContactRow[] {
   return [
     ...[...p.cast].sort((a, b) => a.castNumber - b.castNumber).map((c) => ({ key: 'cast:' + c.id, group: 'Cast' as const, name: c.actorName, role: `#${c.castNumber} ${c.characterName}`, company: '', phone: c.phone ?? '', email: c.email ?? '', union: c.union, unionStatus: c.unionStatus, unionLocal: c.unionLocal, societies: c.societies, pgaCertified: c.pgaCertified })),
-    ...p.crew.map((c) => ({ key: 'crew:' + c.id, group: 'Crew' as const, name: c.name, role: c.role, company: '', phone: c.phone ?? '', email: '', union: c.union, unionStatus: c.unionStatus, unionLocal: c.unionLocal, societies: c.societies, pgaCertified: c.pgaCertified })),
+    ...p.crew.map((c) => ({ key: 'crew:' + c.id, group: 'Crew' as const, name: c.name, role: c.role, company: '', phone: c.phone ?? '', email: c.email ?? '', union: c.union, unionStatus: c.unionStatus, unionLocal: c.unionLocal, societies: c.societies, pgaCertified: c.pgaCertified })),
     ...p.contacts.map((c: Contact) => ({ key: 'contact:' + c.id, group: 'Contacts' as const, name: c.name, role: c.role, company: c.company, phone: c.phone, email: c.email, kind: c.kind, union: c.union, unionStatus: c.unionStatus, unionLocal: c.unionLocal, societies: c.societies, pgaCertified: c.pgaCertified })),
   ];
 }

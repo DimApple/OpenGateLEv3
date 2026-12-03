@@ -104,7 +104,7 @@ export const SECTIONS: { id: SectionId; label: string; tabs: { id: TabId; label:
     { id: 'locations', label: 'Locations', hint: 'Locations, contacts, permits and photos' },
     { id: 'calendar', label: 'Calendar', hint: 'Shoot days, prep, events and tasks' },
     { id: 'tasks', label: 'Tasks', hint: 'Prep to-dos with due dates' },
-    { id: 'paperwork', label: 'Cast & crew', hint: 'Everyone on the shoot and their documents: deal memos, releases signed on a phone or iPad, start forms; plus clearances and time cards' },
+    { id: 'paperwork', label: 'Cast & crew', hint: 'Everyone on the shoot: add and edit cast and crew, and keep their signed documents' },
   ] },
   { id: 'budget', label: 'Budget', tabs: [
     { id: 'gear', label: 'Gear', hint: 'Gear manifest: own, rent, borrow or buy — rentals become budget lines' },

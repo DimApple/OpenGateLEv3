@@ -8,7 +8,9 @@ import { formatDate } from '../../model/dates';
 import { breakdownFacts, personWorkDays } from '../../budget/fromBreakdown';
 import { PAPER_KINDS, dealWarnings, docsFor, isDone, isForm, missingFor, newDoc, paperLabel, people, refKey, syncPaperworkLines, unionCounts, type Person } from '../../paperwork/paperwork';
 import { rulesOf } from '../../paperwork/timecards';
-import { taftHartleyNeeded, unionBadge } from '../../paperwork/unions';
+import { newCastMember, taftHartleyNeeded, unionBadge } from '../../paperwork/unions';
+import { newId } from '../../model/ids';
+import { CrewRolePicker } from '../../components/CrewRolePicker';
 import { paperDocPdfAsync } from '../../pdf/paperworkPdf';
 import { canEdit, useSync } from '../../sync/state';
 import { getMedia, putMedia } from '../../store/media';
@@ -76,7 +78,7 @@ function usePaperwork() {
 }
 
 /** Which page shows: the list of people, or one person's documents. */
-type Page = { kind: 'list' } | { kind: 'person'; key: string; doc?: string };
+type Page = { kind: 'list' } | { kind: 'person'; key: string; doc?: string; isNew?: boolean };
 
 function PaperworkScreen() {
   const { p, ro } = usePaperwork();
@@ -91,8 +93,8 @@ function PaperworkScreen() {
   return (
     <div className="paperwork-tab pw pad scroll">
       {page.kind === 'list'
-        ? <PeopleList ro={ro} onOpen={(key, doc) => setPage({ kind: 'person', key, doc })} />
-        : <><button className="link pw-back" onClick={() => setPage({ kind: 'list' })}>‹ Cast & crew</button><PersonPage key={page.key} personKey={page.key} openDoc={page.doc} /></>}
+        ? <PeopleList ro={ro} onOpen={(key, doc, isNew) => setPage({ kind: 'person', key, doc, isNew })} />
+        : <><button className="link pw-back" onClick={() => setPage({ kind: 'list' })}>‹ Cast & crew</button><PersonPage key={page.key} personKey={page.key} openDoc={page.doc} isNew={page.isNew} onGone={() => setPage({ kind: 'list' })} /></>}
     </div>
   );
 }
@@ -146,8 +148,8 @@ function statusLine(p: Project, x: Person): { text: string; tone: 'todo' | 'done
   return { text: 'No documents', tone: 'none' };
 }
 
-function PeopleList({ ro, onOpen }: { ro: boolean; onOpen: (key: string, doc?: string) => void }) {
-  const { p } = usePaperwork();
+function PeopleList({ ro, onOpen }: { ro: boolean; onOpen: (key: string, doc?: string, isNew?: boolean) => void }) {
+  const { p, update } = usePaperwork();
   const d = useDerived();
   const attach = useAttach();
   const [q, setQ] = useState('');
@@ -190,7 +192,18 @@ function PeopleList({ ro, onOpen }: { ro: boolean; onOpen: (key: string, doc?: s
         <input type="search" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cast and crew" />
         <label className="check small"><input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} /> Missing paperwork only</label>
         <span className="spacer" />
-        {ro && <span className="muted small">View only</span>}
+        {ro ? <span className="muted small">View only</span> : <>
+          <button onClick={() => {
+            const c = newCastMember(p, Math.max(0, ...p.cast.map((x) => x.castNumber)) + 1, d.characters.find((ch) => !p.cast.some((x) => x.characterName === ch.name))?.name);
+            update((dr) => { dr.cast.push(c); }, 'Add cast');
+            onOpen(`cast:${c.id}`, undefined, true);
+          }}>＋ Cast</button>
+          <button onClick={() => {
+            const id = newId();
+            update((dr) => { dr.crew.push({ id, name: '', role: '', dailyDefault: true }); }, 'Add crew');
+            onOpen(`crew:${id}`, undefined, true);
+          }}>＋ Crew</button>
+        </>}
       </div>
       <p className="muted small paper-privacy"><Hint>{'Private like the budget: only people whose invite includes the Budget see this. Open Gate never stores SSNs, tax IDs, bank details or union member numbers; for start forms it records only that one was received and where it’s kept.'}</Hint></p>
       {(th.length > 0 || warnings.length > 0) && (
@@ -207,7 +220,7 @@ function PeopleList({ ro, onOpen }: { ro: boolean; onOpen: (key: string, doc?: s
           {showLocations && <ul className="pw-list">{locs.map(row)}</ul>}
         </section>
       )}
-      {!shown.length && <p className="muted pad"><Hint>{list.length ? 'Nobody matches.' : 'Add cast and crew in Plan → Contacts or Settings, then keep their signed deal memos, releases and start forms here.'}</Hint></p>}
+      {!shown.length && <p className="muted pad"><Hint>{list.length ? 'Nobody matches.' : 'Nobody yet. ＋ Cast or ＋ Crew adds a person; then keep their signed deal memos, releases and start forms on their page.'}</Hint></p>}
       {counts.length > 0 && (
         <p className="muted small union-counts">Union / non-union on set: {counts.map((c) => <span key={c.day.id} className="chip small">{formatDate(c.day.date)} · {c.union} / {c.nonUnion}</span>)}</p>
       )}
@@ -227,8 +240,9 @@ const blankLink = (k: PaperKind) => BLANK_FORMS[k] && (
 );
 
 /** One person's page: rate, union, and their signed documents. */
-function PersonPage({ personKey, openDoc }: { personKey: string; openDoc?: string }) {
+function PersonPage({ personKey, openDoc, isNew, onGone }: { personKey: string; openDoc?: string; isNew?: boolean; onGone: () => void }) {
   const { p, update, ro } = usePaperwork();
+  const d = useDerived();
   const attach = useAttach();
   const [open, setOpen] = useState<string | null>(openDoc ?? null);
   const x = people(p, { contacts: true, locations: true }).find((y) => y.key === personKey);
@@ -248,6 +262,7 @@ function PersonPage({ personKey, openDoc }: { personKey: string; openDoc?: strin
         <span className="muted">{x.group}{x.role ? ` · ${x.role}` : ''}</span>
         {unionBadge(x) && <span className="union-badge">{unionBadge(x)}</span>}{societyLetters(p, x).map((l) => <span key={l} className="union-badge society">{l}</span>)}
       </div>
+      {(x.ref.kind === 'cast' || x.ref.kind === 'crew') && <PersonDetails personKey={personKey} ro={ro} isNew={isNew} characters={d.characters.map((c) => c.name)} onGone={onGone} />}
       <div className="pw-facts">
         {(x.ref.kind === 'cast' || x.ref.kind === 'crew' || x.ref.kind === 'location') && <div className="field"><span>{x.ref.kind === 'location' ? 'Fee' : 'Rate'}</span><RateLink target={x.ref as never} /></div>}
         {x.group !== 'Location' && <div className="field"><span>Union</span><UnionPicker ro={ro} value={x} onChange={setUnion} /></div>}
@@ -276,6 +291,52 @@ function PersonPage({ personKey, openDoc }: { personKey: string; openDoc?: strin
       </ul>
       {!docs.length && !missing.length && <p className="muted pad"><Hint>{ro ? 'No documents yet.' : 'No documents yet. ＋ Add document: pick what it is, then the signed PDF or photo.'}</Hint></p>}
       <p className="muted small"><Hint>{'Get documents signed outside the app (on paper or with a signing service), then upload the signed copy here. Drop a file on this page’s name in the list to add it too.'}</Hint></p>
+      {(x.ref.kind === 'cast' || x.ref.kind === 'crew') && <PersonDetails removeOnly personKey={personKey} ro={ro} characters={[]} onGone={onGone} />}
+    </div>
+  );
+}
+
+/** Name, role and how to reach a cast or crew member: the same record Contacts, call sheets and the schedule use. */
+function PersonDetails({ personKey, ro, isNew, characters, onGone, removeOnly }: { personKey: string; ro: boolean; isNew?: boolean; characters: string[]; onGone: () => void; removeOnly?: boolean }) {
+  const p = useProject();
+  const update = useStore((s) => s.update);
+  const [kind, id] = personKey.split(':') as ['cast' | 'crew', string];
+  const cast = kind === 'cast' ? p.cast.find((c) => c.id === id) : undefined;
+  const crew = kind === 'crew' ? p.crew.find((c) => c.id === id) : undefined;
+  if (!cast && !crew) return null;
+  const set = (field: 'name' | 'role' | 'phone' | 'email', v: string, label: string | null = null) => update((dr) => {
+    if (kind === 'cast') {
+      const c = dr.cast.find((y) => y.id === id); if (!c) return;
+      if (field === 'name') c.actorName = v; else if (field === 'role') c.characterName = v; else c[field] = v;
+    } else {
+      const c = dr.crew.find((y) => y.id === id); if (!c) return;
+      if (field === 'name') c.name = v; else c[field] = v;
+    }
+    syncPaperworkLines(dr);
+  }, label);
+  const person = (cast ?? crew)!;
+  const name = cast ? cast.actorName : crew!.name;
+  const remove = async () => {
+    const who = name || (cast ? cast.characterName : 'this crew member');
+    if (!(await askConfirm(`Remove ${who} from the production?`, { message: 'They come off this list and Contacts. Their documents stay in the project file, and Undo brings them back.', confirmLabel: 'Remove' }))) return;
+    update((dr) => { if (kind === 'cast') dr.cast = dr.cast.filter((y) => y.id !== id); else dr.crew = dr.crew.filter((y) => y.id !== id); syncPaperworkLines(dr); }, 'Remove person');
+    deletedToast(who);
+    onGone();
+  };
+  if (removeOnly) return ro ? null : <p className="pw-remove"><button className="link small danger-text" onClick={() => void remove()}>Remove {name || 'this person'} from the production…</button></p>;
+  const roles = cast && !characters.includes(cast.characterName) ? [cast.characterName, ...characters] : characters;
+  return (
+    <div className="pw-details">
+      <label className="field"><span>{cast ? 'Actor' : 'Name'}</span>
+        <input autoFocus={isNew} disabled={ro} value={name} placeholder={cast ? 'Actor’s name' : 'Name'} onChange={(e) => set('name', e.target.value)} /></label>
+      <label className="field"><span>{cast ? 'Plays' : 'Role'}</span>
+        {cast
+          ? <select disabled={ro} value={cast.characterName} onChange={(e) => set('role', e.target.value, 'Change character')}>{roles.map((r) => <option key={r} value={r}>{r}</option>)}</select>
+          : <CrewRolePicker ro={ro} value={crew!.role} onChange={(v) => set('role', v)} />}</label>
+      <label className="field"><span>Phone</span>
+        <input disabled={ro} type="tel" value={person.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></label>
+      <label className="field"><span>Email</span>
+        <input disabled={ro} type="email" value={person.email ?? ''} onChange={(e) => set('email', e.target.value)} /></label>
     </div>
   );
 }

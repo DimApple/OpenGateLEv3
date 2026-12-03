@@ -90,6 +90,12 @@ export const MIGRATIONS: Migration[] = [
     // Not set means open, which is how every door was drawn before, so there is nothing to convert.
     up: () => {},
   },
+  {
+    to: 12,
+    label: 'Crew email addresses',
+    // A new optional `email` on crew members (cast and contacts already had one). Nothing to convert.
+    up: () => {},
+  },
 ];
 
 /** The format version a saved project says it has (0 when unknown, e.g. very old files). */

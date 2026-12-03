@@ -55,7 +55,7 @@ export function ContactsTab() {
       if (field === 'name') c.actorName = v; else if (field === 'phone') c.phone = v; else if (field === 'email') c.email = v;
     } else if (kind === 'crew') {
       const c = dr.crew.find((x) => x.id === id)!;
-      if (field === 'name') c.name = v; else if (field === 'role') c.role = v; else if (field === 'phone') c.phone = v;
+      if (field === 'name') c.name = v; else if (field === 'role') c.role = v; else if (field === 'phone') c.phone = v; else if (field === 'email') c.email = v;
     } else {
       const c = dr.contacts.find((x) => x.id === id)!;
       (c as unknown as Record<string, string>)[field] = v;
@@ -130,7 +130,7 @@ export function ContactsTab() {
                     <select value={r.kind} onChange={(e) => set(r, 'kind', e.target.value)}>{KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></div>
                 : <span className="muted small">—</span>}</td>
               <td><input value={r.phone} onChange={(e) => set(r, 'phone', e.target.value)} />{r.phone && <a className="icon-link" href={`tel:${r.phone}`} title="Call">☎</a>}</td>
-              <td className={r.group === 'Crew' ? 'na' : undefined}>{r.group === 'Crew' ? <span className="muted small">—</span> : <><input value={r.email} onChange={(e) => set(r, 'email', e.target.value)} />{r.email && <a className="icon-link" href={`mailto:${r.email}`} title="Email">✉</a>}</>}</td>
+              <td><input value={r.email} onChange={(e) => set(r, 'email', e.target.value)} />{r.email && <a className="icon-link" href={`mailto:${r.email}`} title="Email">✉</a>}</td>
               <td data-label="Union & societies" title={unionBadge(r)}><UnionPicker compact value={r} onChange={(patch) => setUnion(r, patch)} /><SocietiesPicker value={r} onChange={(patch) => setUnion(r, patch)} /></td>
               {sees && <td data-label="Rate">{r.group !== 'Contacts' ? <RateLink compact target={{ kind: r.group === 'Cast' ? 'cast' : 'crew', id: r.key.split(':')[1] }} /> : <span className="muted small">—</span>}</td>}
               <td><button className="icon-btn" onClick={() => remove(r)}>×</button></td>
