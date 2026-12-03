@@ -196,3 +196,16 @@ export function sightReach(o: Pt, deg: number, max: number, walls: Box[], openin
   }
   return max;
 }
+
+/**
+ * A light's beam as polygon points: a fan of sight lines from `o` across `spread` degrees, each stopped
+ * by walls like a camera's frame, so the light falls short where a wall is in the way.
+ */
+export function beamPoints(o: Pt, deg: number, spread: number, max: number, walls: Box[], openings: Box[] = [], steps = 24): Pt[] {
+  const pts: Pt[] = [{ x: o.x, y: o.y }];
+  for (let i = 0; i <= steps; i++) {
+    const d = deg - spread / 2 + (spread * i) / steps, a = (d * Math.PI) / 180, r = sightReach(o, d, max, walls, openings);
+    pts.push({ x: r4(o.x + Math.cos(a) * r), y: r4(o.y + Math.sin(a) * r) });
+  }
+  return pts;
+}

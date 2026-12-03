@@ -14,6 +14,7 @@
   - **Actors are resizable:** drag the square on the circle or type a size, to fit someone on a sofa or in a car seat. People now start 1.5 ft across (was 1.8).
   - **A colour per character, the same in every shot**, picked from swatches or mixed by hex code or red/green/blue sliders. Characters get different colours as they're placed. Project format 10 (a new optional list of colours; nothing to convert).
   - **A camera's frame is two dotted lines**, no shading, and they stop at walls (they pass through doors and windows).
+  - **Light beams stop at walls too** (still shaded; they pass through doors and windows), on screen and on paper.
   - **Select a camera to see how far each actor is from it** (on the plan and in the side panel), for focus marks.
   - **Print this scene's shot plans (PDF)** (Plan options ⋯): the set, then a page per shot with its plan and a list of cameras, actors with their distance from the camera, lights, props and furniture moved. Printed plans place labels clear of each other, like the screen.
   - ‹ › buttons step to the previous or next scene; Plan options is a ⋯ menu so the toolbar stays on one row.

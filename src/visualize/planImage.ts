@@ -1,4 +1,4 @@
-import { doorSwingPath, furniturePath, sightReach } from './planShapes';
+import { beamPoints, doorSwingPath, furniturePath, sightReach } from './planShapes';
 import { actorColor, actorSize, footprint, placeLabels } from './openplot';
 import type { PlanElement, Project, ScenePlan } from '../model/types';
 import { fovDeg, kelvinColor, sensorOf } from './plan';
@@ -66,8 +66,8 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
   }
   for (const e of els.filter((x) => x.kind === 'light')) {
     const c = kelvinColor(e.kelvin);
-    const a1 = ((e.rot - 30) * Math.PI) / 180, a2 = ((e.rot + 30) * Math.PI) / 180;
-    out.push(`<polygon points="${e.x},${e.y} ${e.x + Math.cos(a1) * 8},${e.y + Math.sin(a1) * 8} ${e.x + Math.cos(a2) * 8},${e.y + Math.sin(a2) * 8}" fill="${c}" fill-opacity="0.25"/>`);
+    const beam = beamPoints(e, e.rot, 60, 8, walls, openings).map((q) => `${q.x},${q.y}`).join(' ');
+    out.push(`<polygon points="${beam}" fill="${c}" fill-opacity="0.25"/>`);
     out.push(`<circle cx="${e.x}" cy="${e.y}" r="0.6" fill="${c}" stroke="${INK}" stroke-width="0.08"/>`);
   }
   for (const e of els.filter((x) => x.path?.length)) {

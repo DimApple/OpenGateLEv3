@@ -15,7 +15,7 @@ import { prepareImage } from '../storyboard/images';
 import { isPdf, pdfFirstPageImage } from '../../io/pdfImage';
 import { blankShot } from '../ShotsTab';
 import { FOCALS, KIND_LABEL, LIGHT_TYPES, SENSORS, fovDeg, kelvinColor, newElement, newPlan, sensorOf, shotTypeFor, syncMoveFrames } from '../../visualize/plan';
-import { DOOR_HINGES, FURNITURE_SHAPES, doorSwingPath, furniturePath, isSized, nearestCorner, resizeTo, roomWalls, sightReach, snapIntoWall, snapWallLength, snapWallMove, wallBetween } from '../../visualize/planShapes';
+import { DOOR_HINGES, FURNITURE_SHAPES, doorSwingPath, furniturePath, beamPoints, isSized, nearestCorner, resizeTo, roomWalls, sightReach, snapIntoWall, snapWallLength, snapWallMove, wallBetween } from '../../visualize/planShapes';
 import { actorColor, actorSize, characterKey, copyDiagram, diagramOf, footprint, storyboardPlan, isFurniture, newSet, nextCharacterColor, placeLabels, placedSetElements, planOf, setById, setNameFrom, type LabelSpot } from '../../visualize/openplot';
 import { ColorMixer } from '../../components/ColorMixer';
 import { newId } from '../../model/ids';
@@ -613,6 +613,7 @@ export function ShotDesignerTab() {
   const labelH = 15 * u;
   const labels = useMemo(() => placeLabels(all.filter((e) => e.kind !== 'wall' && e.kind !== 'text').map((e) => ({ id: e.id, x: e.x, y: e.y, r: footprint(e), text: labelText(e) })), labelH), [all, labelH]); // eslint-disable-line react-hooks/exhaustive-deps
   const sight = (o: Pt, deg: number) => sightReach(o, deg, CONE, walls, openings);
+  const beam = (o: Pt, deg: number) => beamPoints(o, deg, 60, 9, walls, openings).map((q) => `${q.x},${q.y}`).join(' ');
   const sceneIdx = d.scenes.findIndex((s) => s.id === scene?.id);
 
   if (!d.scenes.length) return <Empty title="No scenes yet"><p className="muted">Write or import a script, then block each scene here.</p></Empty>;
@@ -683,7 +684,7 @@ export function ShotDesignerTab() {
             <g className="grid">{grid}</g>
             {backdrop.map((el) => {
               const canMove = movable(el) && !ro;
-              return <ElementView key={`s${el.id}`} el={el} spot={labels.get(el.id)} u={u} coarse={coarse} sight={sight} color={actorColor(p, el)} onSet={false} locked={!canMove} fromSet selected={el.id === sel}
+              return <ElementView key={`s${el.id}`} el={el} spot={labels.get(el.id)} u={u} coarse={coarse} sight={sight} beam={beam} color={actorColor(p, el)} onSet={false} locked={!canMove} fromSet selected={el.id === sel}
                 moved={!!found?.diagram.moved?.[el.id]}
                 onDown={(e, kind) => canMove && kind !== 'length' && kind !== 'depth' && onDown(e, { id: el.id, kind })} onMenu={(at) => canMove && itemMenu(el, at)} />;
             })}
@@ -707,7 +708,7 @@ export function ShotDesignerTab() {
                 </g>
               );
             })}
-            {own.map((el) => <ElementView key={el.id} el={el} spot={labels.get(el.id)} u={u} coarse={coarse} sight={sight} color={actorColor(p, el)} onSet={onSet} selected={el.id === sel} resizable={!ro} onDown={(e, kind) => onDown(e, { id: el.id, kind })} onMenu={(at) => itemMenu(el, at)} />)}
+            {own.map((el) => <ElementView key={el.id} el={el} spot={labels.get(el.id)} u={u} coarse={coarse} sight={sight} beam={beam} color={actorColor(p, el)} onSet={onSet} selected={el.id === sel} resizable={!ro} onDown={(e, kind) => onDown(e, { id: el.id, kind })} onMenu={(at) => itemMenu(el, at)} />)}
             {measure?.a && (() => { const b = measure.b ?? measureHover ?? measure.a; return (
               <g className="measure">
                 <line x1={measure.a.x} y1={measure.a.y} x2={b.x} y2={b.y} />
@@ -827,9 +828,9 @@ function zoomCss(u: number, coarse: boolean): string {
 /** A distance for the plan: 8.5 ft, or 2.6 m. */
 const fmtDist = (ft: number, unit: 'ft' | 'm') => `${Math.round(showDistance(ft, unit) * 10) / 10} ${unit}`;
 
-function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSet, moved, resizable, u, coarse, sight, color }: {
+function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSet, moved, resizable, u, coarse, sight, beam, color }: {
   el: PlanElement; spot?: LabelSpot; selected: boolean; onSet: boolean; locked?: boolean; fromSet?: boolean; moved?: boolean; resizable?: boolean;
-  u: number; coarse: boolean; sight: (o: { x: number; y: number }, deg: number) => number; color: string;
+  u: number; coarse: boolean; sight: (o: { x: number; y: number }, deg: number) => number; beam: (o: { x: number; y: number }, deg: number) => string; color: string;
   onDown: (e: React.PointerEvent, kind: 'move' | 'rotate' | 'length' | 'depth' | 'size') => void; onMenu: (at: { x: number; y: number }) => void;
 }) {
   const rot = el.rot;
@@ -867,10 +868,10 @@ function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSe
     );
   } else if (el.kind === 'light') {
     const c = kelvinColor(el.kelvin);
-    const a1 = ((rot - 30) * Math.PI) / 180, a2 = ((rot + 30) * Math.PI) / 180;
     body = (
       <>
-        <polygon className="beam" style={{ fill: c }} points={`${el.x},${el.y} ${el.x + Math.cos(a1) * 9},${el.y + Math.sin(a1) * 9} ${el.x + Math.cos(a2) * 9},${el.y + Math.sin(a2) * 9}`} />
+        {/* The beam stops where a wall is in the way (it passes through doors and windows). */}
+        <polygon className="beam" style={{ fill: c }} points={beam(el, rot)} />
         <circle className="light" cx={el.x} cy={el.y} r={0.6} style={{ fill: c }} />
       </>
     );

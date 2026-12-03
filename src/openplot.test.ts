@@ -255,3 +255,14 @@ describe('colour themes', () => {
     expect(paletteCss('dark', {})).toBe('');
   });
 });
+
+describe('light beams', () => {
+  it('stop at a wall, and pass through a window in it', async () => {
+    const { beamPoints, wallBetween } = await import('./visualize/planShapes');
+    const wall = wallBetween({ x: 5, y: -10 }, { x: 5, y: 10 });
+    const far = (pts: { x: number }[]) => Math.max(...pts.map((q) => q.x));
+    expect(far(beamPoints({ x: 0, y: 0 }, 0, 60, 9, []))).toBeCloseTo(9);
+    expect(far(beamPoints({ x: 0, y: 0 }, 0, 60, 9, [wall]))).toBeCloseTo(4.75);
+    expect(far(beamPoints({ x: 0, y: 0 }, 0, 60, 9, [wall], [{ x: 5, y: 0, w: 2, h: 0.5, rot: 90 }]))).toBeCloseTo(9);
+  });
+});
