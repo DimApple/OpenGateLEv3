@@ -25,7 +25,7 @@ import { openActions } from '../../components/ActionSheet';
 import { askConfirm } from '../../components/dialogs';
 import { deletedToast } from '../../components/deleted';
 import { toast } from '../../components/common';
-import { More } from '../../components/More';
+import { More, MoreMenu } from '../../components/More';
 import { Hint } from '../../components/Hint';
 import { UnionPicker } from '../../components/UnionPicker';
 import { SocietiesPicker } from '../../components/SocietiesPicker';
@@ -39,7 +39,6 @@ import { BudgetHidden } from './BudgetTab';
 // the budget's private key, so only people who can see the budget see it.
 
 type View = 'people' | 'docs' | 'clearances' | 'time';
-const VIEWS: { id: View; label: string }[] = [{ id: 'people', label: 'People' }, { id: 'docs', label: 'Documents' }, { id: 'clearances', label: 'Clearances' }, { id: 'time', label: 'Time cards' }];
 const FILE_TYPES = /^(image\/|application\/pdf$|text\/|message\/)/;
 const okFiles = (files: File[]) => files.filter((f) => FILE_TYPES.test(f.type) || /\.(pdf|eml|txt|png|jpe?g|heic)$/i.test(f.name));
 
@@ -85,167 +84,215 @@ function usePaperwork() {
   return { p, update, ro, editDocs, setDoc, addDoc };
 }
 
+/** Which page of the screen is showing: the list of people, one person, or a tool from ⋯. */
+type Page = { kind: 'list' } | { kind: 'person'; key: string; doc?: string } | { kind: 'all'; doc?: string } | { kind: 'clearances' } | { kind: 'time' };
+
 function PaperworkScreen() {
   const { p, ro } = usePaperwork();
   const focus = usePaperFocus();
-  const [view, setView] = useState<View>(focus.view ?? 'people');
-  const [openDoc, setOpenDoc] = useState<string | null>(focus.doc ?? null);
-  useEffect(() => { if (focus.view) { setView(focus.view); setOpenDoc(focus.doc ?? null); } }, [focus.n]); // eslint-disable-line react-hooks/exhaustive-deps
-  const goDoc = (id: string) => { setOpenDoc(id); setView('docs'); };
+  // A document opened from elsewhere (the budget, a location) opens on its person's page.
+  const pageFor = (view?: View, doc?: string): Page => {
+    if (view === 'clearances' || view === 'time') return { kind: view };
+    if (view === 'docs') {
+      const d = doc ? p.budget.paperwork?.find((x) => x.id === doc) : undefined;
+      return d ? { kind: 'person', key: refKey(d.person), doc: d.id } : { kind: 'all' };
+    }
+    return { kind: 'list' };
+  };
+  const [page, setPage] = useState<Page>(() => pageFor(focus.view, focus.doc));
+  const [allOpen, setAllOpen] = useState<string | null>(null);
+  useEffect(() => { if (focus.n) setPage(pageFor(focus.view, focus.doc)); }, [focus.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const goDoc = (id: string) => setPage(pageFor('docs', id));
+  const back = <button className="link pw-back" onClick={() => setPage({ kind: 'list' })}>‹ Cast & crew</button>;
   return (
-    <div className="paperwork-tab pad scroll">
-      <div className="toolbar flat wrap">
-        <h3>Paperwork</h3>
-        <div className="seg" role="tablist" aria-label="Paperwork view">
-          {VIEWS.map((v) => <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? 'active' : ''} onClick={() => setView(v.id)}>{v.label}</button>)}
-        </div>
-        <span className="spacer" />
-        {ro && <span className="muted small">View only</span>}
-      </div>
-      <p className="muted small paper-privacy"><Hint>{'Private like the budget: only people whose invite includes the Budget see this. Open Gate never stores SSNs, tax IDs, bank details or union member numbers; for start forms it records only that one was received and where it’s kept.'}</Hint></p>
-      {view === 'people' && <PeopleView onOpenDoc={goDoc} />}
-      {view === 'docs' && <DocsView open={openDoc} setOpen={setOpenDoc} />}
-      {view === 'clearances' && <ClearancesView onOpenDoc={goDoc} />}
-      {view === 'time' && <TimeView />}
-      {p.budget.paperwork?.length === 0 && view === 'people' && !ro && null}
+    <div className="paperwork-tab pw pad scroll">
+      {page.kind === 'list' && <PeopleList ro={ro} onOpen={(key) => setPage({ kind: 'person', key })} onTool={(kind) => setPage({ kind })} onOpenDoc={goDoc} />}
+      {page.kind === 'person' && <>{back}<PersonPage key={page.key} personKey={page.key} openDoc={page.doc} /></>}
+      {page.kind === 'all' && <>{back}<h2 className="pw-title">All documents</h2><DocsView open={allOpen} setOpen={setAllOpen} /></>}
+      {page.kind === 'clearances' && <>{back}<h2 className="pw-title">Clearances</h2><ClearancesView onOpenDoc={goDoc} /></>}
+      {page.kind === 'time' && <>{back}<h2 className="pw-title">Time cards</h2><TimeView /></>}
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------------- People
+// ---------------------------------------------------------------------------------- Cast & crew
 
-function PeopleView({ onOpenDoc }: { onOpenDoc: (id: string) => void }) {
-  const { p, update, ro, addDoc, editDocs } = usePaperwork();
+/** Files dropped on a person, or picked with Attach: asks what they are, then files them. */
+function useAttach() {
+  const { p, addDoc } = usePaperwork();
+  return (x: Person, files: File[], at: { x: number; y: number }, after?: (id: string) => void) => {
+    const ok = okFiles(files);
+    if (!ok.length) { toast('Drop a PDF, photo or email'); return; }
+    openActions(`What is ${ok.length > 1 ? 'this' : `“${ok[0].name}”`}?`, kindsFor(x).map((k) => ({
+      label: k.label, run: async () => {
+        let last = '';
+        for (const f of ok) {
+          const fileId = await putMedia(p.id, f);
+          last = addDoc(k.id, x.ref, { fileId, status: isForm(k.id) ? 'received' : 'signed', title: `${k.label} — ${x.name}` }).id;
+        }
+        toast(`Attached to ${x.name}`);
+        if (last) after?.(last);
+      },
+    })), at);
+  };
+}
+const kindsFor = (x: Person) => PAPER_KINDS.filter((k) => x.group !== 'Location' || k.id === 'location' || k.id === 'other');
+
+/** One line of plain status for a person: what's still needed, or that it's all done. */
+function statusLine(p: Project, x: Person): { text: string; tone: 'todo' | 'done' | 'none' } {
+  const docs = docsFor(p, x.ref);
+  const missing = missingFor(p, x);
+  if (missing.length) return { text: `Needs ${missing.map((k) => shortKind(k)).join(', ')}`, tone: 'todo' };
+  if (docs.length) return { text: docs.every(isDone) ? 'All done' : `${docs.filter((d) => !isDone(d)).length} in progress`, tone: docs.every(isDone) ? 'done' : 'todo' };
+  return { text: 'No documents', tone: 'none' };
+}
+
+function PeopleList({ ro, onOpen, onTool, onOpenDoc }: { ro: boolean; onOpen: (key: string) => void; onTool: (k: 'all' | 'clearances' | 'time') => void; onOpenDoc: (id: string) => void }) {
+  const { p, addDoc } = usePaperwork();
   const d = useDerived();
+  const attach = useAttach();
   const [q, setQ] = useState('');
   const [onlyMissing, setOnlyMissing] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [showLocations, setShowLocations] = useState(false);
   const [over, setOver] = useState<string | null>(null);
   const facts = useMemo(() => breakdownFacts(p, d), [p, d]);
-  const list = people(p, { locations: true }).filter((x) => x.group !== 'Location' || docsFor(p, x.ref).length > 0 || x.name);
+  const list = people(p, { locations: true });
   const shown = list.filter((x) => (!q || `${x.name} ${x.role}`.toLowerCase().includes(q.toLowerCase())) && (!onlyMissing || missingFor(p, x).length));
   const th = taftHartleyNeeded(p);
   const warnings = dealWarnings(p, (r) => personWorkDays(p, facts, r));
   const counts = unionCounts(p, d);
-  const setUnion = (x: Person, patch: Partial<Person>) => update((dr) => {
-    const c = x.ref.kind === 'cast' ? dr.cast.find((y) => y.id === x.ref.id) : x.ref.kind === 'crew' ? dr.crew.find((y) => y.id === x.ref.id) : dr.contacts.find((y) => y.id === x.ref.id);
-    if (!c) return;
-    for (const [k, v] of Object.entries(patch)) { if (v === undefined) delete (c as Record<string, unknown>)[k]; else (c as Record<string, unknown>)[k] = v; }
-    syncPaperworkLines(dr);
-  }, 'Union');
-  const addMenu = (x: Person, at: { x: number; y: number }) => openActions(`Add for ${x.name}`, PAPER_KINDS.filter((k) => x.group !== 'Location' || k.id === 'location' || k.id === 'other').map((k) => ({
+  const addMenu = (x: Person, at: { x: number; y: number }) => openActions(`Add for ${x.name}`, kindsFor(x).map((k) => ({
     label: k.label, run: () => { const doc = addDoc(k.id, x.ref); onOpenDoc(doc.id); },
   })), at);
-  const attach = (x: Person, files: File[], at: { x: number; y: number }) => {
-    const ok = okFiles(files);
-    if (!ok.length) { toast('Drop a PDF, photo or email'); return; }
-    openActions(`What is ${ok.length > 1 ? 'this' : `“${ok[0].name}”`}?`, PAPER_KINDS.map((k) => ({
-      label: k.label, run: async () => {
-        for (const f of ok) {
-          const fileId = await putMedia(p.id, f);
-          addDoc(k.id, x.ref, { fileId, status: isForm(k.id) ? 'received' : 'signed', title: `${k.label} — ${x.name}` });
-        }
-        toast(`Attached to ${x.name}`);
-      },
-    })), at);
+  const row = (x: Person) => {
+    const st = statusLine(p, x);
+    return (
+      <li key={x.key} className={over === x.key ? 'drop-hover' : ''}
+        onContextMenu={(e) => { if (ro) return; e.preventDefault(); addMenu(x, { x: e.clientX, y: e.clientY }); }}
+        onDragOver={(e) => { if (!ro && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(x.key); } }}
+        onDragLeave={() => setOver(null)}
+        onDrop={(e) => { e.preventDefault(); setOver(null); if (!ro) attach(x, [...e.dataTransfer.files], { x: e.clientX, y: e.clientY }); }}>
+        <button className="pw-row" onClick={() => onOpen(x.key)}>
+          <span className="pw-name">{x.name}</span>
+          <span className="pw-role">{x.role}</span>
+          {unionBadge(x) && <span className="union-badge">{unionBadge(x)}</span>}
+          <span className={`pw-status ${st.tone}`}>{st.text}</span>
+          <span className="pw-chev" aria-hidden>›</span>
+        </button>
+      </li>
+    );
   };
-
+  const group = (g: Person['group'], title: string) => {
+    const xs = shown.filter((x) => x.group === g);
+    return xs.length ? <section className="pw-group" key={g}><h4>{title} <span className="muted">{xs.length}</span></h4><ul className="pw-list">{xs.map(row)}</ul></section> : null;
+  };
+  const locs = shown.filter((x) => x.group === 'Location');
   return (
     <>
-      <div className="toolbar flat wrap">
-        <input placeholder="Search people…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="pw-head">
+        <h2 className="pw-title">Cast & crew</h2>
+        <input type="search" placeholder="Search…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cast and crew" />
         <label className="check small"><input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} /> Missing paperwork only</label>
+        <span className="spacer" />
+        {ro && <span className="muted small">View only</span>}
+        <MoreMenu label="More paperwork">
+          <button onClick={() => onTool('all')}>All documents</button>
+          <button onClick={() => onTool('clearances')}>Clearances</button>
+          <button onClick={() => onTool('time')}>Time cards</button>
+        </MoreMenu>
       </div>
+      <p className="muted small paper-privacy"><Hint>{'Private like the budget: only people whose invite includes the Budget see this. Open Gate never stores SSNs, tax IDs, bank details or union member numbers; for start forms it records only that one was received and where it’s kept.'}</Hint></p>
       {(th.length > 0 || warnings.length > 0) && (
         <ul className="license-warnings">
           {th.map((x) => <li key={x.id}>⚠ {x.name} isn’t marked as SAG-AFTRA, and this is a SAG-AFTRA show: file a Taft-Hartley report for them, or set their union. <RefLink page="guild-taft-hartley" /></li>)}
           {warnings.map((w) => <li key={w.docId}><button className="link small" onClick={() => onOpenDoc(w.docId)}>⚠ {w.text}</button></li>)}
         </ul>
       )}
+      {group('Cast', 'Cast')}
+      {group('Crew', 'Crew')}
+      {locs.length > 0 && (
+        <section className="pw-group">
+          <h4><button className="link pw-fold" aria-expanded={showLocations} onClick={() => setShowLocations((v) => !v)}>{showLocations ? '▾' : '▸'} Locations <span className="muted">{locs.length}</span></button></h4>
+          {showLocations && <ul className="pw-list">{locs.map(row)}</ul>}
+        </section>
+      )}
+      {!shown.length && <p className="muted pad"><Hint>{list.length ? 'Nobody matches.' : 'Add cast and crew in Plan → Contacts or Settings, then keep their deal memos, releases and start forms here.'}</Hint></p>}
       {counts.length > 0 && (
         <p className="muted small union-counts">Union / non-union on set: {counts.map((c) => <span key={c.day.id} className="chip small">{formatDate(c.day.date)} · {c.union} / {c.nonUnion}</span>)}</p>
       )}
-      <div className="people-list">
-        {shown.map((x) => {
-          const docs = docsFor(p, x.ref);
-          const missing = missingFor(p, x);
-          const isOpen = open === x.key;
-          return (
-            <div key={x.key} className={`person-card ${isOpen ? 'open' : ''} ${over === x.key ? 'drop-hover' : ''}`}
-              onContextMenu={(e) => { if (ro) return; e.preventDefault(); addMenu(x, { x: e.clientX, y: e.clientY }); }}
-              onDragOver={(e) => { if (!ro && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(x.key); } }}
-              onDragLeave={() => setOver(null)}
-              onDrop={(e) => { e.preventDefault(); setOver(null); if (!ro) attach(x, [...e.dataTransfer.files], { x: e.clientX, y: e.clientY }); }}>
-              <div className="person-head" role="button" tabIndex={0} onClick={() => setOpen(isOpen ? null : x.key)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(isOpen ? null : x.key); }}>
-                <span className={`pill g-${x.group}`}>{x.group}</span>
-                <b className="grow">{x.name}<span className="muted"> {x.role}</span></b>
-                {unionBadge(x) && <span className="union-badge">{unionBadge(x)}</span>}{societyLetters(p, x).map((l) => <span key={l} className="union-badge society">{l}</span>)}
-                <span className="paper-chips">
-                  {docs.filter((d) => !isForm(d.kind)).map((d) => <span key={d.id} className={`paper-chip ${isDone(d) ? 'done' : 'todo'}`} title={`${paperLabel(d.kind)}: ${d.status}`}>{isDone(d) ? '✓' : '○'} {shortKind(d.kind)}</span>)}
-                  {missing.filter((k) => !docs.some((d) => d.kind === k)).map((k) => <span key={k} className="paper-chip missing" title={`No ${paperLabel(k).toLowerCase()} yet`}>✕ {shortKind(k)}</span>)}
-                </span>
-                <span className="muted">{isOpen ? '▾' : '▸'}</span>
-              </div>
-              {isOpen && (
-                <div className="person-body">
-                  {(x.ref.kind === 'cast' || x.ref.kind === 'crew' || x.ref.kind === 'location') && <div className="field"><span>{x.ref.kind === 'location' ? 'Fee' : 'Rate'}</span><RateLink target={x.ref as never} /></div>}
-                  {x.group !== 'Location' && <div className="field"><span>Union</span><UnionPicker ro={ro} value={x} onChange={(patch) => setUnion(x, patch)} /></div>}
-                  {x.group !== 'Location' && <div className="field"><span>Honorary societies (letters in the credits)</span><SocietiesPicker ro={ro} value={x} onChange={(patch) => setUnion(x, patch)} /></div>}
-                  <ul className="doc-rows">
-                    {docs.map((doc) => (
-                      <li key={doc.id}>
-                        <button className="link" onClick={() => onOpenDoc(doc.id)}>{paperLabel(doc.kind)}</button>
-                        <span className={`doc-status s-${doc.status}`}>{statusesFor(doc.kind).find((s) => s.id === doc.status)?.label ?? doc.status}</span>
-                        {doc.kind === 'deal' && doc.deal?.rate ? <span className="muted small">{money(doc.deal.rate, p.budget.currency)} / {doc.deal.per}</span> : null}
-                        {doc.fileId && <button className="small" onClick={() => void openFile(doc.fileId!)}>📄</button>}
-                      </li>
-                    ))}
-                    {!docs.length && <li className="muted small">No paperwork yet.</li>}
-                  </ul>
-                  {!ro && (
-                    <div className="row wrap">
-                      {missing.filter((k) => !docs.some((d) => d.kind === k)).map((k) => <button key={k} className="small" onClick={() => { const doc = addDoc(k, x.ref); onOpenDoc(doc.id); }}>＋ {paperLabel(k)}</button>)}
-                      <button className="small" onClick={(e) => addMenu(x, { x: e.clientX, y: e.clientY })}>＋ Other…</button>
-                      <label className="button-like small">📎 Attach…<input type="file" hidden multiple accept="application/pdf,image/*,.eml,.txt" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; const r = e.target.getBoundingClientRect(); attach(x, f, { x: r.left, y: r.bottom }); }} /></label>
-                      <span className="spacer" />
-                      {docs.some((dd) => dd.kind === 'w4' || dd.kind === 'w9' || dd.kind === 'i9') || (
-                        <button className="small" onClick={() => editDocs((all) => { for (const k of (docs.find((dd) => dd.kind === 'deal')?.deal?.contractor ? ['w9'] : ['w4', 'i9']) as PaperKind[]) all.push(newDoc(p, k, x.ref)); }, 'Track start forms')}>Track start forms</button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-        {!shown.length && <p className="muted pad"><Hint>{list.length ? 'Nobody matches.' : 'Add cast and crew in Plan → Contacts or Settings, then track their deal memos, releases and start forms here.'}</Hint></p>}
-      </div>
-      <p className="muted small"><Hint>{'Tap a person to see their paperwork · drop a signed PDF or photo on a person to attach it · right-click (long-press) for the add menu.'}</Hint></p>
+      <p className="muted small"><Hint>{'Click a name to see and add their documents · drop a signed PDF or photo on a name to attach it.'}</Hint></p>
     </>
+  );
+}
+
+/** One person's page: rate, union, and their documents (open one to edit, sign or print it). */
+function PersonPage({ personKey, openDoc }: { personKey: string; openDoc?: string }) {
+  const { p, update, ro, addDoc, editDocs } = usePaperwork();
+  const attach = useAttach();
+  const acts = useDocActions();
+  const [open, setOpen] = useState<string | null>(openDoc ?? null);
+  const x = people(p, { contacts: true, locations: true }).find((y) => y.key === personKey);
+  if (!x) return <p className="muted pad">This person is no longer in the project.</p>;
+  const docs = docsFor(p, x.ref);
+  const missing = missingFor(p, x).filter((k) => !docs.some((dd) => dd.kind === k));
+  const everyone = people(p, { contacts: true, locations: true });
+  const setUnion = (patch: Partial<Person>) => update((dr) => {
+    const c = x.ref.kind === 'cast' ? dr.cast.find((y) => y.id === x.ref.id) : x.ref.kind === 'crew' ? dr.crew.find((y) => y.id === x.ref.id) : dr.contacts.find((y) => y.id === x.ref.id);
+    if (!c) return;
+    for (const [k, v] of Object.entries(patch)) { if (v === undefined) delete (c as Record<string, unknown>)[k]; else (c as Record<string, unknown>)[k] = v; }
+    syncPaperworkLines(dr);
+  }, 'Union');
+  const add = (k: PaperKind) => { const doc = addDoc(k, x.ref); setOpen(doc.id); };
+  const addMenu = (at: { x: number; y: number }) => openActions('Add document', kindsFor(x).map((k) => ({ label: k.label, run: () => add(k.id) })), at);
+  // Start forms already suggested above (or already tracked) need no second button.
+  const hasForms = [...docs.map((dd) => dd.kind), ...missing].some((k) => k === 'w4' || k === 'w9' || k === 'i9');
+  return (
+    <div className="pw-person">
+      <div className="pw-person-head">
+        <h2 className="pw-title">{x.name}</h2>
+        <span className="muted">{x.group}{x.role ? ` · ${x.role}` : ''}</span>
+        {unionBadge(x) && <span className="union-badge">{unionBadge(x)}</span>}{societyLetters(p, x).map((l) => <span key={l} className="union-badge society">{l}</span>)}
+      </div>
+      <div className="pw-facts">
+        {(x.ref.kind === 'cast' || x.ref.kind === 'crew' || x.ref.kind === 'location') && <div className="field"><span>{x.ref.kind === 'location' ? 'Fee' : 'Rate'}</span><RateLink target={x.ref as never} /></div>}
+        {x.group !== 'Location' && <div className="field"><span>Union</span><UnionPicker ro={ro} value={x} onChange={setUnion} /></div>}
+        {x.group !== 'Location' && <div className="field"><span>Honorary societies (letters in the credits)</span><SocietiesPicker ro={ro} value={x} onChange={setUnion} /></div>}
+      </div>
+      <div className="pw-docs-head">
+        <h3>Documents</h3>
+        <span className="spacer" />
+        {!ro && <>
+          <label className="button-like small">📎 Attach a file…<input type="file" hidden multiple accept="application/pdf,image/*,.eml,.txt" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; const r = e.target.getBoundingClientRect(); attach(x, f, { x: r.left, y: r.bottom }, setOpen); }} /></label>
+          <button className="primary small" onClick={(e) => addMenu({ x: e.clientX, y: e.clientY })}>＋ Add document</button>
+        </>}
+      </div>
+      {!ro && (missing.length > 0 || (!hasForms && x.group !== 'Location' && x.group !== 'Contact')) && (
+        <p className="pw-needs small">
+          {missing.length > 0 && <>Still needed: {missing.map((k) => <button key={k} className="small" onClick={() => add(k)}>＋ {paperLabel(k)}</button>)}</>}
+          {!hasForms && x.group !== 'Location' && x.group !== 'Contact' && (
+            <button className="small link" onClick={() => editDocs((all) => { for (const k of (docs.find((dd) => dd.kind === 'deal')?.deal?.contractor ? ['w9'] : ['w4', 'i9']) as PaperKind[]) all.push(newDoc(p, k, x.ref)); }, 'Track start forms')}>Track start forms</button>
+          )}
+        </p>
+      )}
+      <div className="doc-list license-list">
+        {docs.map((doc) => (
+          <DocCard key={doc.id} doc={doc} ro={ro} open={open === doc.id} everyone={everyone} ownPage
+            onToggle={() => setOpen(open === doc.id ? null : doc.id)} {...acts.cardProps(doc)} />
+        ))}
+        {!docs.length && <p className="muted pad"><Hint>{ro ? 'No documents yet.' : 'No documents yet. ＋ Add document makes one from a template (deal memo, release, start form…), or attach a signed PDF or photo.'}</Hint></p>}
+      </div>
+      {acts.pad}
+    </div>
   );
 }
 
 const SHORT: Partial<Record<PaperKind, string>> = { deal: 'Deal', crew: 'Agreement', talent: 'Release', appearance: 'Release', location: 'Location', nda: 'NDA', minor: 'Permit', w9: 'W-9', w4: 'W-4', i9: 'I-9', other: 'Doc' };
 const shortKind = (k: PaperKind) => SHORT[k] ?? k;
 
-// ---------------------------------------------------------------------------------- Documents
-
-function DocsView({ open, setOpen }: { open: string | null; setOpen: (id: string | null) => void }) {
-  const { p, ro, editDocs, setDoc, addDoc, update } = usePaperwork();
-  const [group, setGroup] = useState<'' | 'Deal' | 'Release' | 'Start form'>('');
-  const [status, setStatus] = useState<PaperStatus | ''>('');
+/** What a document card needs to delete, sign, print, attach and save wording, shared by both lists. */
+function useDocActions() {
+  const { p, editDocs, setDoc, update } = usePaperwork();
   const [signing, setSigning] = useState<PaperDoc | null>(null);
-  const list = p.budget.paperwork ?? [];
-  const shown = list.filter((d) => (!group || PAPER_KINDS.find((k) => k.id === d.kind)?.group === group) && (!status || d.status === status))
-    .sort((a, b) => (open === a.id ? -1 : open === b.id ? 1 : b.updated.localeCompare(a.updated)));
-  const everyone = people(p, { contacts: true, locations: true });
-  const addMenu = (at: { x: number; y: number }) => openActions('New document', PAPER_KINDS.map((k) => ({
-    label: k.label, run: () => {
-      const first = everyone.find((x) => (k.id === 'location' ? x.group === 'Location' : x.group === 'Cast' || x.group === 'Crew'));
-      if (!first) { toast('Add cast, crew or a location first'); return; }
-      const doc = addDoc(k.id, first.ref); setOpen(doc.id);
-    },
-  })), at);
   const remove = async (doc: PaperDoc) => {
     if (!(await askConfirm(`Delete “${doc.title}”?`, { message: doc.kind === 'deal' ? 'Its kit fee line leaves the budget; the person’s rate stays.' : 'Its attached file and signature go too.' }))) return;
     editDocs((all) => { const i = all.findIndex((x) => x.id === doc.id); if (i >= 0) all.splice(i, 1); }, 'Delete paperwork');
@@ -258,7 +305,34 @@ function DocsView({ open, setOpen }: { open: string | null; setOpen: (id: string
     toast(`Signed by ${r.name}`);
   };
   const pdf = async (doc: PaperDoc) => (await paperDocPdfAsync(useStore.getState().project!, doc)).save(`${safeName(doc.title)}.pdf`);
+  const cardProps = (doc: PaperDoc) => ({
+    set: (patch: Partial<PaperDoc>, label?: string | null) => setDoc(doc.id, patch, label),
+    onRemove: () => void remove(doc), onSign: () => setSigning(doc), onPdf: () => void pdf(doc),
+    onAttach: async (files: File[]) => { const f = okFiles(files)[0]; if (!f) { toast('Attach a PDF, photo or email'); return; } setDoc(doc.id, { fileId: await putMedia(p.id, f), status: isForm(doc.kind) ? 'received' : doc.status === 'draft' || doc.status === 'sent' ? 'signed' : doc.status }, 'Attach file'); },
+    onSaveTemplate: (text: string) => update((d) => { d.budget.templates = { ...d.budget.templates, [doc.kind]: text }; }, 'Save template'),
+  });
+  const pad = signing && <SignaturePad title={`Sign: ${signing.title}`} text={docText(p, signing)} defaultName={personOf(p, signing.person)?.name.replace(/^\(.*\)$/, '') ?? ''} onCancel={() => setSigning(null)} onDone={(r) => void sign(signing, r)} />;
+  return { cardProps, pad };
+}
 
+// ---------------------------------------------------------------------------------- Documents
+
+function DocsView({ open, setOpen }: { open: string | null; setOpen: (id: string | null) => void }) {
+  const { p, ro, addDoc } = usePaperwork();
+  const [group, setGroup] = useState<'' | 'Deal' | 'Release' | 'Start form'>('');
+  const [status, setStatus] = useState<PaperStatus | ''>('');
+  const list = p.budget.paperwork ?? [];
+  const shown = list.filter((d) => (!group || PAPER_KINDS.find((k) => k.id === d.kind)?.group === group) && (!status || d.status === status))
+    .sort((a, b) => (open === a.id ? -1 : open === b.id ? 1 : b.updated.localeCompare(a.updated)));
+  const everyone = people(p, { contacts: true, locations: true });
+  const addMenu = (at: { x: number; y: number }) => openActions('New document', PAPER_KINDS.map((k) => ({
+    label: k.label, run: () => {
+      const first = everyone.find((x) => (k.id === 'location' ? x.group === 'Location' : x.group === 'Cast' || x.group === 'Crew'));
+      if (!first) { toast('Add cast, crew or a location first'); return; }
+      const doc = addDoc(k.id, first.ref); setOpen(doc.id);
+    },
+  })), at);
+  const acts = useDocActions();
   return (
     <div onDoubleClick={(e) => { if (!ro && (e.target as HTMLElement).classList.contains('doc-list')) addMenu({ x: e.clientX, y: e.clientY }); }}>
       <div className="toolbar flat wrap">
@@ -269,20 +343,18 @@ function DocsView({ open, setOpen }: { open: string | null; setOpen: (id: string
       <div className="doc-list license-list">
         {shown.map((doc) => (
           <DocCard key={doc.id} doc={doc} ro={ro} open={open === doc.id} everyone={everyone}
-            onToggle={() => setOpen(open === doc.id ? null : doc.id)} set={(patch, label) => setDoc(doc.id, patch, label)}
-            onRemove={() => void remove(doc)} onSign={() => setSigning(doc)} onPdf={() => void pdf(doc)}
-            onAttach={async (files) => { const f = okFiles(files)[0]; if (!f) { toast('Attach a PDF, photo or email'); return; } setDoc(doc.id, { fileId: await putMedia(p.id, f), status: isForm(doc.kind) ? 'received' : doc.status === 'draft' || doc.status === 'sent' ? 'signed' : doc.status }, 'Attach file'); }}
-            onSaveTemplate={(text) => update((d) => { d.budget.templates = { ...d.budget.templates, [doc.kind]: text }; }, 'Save template')} />
+            onToggle={() => setOpen(open === doc.id ? null : doc.id)} {...acts.cardProps(doc)} />
         ))}
         {!shown.length && <p className="muted pad"><Hint>{list.length ? 'Nothing matches these filters.' : 'No documents yet. Add one with ＋ Document (or double-click here), or open a person in People.'}</Hint></p>}
       </div>
-      {signing && <SignaturePad title={`Sign: ${signing.title}`} text={docText(p, signing)} defaultName={personOf(p, signing.person)?.name.replace(/^\(.*\)$/, '') ?? ''} onCancel={() => setSigning(null)} onDone={(r) => void sign(signing, r)} />}
+      {acts.pad}
     </div>
   );
 }
 
-function DocCard({ doc, ro, open, everyone, onToggle, set, onRemove, onSign, onPdf, onAttach, onSaveTemplate }: {
-  doc: PaperDoc; ro: boolean; open: boolean; everyone: Person[]; onToggle: () => void; set: (patch: Partial<PaperDoc>, label?: string | null) => void;
+function DocCard({ doc, ro, open, everyone, ownPage, onToggle, set, onRemove, onSign, onPdf, onAttach, onSaveTemplate }: {
+  /** `ownPage`: shown on its person's page, so it's titled by what it is, not who it's for. */
+  doc: PaperDoc; ro: boolean; open: boolean; everyone: Person[]; ownPage?: boolean; onToggle: () => void; set: (patch: Partial<PaperDoc>, label?: string | null) => void;
   onRemove: () => void; onSign: () => void; onPdf: () => void; onAttach: (f: File[]) => void; onSaveTemplate: (text: string) => void;
 }) {
   const p = useProject();
@@ -295,8 +367,10 @@ function DocCard({ doc, ro, open, everyone, onToggle, set, onRemove, onSign, onP
   return (
     <div className={`license-card paper-card st-${doc.status} ${open ? 'open' : ''}`}>
       <div className="license-head" onClick={onToggle} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onToggle(); }}>
-        <span className="chip small">{paperLabel(doc.kind)}</span>
-        <b className="grow">{who?.name ?? <span className="muted">Nobody</span>}<span className="muted"> {who?.role}</span></b>
+        {ownPage ? <b className="grow">{paperLabel(doc.kind)}{doc.fileId && <span className="muted small"> · file attached</span>}</b> : <>
+          <span className="chip small">{paperLabel(doc.kind)}</span>
+          <b className="grow">{who?.name ?? <span className="muted">Nobody</span>}<span className="muted"> {who?.role}</span></b>
+        </>}
         {signed && <span className="muted small">✍ {formatDate(doc.signature!.at.slice(0, 10))}</span>}
         <span className={`doc-status s-${doc.status}`}>{statusesFor(doc.kind).find((s) => s.id === doc.status)?.label ?? doc.status}</span>
         <span className="muted">{open ? '▾' : '▸'}</span>

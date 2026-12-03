@@ -319,3 +319,33 @@
 .strip .s-actions input[type=time] { background: transparent; color: inherit; color-scheme: light; border: 1px solid currentColor; border-radius: 4px; font-size: 12px; font-weight: 600; height: 22px; width: 104px; }
 .strip .s-time.fixed { opacity: 1; font-weight: 700; }
 .strip .s-time.fixed::before { content: "◷ "; }
+
+/* Cast & crew (was Paperwork): a plain list of people; a name opens that person's page of documents. */
+.pw .pw-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.pw .pw-head input[type=search] { width: 220px; }
+.pw .pw-title { font-size: 22px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+.pw .pw-back { display: inline-block; margin: 0 0 10px; font-size: 14px; }
+.pw .pw-group { margin-top: 22px; max-width: 900px; }
+.pw .pw-group h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.pw .pw-fold { color: var(--muted); font: inherit; text-transform: inherit; letter-spacing: inherit; }
+.pw .pw-list { list-style: none; margin: 0; padding: 0; }
+.pw .pw-list li + li { border-top: 1px solid var(--hairline); }
+.pw .pw-list li.drop-hover { background: var(--accent-tint); border-radius: 8px; }
+.pw .pw-row { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 11px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.pw .pw-row:hover { background: var(--panel-2); }
+.pw .pw-row:active { background: var(--accent-tint); }
+.pw .pw-name { font-weight: 600; font-size: 15px; }
+.pw .pw-row:hover .pw-name { color: var(--accent); }
+.pw .pw-role { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.pw .pw-status { font-size: 13px; white-space: nowrap; }
+.pw .pw-status.todo { color: #d97706; }
+.pw .pw-status.done { color: #16a34a; }
+.pw .pw-status.none { color: var(--faint); }
+.pw .pw-chev { color: var(--faint); font-size: 18px; line-height: 1; }
+@media (hover: none) { .pw .pw-row:hover { background: transparent; } .pw .pw-row:hover .pw-name { color: inherit; } }
+.pw .pw-person { max-width: 900px; }
+.pw .pw-person-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pw .pw-facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 16px 0 8px; }
+.pw .pw-docs-head { display: flex; align-items: center; gap: 8px; margin-top: 22px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+.pw .pw-docs-head h3 { margin: 0; font-size: 16px; }
+.pw .pw-needs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); margin: 10px 0; }
