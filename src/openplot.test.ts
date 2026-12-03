@@ -266,3 +266,47 @@ describe('light beams', () => {
     expect(far(beamPoints({ x: 0, y: 0 }, 0, 60, 9, [wall], [{ x: 5, y: 0, w: 2, h: 0.5, rot: 90 }]))).toBeCloseTo(9);
   });
 });
+
+describe('open and closed doors', () => {
+  it('a shot can open or close a set door for itself; the set and other shots keep theirs', () => {
+    const p = sample();
+    const { plan, a, b } = scene17(p);
+    const set = setById(p, plan.setId)!;
+    const door = set.elements.find((e) => e.kind === 'door')!;
+    plan.shots![a.id].doors = { [door.id]: true };
+    expect(placedSetElements(set, undefined, plan.shots![a.id].doors).find((e) => e.id === door.id)!.closed).toBe(true);
+    expect(placedSetElements(set, undefined, plan.shots![b.id]?.doors).find((e) => e.id === door.id)!.closed).toBeUndefined();
+    expect(composedPlan(p, plan, a.id).elements.find((e) => e.id === door.id)!.closed).toBe(true);
+    expect(door.closed).toBeUndefined();
+    // Shut in the set, opened for one shot.
+    door.closed = true;
+    expect(placedSetElements(set, undefined, { [door.id]: false }).find((e) => e.id === door.id)!.closed).toBeUndefined();
+    // A copy of a shot keeps its doors.
+    expect(copyDiagram(plan.shots![a.id], 'new').doors).toEqual({ [door.id]: true });
+  });
+
+  it('a closed door stops light and the camera like a wall; an open one lets it through', async () => {
+    const { beamPoints, lightStops, sightReach, wallBetween, doorClosedPath } = await import('./visualize/planShapes');
+    const wall = { kind: 'wall' as const, ...wallBetween({ x: 5, y: -10 }, { x: 5, y: 10 }) };
+    const door = { kind: 'door' as const, x: 5, y: 0, w: 3, h: 0.5, rot: 90 };
+    const far = (pts: { x: number; y: number }[]) => Math.max(...pts.map((q) => q.x));
+    const open = lightStops([wall, door]);
+    expect(far(beamPoints({ x: 0, y: 0 }, 0, 20, 9, open.walls, open.openings))).toBeCloseTo(9);
+    expect(sightReach({ x: 0, y: 0 }, 0, 9, open.walls, open.openings)).toBeCloseTo(9);
+    const shut = lightStops([wall, { ...door, closed: true }]);
+    expect(shut.openings).toHaveLength(0);
+    expect(far(beamPoints({ x: 0, y: 0 }, 0, 20, 9, shut.walls, shut.openings))).toBeCloseTo(4.75);
+    // A shut door on its own (no wall behind it) still stops the light.
+    const alone = lightStops([{ ...door, closed: true }]);
+    expect(sightReach({ x: 0, y: 0 }, 0, 9, alone.walls, alone.openings)).toBeCloseTo(4.75);
+    expect(doorClosedPath(door)).toBe('M 3.5 0 L 6.5 0');
+  });
+
+  it('the printed plan draws a closed door without its swing', async () => {
+    const { planSvg } = await import('./visualize/planImage');
+    const mk = (closed?: boolean) => planSvg({ id: 'p', sceneId: 's', elements: [{ id: 'd', kind: 'door', label: 'Front', x: 0, y: 0, w: 3, h: 0.5, rot: 0, ...(closed ? { closed } : {}) }] }).svg;
+    expect(mk()).toContain('stroke-dasharray="0.3 0.2"');
+    expect(mk(true)).not.toContain('stroke-dasharray="0.3 0.2"');
+    expect(mk(true)).toContain('stroke-width="0.14"');
+  });
+});

@@ -26,16 +26,30 @@ export function diagramOf(p: Pick<Project, 'plans'>, shotId: Id, prefer?: SceneP
   return undefined;
 }
 
-/** The set's elements as they stand in a shot: furniture the shot moved is where the shot put it. */
-export function placedSetElements(set: PlanSet | undefined, moved?: ShotDiagram['moved']): PlanElement[] {
+/**
+ * The set's elements as they stand in a shot: furniture the shot moved is where the shot put it, and
+ * doors the shot opened or shut are as the shot has them.
+ */
+export function placedSetElements(set: PlanSet | undefined, moved?: ShotDiagram['moved'], doors?: ShotDiagram['doors']): PlanElement[] {
   if (!set) return [];
-  return set.elements.map((e) => (isFurniture(e) && moved?.[e.id] ? { ...e, ...moved[e.id] } : e));
+  return set.elements.map((e) => {
+    if (isFurniture(e) && moved?.[e.id]) return { ...e, ...moved[e.id] };
+    if (e.kind === 'door' && doors && e.id in doors && !!doors[e.id] !== !!e.closed) {
+      const { closed: _c, ...rest } = e; // eslint-disable-line @typescript-eslint/no-unused-vars
+      return doors[e.id] ? { ...rest, closed: true } : rest;
+    }
+    return e;
+  });
 }
 
 /** A copy of a diagram for another shot: new ids, cameras belong to the new shot, moved furniture kept. */
-export function copyDiagram(src: Pick<ShotDiagram, 'elements' | 'moved'> | undefined, shotId: Id | undefined): ShotDiagram {
+export function copyDiagram(src: Pick<ShotDiagram, 'elements' | 'moved' | 'doors'> | undefined, shotId: Id | undefined): ShotDiagram {
   const elements = (src?.elements ?? []).map((e) => ({ ...clone(e), id: newId(), ...(e.kind === 'camera' ? { shotId } : {}) }));
-  return { elements, ...(src?.moved && Object.keys(src.moved).length ? { moved: clone(src.moved) } : {}) };
+  return {
+    elements,
+    ...(src?.moved && Object.keys(src.moved).length ? { moved: clone(src.moved) } : {}),
+    ...(src?.doors && Object.keys(src.doors).length ? { doors: { ...src.doors } } : {}),
+  };
 }
 
 /**
@@ -50,7 +64,7 @@ export function composedPlan(p: Pick<Project, 'plans' | 'sets'>, plan: ScenePlan
   return {
     id: plan.id,
     sceneId: plan.sceneId,
-    elements: [...placedSetElements(set, found?.diagram.moved), ...own],
+    elements: [...placedSetElements(set, found?.diagram.moved, found?.diagram.doors), ...own],
     backgroundId: set?.backgroundId ?? plan.backgroundId,
     bgWidth: set?.backgroundId ? set.bgWidth : plan.bgWidth,
     bgOpacity: set?.backgroundId ? set.bgOpacity : plan.bgOpacity,

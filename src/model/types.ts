@@ -1144,6 +1144,8 @@ export interface PlanElement {
   hinge?: 'left' | 'right' | 'double';
   /** Doors: opens to the other side of the wall. */
   swingFlip?: boolean;
+  /** Doors: shut (open when not set). A shut door stops light and the camera's view like a wall. */
+  closed?: boolean;
 }
 
 /**
@@ -1173,6 +1175,8 @@ export interface ShotDiagram {
   elements: PlanElement[];
   /** Set furniture moved for this shot only, by the set element's id. */
   moved?: Record<Id, { x: number; y: number; rot: number }>;
+  /** Set doors opened or shut for this shot only, by the door's id (true = shut). */
+  doors?: Record<Id, boolean>;
 }
 
 /**

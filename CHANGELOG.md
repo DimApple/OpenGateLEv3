@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **OpenPlot: open and closed doors** (owner request; format 11). A door now has **Open / Closed**. On the Set tab it says how the door starts; in a shot, click a set door and switch it for **that shot only** (or right-click it), the same way a shot can move furniture. A closed door is drawn as a solid leaf across the opening with no swing, and it **stops light beams and the camera's frame lines** like a wall, even with no wall behind it. Open doors and windows still let light through. The scene's shot-plans PDF lists doors a shot opened or closed. Upgrade step 11 changes nothing (no setting = open, as before).
 - **OpenPlot: furniture shapes, real doors, drag to resize** (owner feedback while blocking).
   - Furniture and props can be **rectangular, round or L-shaped** (turn an L to face any way).
   - Doors: **hinge on the left or right, or double doors**, and **Flip swing** to open them to the other side of the wall, so a pair of doors opening outward is possible. The swing is drawn as a standard plan symbol (open leaf and arc).

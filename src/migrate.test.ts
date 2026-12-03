@@ -249,6 +249,15 @@ describe('version 9 → 10: character colours on plans', () => {
   });
 });
 
+describe('step 11: open and shut doors', () => {
+  it('the step changes nothing (no setting = open, as every door was drawn before)', () => {
+    const p = { ...json(buildSampleProduction()), schemaVersion: 10 };
+    const out = structuredClone(p);
+    step(11).up(out);
+    expect(out).toEqual(p);
+  });
+});
+
 describe('a project saved by a newer version of the app', () => {
   it('keeps its version number and the data this version does not understand', () => {
     const newer = { ...json(buildSampleProduction()), schemaVersion: SCHEMA_VERSION + 3, lightingSetups: [{ id: 'x', name: 'Night key' }] };

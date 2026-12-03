@@ -305,3 +305,11 @@
 .color-mixer .cm-channel input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 1px solid rgba(0,0,0,.35); }
 .color-mixer .cm-channel input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 1px solid rgba(0,0,0,.35); }
 .color-mixer .cm-num { width: 62px; padding-right: 4px; }
+
+/* OpenPlot: a closed door's leaf across the opening, and the Open / Closed switch. */
+.designer-canvas .door-leaf { fill: none; stroke: var(--text); stroke-width: 0.14; stroke-linecap: round; }
+.designer-canvas .el.from-set .door-leaf { stroke: var(--muted); }
+.designer-side .op-door-state { display: inline-flex; align-self: flex-start; width: max-content; max-width: max-content; margin-top: 6px; border: 1px solid var(--hairline); border-radius: 8px; overflow: hidden; }
+.op-door-state button { border: 0; border-radius: 0; background: transparent; padding: 4px 12px; color: var(--muted); }
+.op-door-state button + button { border-left: 1px solid var(--hairline); }
+.op-door-state button.on { background: var(--accent-tint); color: var(--accent); }

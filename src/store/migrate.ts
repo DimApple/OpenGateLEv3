@@ -83,6 +83,13 @@ export const MIGRATIONS: Migration[] = [
     // there is nothing to convert; a map already there (after a round trip through 1.0.2) is kept.
     up: () => {},
   },
+  {
+    to: 11,
+    label: 'Open and shut doors',
+    // New optional fields: a door's `closed`, and a shot's `doors` (doors opened or shut for that shot).
+    // Not set means open, which is how every door was drawn before, so there is nothing to convert.
+    up: () => {},
+  },
 ];
 
 /** The format version a saved project says it has (0 when unknown, e.g. very old files). */

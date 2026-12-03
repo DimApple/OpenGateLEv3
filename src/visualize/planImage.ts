@@ -1,4 +1,4 @@
-import { beamPoints, doorSwingPath, furniturePath, sightReach } from './planShapes';
+import { beamPoints, doorClosedPath, doorSwingPath, furniturePath, lightStops, sightReach } from './planShapes';
 import { actorColor, actorSize, footprint, placeLabels } from './openplot';
 import type { PlanElement, Project, ScenePlan } from '../model/types';
 import { fovDeg, kelvinColor, sensorOf } from './plan';
@@ -24,7 +24,7 @@ function at(el: PlanElement, pos: number): { x: number; y: number; rot: number }
 /** SVG markup of a plan. `cameraId` is highlighted; `pos` is its move position. */
 export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: 'ft' | 'm' = 'ft', colors: Pick<Project, 'characterColors'> = {}, frame: { pad?: number; aspect?: number } = {}): { svg: string; w: number; h: number } {
   const els = plan.elements;
-  const walls = els.filter((e) => e.kind === 'wall'), openings = els.filter((e) => e.kind === 'door' || e.kind === 'window');
+  const { walls, openings } = lightStops(els);
   const pts = els.flatMap((e) => [{ x: e.x, y: e.y }, ...(e.path ?? [])]);
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
   const pad = frame.pad ?? 5;
@@ -59,7 +59,9 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
       const w = e.w ?? 3, h = e.h ?? 0.5;
       const fill = e.kind === 'wall' ? INK : e.kind === 'window' ? '#93c5fd' : '#d1d5db';
       const outline = e.kind === 'prop' ? `<path d="${furniturePath(e)}" fill="${fill}" stroke="${INK}" stroke-width="0.05"/>` : `<rect x="${e.x - w / 2}" y="${e.y - h / 2}" width="${w}" height="${h}" fill="${fill}" stroke="${INK}" stroke-width="0.05"/>`;
-      const swing = e.kind === 'door' ? `<path d="${doorSwingPath(e)}" fill="none" stroke="${INK}" stroke-width="0.05" stroke-dasharray="0.3 0.2"/>` : '';
+      const swing = e.kind !== 'door' ? ''
+        : e.closed ? `<path d="${doorClosedPath(e)}" fill="none" stroke="${INK}" stroke-width="0.14"/>`
+        : `<path d="${doorSwingPath(e)}" fill="none" stroke="${INK}" stroke-width="0.05" stroke-dasharray="0.3 0.2"/>`;
       out.push(`<g transform="rotate(${e.rot} ${e.x} ${e.y})">${outline}${swing}</g>`);
       if (e.kind !== 'wall') spotLabel(e, '#4b5563', LS * 0.9);
     }

@@ -15,7 +15,7 @@ import { prepareImage } from '../storyboard/images';
 import { isPdf, pdfFirstPageImage } from '../../io/pdfImage';
 import { blankShot } from '../ShotsTab';
 import { FOCALS, KIND_LABEL, LIGHT_TYPES, SENSORS, fovDeg, kelvinColor, newElement, newPlan, sensorOf, shotTypeFor, syncMoveFrames } from '../../visualize/plan';
-import { DOOR_HINGES, FURNITURE_SHAPES, doorSwingPath, furniturePath, beamPoints, isSized, nearestCorner, resizeTo, roomWalls, sightReach, snapIntoWall, snapWallLength, snapWallMove, wallBetween } from '../../visualize/planShapes';
+import { DOOR_HINGES, FURNITURE_SHAPES, doorClosedPath, doorSwingPath, lightStops, furniturePath, beamPoints, isSized, nearestCorner, resizeTo, roomWalls, sightReach, snapIntoWall, snapWallLength, snapWallMove, wallBetween } from '../../visualize/planShapes';
 import { actorColor, actorSize, characterKey, copyDiagram, diagramOf, footprint, storyboardPlan, isFurniture, newSet, nextCharacterColor, placeLabels, placedSetElements, planOf, setById, setNameFrom, type LabelSpot } from '../../visualize/openplot';
 import { ColorMixer } from '../../components/ColorMixer';
 import { newId } from '../../model/ids';
@@ -85,7 +85,7 @@ export function ShotDesignerTab() {
   /** What this tab edits. */
   const own: PlanElement[] = onSet ? set?.elements ?? [] : onScene ? plan?.elements ?? [] : found?.diagram.elements ?? [];
   /** The set, shown under a shot (with that shot's furniture moves). */
-  const backdrop: PlanElement[] = onSet ? [] : placedSetElements(set, shot ? found?.diagram.moved : undefined);
+  const backdrop: PlanElement[] = onSet ? [] : placedSetElements(set, shot ? found?.diagram.moved : undefined, shot ? found?.diagram.doors : undefined);
   const movable = (el: PlanElement) => !!shot && isFurniture(el);
   const bgId = set?.backgroundId ?? plan?.backgroundId;
   const bgWidth = (set?.backgroundId ? set.bgWidth : plan?.bgWidth) ?? 40;
@@ -161,6 +161,7 @@ export function ShotDesignerTab() {
             { head: 'Lights', items: els.filter((e) => e.kind === 'light').map((l) => `${l.lightType ?? 'Light'}${l.kelvin ? ` · ${l.kelvin}K` : ''}${l.label && l.label !== 'Light' ? ` · ${l.label}` : ''}`) },
             { head: 'Props', items: els.filter((e) => e.kind === 'prop').map((e) => name(e)) },
             { head: 'Furniture moved', items: (set?.elements ?? []).filter((e) => dg?.moved?.[e.id]).map((e) => name(e, true)) },
+            { head: 'Doors', items: (set?.elements ?? []).filter((e) => e.kind === 'door' && dg?.doors && e.id in dg.doors).map((e) => `${name(e, true)} · ${dg!.doors![e.id] ? 'closed' : 'open'}`) },
           ],
           image: pic ? await picture(pic.plan) : undefined,
         });
@@ -264,8 +265,8 @@ export function ShotDesignerTab() {
     if (!el.character) { setEl(el.id, { color: hex }, label); return; }
     write((dr) => { dr.characterColors ??= {}; dr.characterColors[characterKey(el.character!)] = hex; }, label);
   };
-  const walls = useMemo(() => [...backdrop, ...own].filter((e) => e.kind === 'wall'), [backdrop, own]); // eslint-disable-line react-hooks/exhaustive-deps
-  const openings = useMemo(() => [...backdrop, ...own].filter((e) => e.kind === 'door' || e.kind === 'window'), [backdrop, own]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Walls and shut doors stop light and the camera's view; windows and open doors let it through.
+  const { walls, openings } = useMemo(() => lightStops([...backdrop, ...own]), [backdrop, own]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Adds walls drawn with the room or wall tool (corners on the walls' centre lines). */
   const addWalls = (corners: Pt[], closed: boolean) => {
@@ -303,12 +304,27 @@ export function ShotDesignerTab() {
     }, label);
   };
   const putBack = (id: string) => shot && write((dr, pl) => { const dg = ensureDiagram(dr, pl, shot.id); if (dg.moved) delete dg.moved[id]; }, 'Put furniture back');
+  /** Opens or shuts a set door for this shot only. Back to how the set has it, the shot keeps nothing. */
+  const setShotDoor = (id: string, closed: boolean) => {
+    const inSet = set?.elements.find((x) => x.id === id);
+    if (!shot || !inSet) return;
+    write((dr, pl) => {
+      const dg = ensureDiagram(dr, pl, shot.id);
+      if (closed === !!inSet.closed) { if (dg.doors) delete dg.doors[id]; }
+      else (dg.doors ??= {})[id] = closed;
+      if (dg.doors && !Object.keys(dg.doors).length) delete dg.doors;
+    }, closed ? 'Close door' : 'Open door');
+  };
 
   /** Right-click / long-press menu for an item on the plan. */
   const itemMenu = (el: PlanElement, at: { x: number; y: number }) => {
     if (ro) return;
     setSel(el.id);
     if (!own.some((x) => x.id === el.id)) {
+      if (el.kind === 'door' && shot) {
+        openActions(el.label || 'Door', [{ label: el.closed ? 'Open it for this shot' : 'Close it for this shot', run: () => setShotDoor(el.id, !el.closed) }], at);
+        return;
+      }
       if (!movable(el)) return;
       openActions(el.label || 'Furniture', [
         { label: 'Turn left 15°', run: () => moveFurniture(el.id, { rot: el.rot - 15 }, 'Rotate') },
@@ -684,9 +700,12 @@ export function ShotDesignerTab() {
             <g className="grid">{grid}</g>
             {backdrop.map((el) => {
               const canMove = movable(el) && !ro;
-              return <ElementView key={`s${el.id}`} el={el} spot={labels.get(el.id)} u={u} coarse={coarse} sight={sight} beam={beam} color={actorColor(p, el)} onSet={false} locked={!canMove} fromSet selected={el.id === sel}
-                moved={!!found?.diagram.moved?.[el.id]}
-                onDown={(e, kind) => canMove && kind !== 'length' && kind !== 'depth' && onDown(e, { id: el.id, kind })} onMenu={(at) => canMove && itemMenu(el, at)} />;
+              // A set door can be picked in a shot, to open or shut it for that shot (not moved).
+              const pick = !canMove && !!shot && el.kind === 'door';
+              return <ElementView key={`s${el.id}`} el={el} spot={labels.get(el.id)} u={u} coarse={coarse} sight={sight} beam={beam} color={actorColor(p, el)} onSet={false} locked={!canMove && !pick} still={pick} fromSet selected={el.id === sel}
+                moved={!!found?.diagram.moved?.[el.id] || (found?.diagram.doors ? el.id in found.diagram.doors : false)}
+                onDown={(e, kind) => { if (pick) { e.stopPropagation(); setSel(el.id); return; } if (canMove && kind !== 'length' && kind !== 'depth') onDown(e, { id: el.id, kind }); }}
+                onMenu={(at) => (canMove || pick) && itemMenu(el, at)} />;
             })}
             {own.filter((x) => x.path?.length).map((el) => (
               <g key={`p${el.id}`} className="path">
@@ -754,6 +773,13 @@ export function ShotDesignerTab() {
         {selected && selectedIsOwn ? (
           <Inspector el={selected} ro={ro} scene={scene!} onSet={onSet} color={actorColor(p, selected)} onColor={(hex, label) => setActorColor(selected, hex, label)}
             actors={own.filter((a) => a.kind === 'actor')} onChange={(patch, label) => setEl(selected.id, patch, label)} onRemove={() => remove(selected)} onAddPoint={() => addMovePoint(selected)} />
+        ) : selected && shot && selected.kind === 'door' ? (
+          <div className="inspector pad">
+            <div className="side-head"><b>{selected.label || 'Door'}</b></div>
+            <DoorState closed={!!selected.closed} ro={ro} onChange={(closed) => setShotDoor(selected.id, closed)} />
+            <p className="muted small">Door from the set{found?.diagram.doors && selected.id in found.diagram.doors ? `, ${selected.closed ? 'closed' : 'opened'} for this shot.` : '. Open or close it here for this shot only.'} A closed door stops light and the camera's frame lines.</p>
+            <button className="small link" onClick={() => setTab('set')}>Edit it on the Set tab</button>
+          </div>
         ) : selected && shot ? (
           <div className="inspector pad">
             <div className="side-head"><b>{selected.label || 'Furniture'}</b></div>
@@ -828,8 +854,9 @@ function zoomCss(u: number, coarse: boolean): string {
 /** A distance for the plan: 8.5 ft, or 2.6 m. */
 const fmtDist = (ft: number, unit: 'ft' | 'm') => `${Math.round(showDistance(ft, unit) * 10) / 10} ${unit}`;
 
-function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSet, moved, resizable, u, coarse, sight, beam, color }: {
-  el: PlanElement; spot?: LabelSpot; selected: boolean; onSet: boolean; locked?: boolean; fromSet?: boolean; moved?: boolean; resizable?: boolean;
+function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, still, fromSet, moved, resizable, u, coarse, sight, beam, color }: {
+  /** `still`: can be picked but not moved or turned (a set door in a shot). */
+  el: PlanElement; spot?: LabelSpot; selected: boolean; onSet: boolean; locked?: boolean; still?: boolean; fromSet?: boolean; moved?: boolean; resizable?: boolean;
   u: number; coarse: boolean; sight: (o: { x: number; y: number }, deg: number) => number; beam: (o: { x: number; y: number }, deg: number) => string; color: string;
   onDown: (e: React.PointerEvent, kind: 'move' | 'rotate' | 'length' | 'depth' | 'size') => void; onMenu: (at: { x: number; y: number }) => void;
 }) {
@@ -884,7 +911,7 @@ function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSe
         {el.kind === 'prop'
           ? <path className="shape prop" d={furniturePath(el)} style={{ fill: el.color }} />
           : <rect className={`shape ${el.kind}`} x={el.x - w / 2} y={el.y - h / 2} width={w} height={h} style={{ fill: el.color }} />}
-        {el.kind === 'door' && <path className="door-swing" d={doorSwingPath(el)} />}
+        {el.kind === 'door' && (el.closed ? <path className="door-leaf" d={doorClosedPath(el)} /> : <path className="door-swing" d={doorSwingPath(el)} />)}
         {selected && !locked && resizable && isSized(el) && <>
           {/* Just outside the edges, so the middle of a thin wall or door is still for moving it. */}
           {sq(el.x + w / 2 + (coarse ? 14 : 9) * u, el.y, 'length', 'Drag to change the length')}
@@ -901,13 +928,23 @@ function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, fromSe
       <title>{el.label ? `${el.label} (${title})` : title}{locked && fromSet ? ' · part of the set' : ''}</title>
       {body}
       {label}
-      {selected && !locked && el.kind !== 'text' && (
+      {selected && !locked && !still && el.kind !== 'text' && (
         <g className="rot-handle" onPointerDown={(e) => { e.stopPropagation(); onDown(e, 'rotate'); }}>
           <line x1={el.x} y1={el.y} x2={handle.x} y2={handle.y} />
           <circle cx={handle.x} cy={handle.y} r={hr} />
         </g>
       )}
     </g>
+  );
+}
+
+/** Open or closed, as two buttons side by side. */
+function DoorState({ closed, ro, onChange }: { closed: boolean; ro: boolean; onChange: (closed: boolean) => void }) {
+  return (
+    <div className="op-door-state" role="group" aria-label="Door open or closed">
+      <button className={!closed ? 'on' : ''} aria-pressed={!closed} disabled={ro} onClick={() => closed && onChange(false)}>Open</button>
+      <button className={closed ? 'on' : ''} aria-pressed={closed} disabled={ro} onClick={() => !closed && onChange(true)}>Closed</button>
+    </div>
   );
 }
 
@@ -991,6 +1028,8 @@ function Inspector({ el, ro, scene, onSet, color, onColor, actors, onChange, onR
             </select>
             {!ro && <button className="small" onClick={() => onChange({ swingFlip: el.swingFlip ? undefined : true }, 'Flip door swing')} title="Open to the other side of the wall">⇅ Flip swing</button>}
           </div>
+          <DoorState closed={!!el.closed} ro={ro} onChange={(closed) => onChange({ closed: closed || undefined }, closed ? 'Close door' : 'Open door')} />
+          {onSet && <p className="muted small">How the door starts. Any shot can open or close it for itself.</p>}
         </div>
       )}
       {isSized(el) && <p className="muted small">Drag the small squares on the plan to change the length and depth.</p>}

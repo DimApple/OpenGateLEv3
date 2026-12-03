@@ -55,6 +55,25 @@ export function doorSwingPath(e: Pick<PlanElement, 'x' | 'y' | 'w' | 'hinge' | '
   return leaf(x0, w, 1);
 }
 
+/** A shut door: its leaf (or two leaves) lying across the opening, along the door's middle. */
+export function doorClosedPath(e: Pick<PlanElement, 'x' | 'y' | 'w' | 'hinge'>): string {
+  const w = e.w ?? 3, x0 = e.x - w / 2, x1 = e.x + w / 2, y = e.y;
+  const line = `M ${f(x0)} ${f(y)} L ${f(x1)} ${f(y)}`;
+  // Double doors meet in the middle: a short mark shows the join.
+  return e.hinge === 'double' ? `${line} M ${f(e.x)} ${f(y - 0.2)} L ${f(e.x)} ${f(y + 0.2)}` : line;
+}
+
+/**
+ * What stops light and the camera's view, from everything on a plan: walls and shut doors stop it;
+ * windows and open doors let it through the wall they sit in.
+ */
+export function lightStops<E extends Pick<PlanElement, 'kind' | 'closed'>>(els: E[]): { walls: E[]; openings: E[] } {
+  return {
+    walls: els.filter((e) => e.kind === 'wall' || (e.kind === 'door' && e.closed)),
+    openings: els.filter((e) => e.kind === 'window' || (e.kind === 'door' && !e.closed)),
+  };
+}
+
 /** Things whose length and depth can be changed by dragging. */
 export const isSized = (e: Pick<PlanElement, 'kind'>) => e.kind === 'prop' || e.kind === 'wall' || e.kind === 'door' || e.kind === 'window';
 
