@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Budget, rebuilt to be simple** (owner: "rebuild the budget, make it a simple thing. But it needs to be comprehensive too"). One column instead of a top sheet beside a cut-off table, and one ⋯ menu instead of eleven buttons and a five-way View menu.
+  - **At the top:** what the budget comes to, what's been spent (from Expenses) and what's left, with a bar; under/over your target and what's still to raise.
+  - **Categories** (Cast, Camera, Locations…) show their total and, once money is spent in them, how much. Click one to open its lines, written out in words: "4 days × $257/day + $350 fringes = $1,378", so every sum adds up on screen. Click a line to edit it: what, how long, how many, cost of one. Prep, overtime, parts and notes sit one click further in. Empty categories are tucked away; ＋ Category and ＋ Line add your own.
+  - **At the bottom:** categories, contingency (change the % right there), insurance and credits, total.
+  - **Nothing was removed.** Templates, the guided setup, importing, update from the breakdown, versions, top-down targets, the cost report, PDF / Excel and budget settings are all in ⋯. Account numbers are no longer shown on screen (still in the PDF and Excel). The separate "Actual spending" view is gone because planned-vs-spent is now on the main screen.
+
 ## Levi Edition 1.1.0-alpha.8
 
 - **Cast & crew: add and edit people right there** (owner: "I need to be able to edit the names, the roles, and stuff like that"). The list has **＋ Cast** and **＋ Crew**; a new person's page opens with the name box ready. Every cast or crew page now starts with their **name, role (the character an actor plays, or a crew job from the role list), phone and email**, edited in place. These are the same records Contacts, call sheets and the schedule use, so a change shows everywhere. **Remove … from the production** sits at the bottom of the page and asks first (Undo brings them back; their documents stay in the file). Crew members can now have an **email** (format 12; the upgrade changes nothing), which also shows in Contacts and fills in when you add them to a call sheet. **Contacts** is back in More (⋯) → Prep; before, only search found it.
