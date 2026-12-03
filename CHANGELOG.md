@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.7
+
 - **Paperwork is now Cast & crew: signed copies, not generated documents** (owner: replace the tab with a list of cast and crew whose names open their documents; use real signed PDFs instead of documents made in the software). More (⋯) → **Cast & crew** is a plain list, Cast then Crew (Locations folded underneath), each name with one line of status ("Needs Release, I-9", "All done"). **Click a name** for that person's page: rate, union, societies and their documents. **＋ Add document**: pick what it is, then the signed PDF or photo. What's still missing is listed with **Upload signed copy…**, and for W-4, W-9 and I-9 a **Blank form ↗** link to the official IRS / USCIS PDF. Each document shows its state in words ("✓ Signed copy", "Waiting for the signed copy") with **Open**; a deal memo keeps its terms (rate, kit fee, overtime) because they set the budget. Dropping a file on a name asks what it is and files it. **Removed (owner's call):** writing and signing documents in the app, the Documents, Clearances and Time cards views, and the time-card step of the sample tour. Data already saved for them stays in the project file; documents already signed in the app show "✓ Signed in the app" and can still be printed.
 
 - **Stripboard: fixed start times are readable** (owner: "I can't read the text"). The time box on a strip was dark text on a dark box; it now sits on the strip's own colour with an outline, like the duration box. A strip with a fixed time also shows ◷ and its time in bold, without hovering.
