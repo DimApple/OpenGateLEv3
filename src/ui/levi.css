@@ -313,3 +313,9 @@
 .op-door-state button { border: 0; border-radius: 0; background: transparent; padding: 4px 12px; color: var(--muted); }
 .op-door-state button + button { border-left: 1px solid var(--hairline); }
 .op-door-state button.on { background: var(--accent-tint); color: var(--accent); }
+
+/* Stripboard: the fixed start time reads on the strip's own colour (it was dark on dark), and a strip
+   with a fixed time shows it in its time column without hovering. */
+.strip .s-actions input[type=time] { background: transparent; color: inherit; color-scheme: light; border: 1px solid currentColor; border-radius: 4px; font-size: 12px; font-weight: 600; height: 22px; width: 104px; }
+.strip .s-time.fixed { opacity: 1; font-weight: 700; }
+.strip .s-time.fixed::before { content: "◷ "; }

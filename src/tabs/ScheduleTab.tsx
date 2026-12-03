@@ -252,7 +252,7 @@ export function ScheduleTab() {
                       <div onDragOver={(e) => rowDragOver(e, day.id, idx)}>
                         {line}
                         <SceneStripView scene={sc} onEditDuration={mayEditDuration ? () => setDurationScene(sc.id) : undefined} completed={it.completed} selected={selected.includes(sc.id)} conflict={conflicts.scenes.get(sc.id)} duplicate={conflicts.duplicateNumbers.has(sc.id)}
-                          time={`${formatClock12(t.start)}–${formatClock12(t.end)}`}
+                          time={`${formatClock12(t.start)}–${formatClock12(t.end)}`} fixed={!!it.customStart}
                           onClick={(e) => select(sc.id, ids, e)}
                           onDragStart={(e) => { e.stopPropagation(); dragScenes(e, sc.id); }}
                           extra={

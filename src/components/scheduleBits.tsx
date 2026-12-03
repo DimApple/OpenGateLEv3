@@ -29,8 +29,10 @@ export function textOn(hex: string): string {
   return l > 150 ? '#111827' : '#ffffff';
 }
 
-export function SceneStripView({ scene, compact, completed, selected, conflict, duplicate, time, onClick, onDragStart, extra, onEditDuration }: {
+export function SceneStripView({ scene, compact, completed, selected, conflict, duplicate, time, fixed, onClick, onDragStart, extra, onEditDuration }: {
   scene: DerivedScene; compact?: boolean; completed?: boolean; selected?: boolean; conflict?: string[]; duplicate?: boolean;
+  /** The strip has a fixed start time (it doesn't follow the day's timeline). */
+  fixed?: boolean;
   time?: string; onEditDuration?: () => void; onClick?: (e: React.MouseEvent) => void; onDragStart?: (e: React.DragEvent) => void; extra?: React.ReactNode;
 }) {
   const p = useProject();
@@ -49,7 +51,7 @@ export function SceneStripView({ scene, compact, completed, selected, conflict, 
       onClick={onClick}
       title={[`${scene.number}. ${scene.heading}`, p.sceneMeta[scene.id]?.synopsis || scene.firstAction, `Cast: ${sceneCast(p, scene).join(', ')}`, ...(conflict ?? []).map((c) => '⚠ ' + c)].filter(Boolean).join('\n')}
     >
-      {time && <span className="s-time">{time}</span>}
+      {time && <span className={`s-time${fixed ? ' fixed' : ''}`} title={fixed ? 'Fixed start time' : undefined}>{time}</span>}
       <span className="s-num">{scene.number}</span>
       <span className="s-ie">{scene.intExt === 'INT/EXT' ? 'I/E' : scene.intExt}</span>
       <span className="s-set">{scene.set || scene.heading}</span>
