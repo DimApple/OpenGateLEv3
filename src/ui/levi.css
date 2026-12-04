@@ -466,3 +466,17 @@
   .bg2-line-math { grid-column: 1; white-space: normal; }
   .bg2-exp li { grid-template-columns: 1fr auto; }
 }
+
+/* Storyboard panel: the "Image URL…" button sits on the white drawing paper, so it uses the same
+   paper-style chip as the upload button (it was a dark button with dark text, i.e. blank). Both show
+   on hover with a mouse and always on touch screens, where there is no hover. */
+.sb-panel .sb-image-url { background: rgba(255,255,255,.92); color: #24242a; border: 1px solid #ccc; border-radius: 4px; padding: 1px 8px; font: 12px Inter, sans-serif; opacity: 0; transition: opacity .15s; }
+.sb-panel .sb-drop:hover .sb-image-url, .sb-panel .sb-image-url:hover, .sb-panel .sb-image-url:focus-visible { opacity: 1; }
+@media (pointer: coarse) { .sb-panel .sb-image-url, .sb-panel .sb-upload { opacity: 1; } }
+
+/* Narrow screens (iPad portrait): a side list stacked above its page takes only the height it needs,
+   and the page gets the rest. Without this the grid split the height in fixed shares, leaving a big
+   empty band between the list and the page (Settings, Story Bible…). */
+@media (max-width: 900px) {
+  .app :is(.setup-tab, .bible-tab, .characters-tab, .locations-tab, .reference-tab, .reports-sub, .av-tab).with-side { grid-template-rows: auto minmax(0, 1fr); }
+}

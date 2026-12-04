@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Fixed (from an audit of every screen on desktop, iPad and light mode):**
+  - Storyboard panels showed two blank black buttons ("Image URL…"): dark text on a dark button. They're now readable white chips like the upload button, always visible on touch screens.
+  - On iPad, Settings, Story Bible and other screens with a side list left a big empty gap between the list and the page.
+
 ## Levi Edition 1.1.0-alpha.11
 
 - **Fixed: shot list dropdowns filled with a zigzag when clicked.** The little ▾ arrow was being repeated across the whole box instead of drawn once at the right, because an older style reset it on focus. Checked every dropdown on the main screens: none tile now.

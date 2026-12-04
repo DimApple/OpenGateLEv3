@@ -26,3 +26,11 @@
 - Clearances, time cards and in-app document text/signing no longer have a screen (owner removed them). Their data is still read and kept in projects, and the code behind them (`src/paperwork/clearanceScan.ts`, `timecards.ts`, `templates.ts`, `SignaturePad`) is still used elsewhere (call sheet, locations' clearance status, budget) or unused. Decide later whether to delete what's unused.
 - No blank forms are offered for deal memos, releases or NDAs: there is no free official version, and the owner hasn't supplied their own.
 
+
+
+## iPad: dense tables are cramped (found in the 2026-12-04 audit, not fixed yet)
+- Contacts: names cut to a few letters, crew role dropdowns show "Direc", "Produ"; email column tiny.
+- Gear: item names cut; the cost column is off the right edge (reachable by scrolling sideways, but not obvious).
+- Tasks: task names cut to a few words.
+- Expenses: vendor and description cut.
+- Many buttons are smaller than a comfortable finger target (under 24 px), most on Storyboard, Shot Lists, Stripboard and Contacts.
