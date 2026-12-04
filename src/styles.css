@@ -2890,9 +2890,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: var
 .levi-shell .shot-group-head { background: var(--panel); border-bottom: 1px solid var(--border); }
 .levi-shell .table.shots th { padding: 7px 5px; letter-spacing: .025em; }
 .levi-shell .table.shots td { padding: 4px 3px; }
-.levi-shell .table.shots td input, .levi-shell .table.shots td select { border-color: transparent; background: transparent; }
+.levi-shell .table.shots td input, .levi-shell .table.shots td select { border-color: transparent; background-color: transparent; }
 .levi-shell .table.shots td input:hover, .levi-shell .table.shots td select:hover { border-color: var(--border); }
-.levi-shell .table.shots td input:focus, .levi-shell .table.shots td select:focus { border-color: var(--accent); background: var(--panel); }
+.levi-shell .table.shots td input:focus, .levi-shell .table.shots td select:focus { border-color: var(--accent); background-color: var(--panel); }
 .levi-shell .table.shots tbody tr:hover:not(.plan-linked):not(.sel) { background: var(--panel-2); }
 .levi-shell .plan-inspector { padding: 12px; }
 .levi-shell .plan-inspector .field { margin: 9px 0; }
