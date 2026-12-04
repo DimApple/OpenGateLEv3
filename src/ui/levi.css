@@ -480,3 +480,15 @@
 @media (max-width: 900px) {
   .app :is(.setup-tab, .bible-tab, .characters-tab, .locations-tab, .reference-tab, .reports-sub, .av-tab).with-side { grid-template-rows: auto minmax(0, 1fr); }
 }
+
+/* Screenplay page size control: a quiet pill that stays in the bottom-right corner while you scroll. */
+.page-zoom { position: sticky; bottom: 12px; z-index: 3; display: flex; align-items: center; gap: 2px; width: fit-content; margin: 10px 0 0 auto;
+  padding: 3px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow); opacity: .72; transition: opacity .15s; font-size: 12px; }
+.page-zoom:hover, .page-zoom:focus-within { opacity: 1; }
+.page-zoom button { min-width: 28px; height: 26px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--text); box-shadow: none; }
+.page-zoom button:hover:not(:disabled) { background: var(--panel-2); }
+.page-zoom button:disabled { opacity: .35; }
+.page-zoom .page-zoom-fit.on { background: var(--accent-tint); color: var(--accent); }
+.page-zoom-pct { min-width: 42px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .page-zoom { opacity: 1; } .page-zoom button { min-width: 36px; height: 32px; } }
+@media print { .page-zoom { display: none; } }

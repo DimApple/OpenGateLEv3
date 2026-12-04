@@ -1,5 +1,5 @@
 import { registerUndo } from '../ui/undo';
-import { uiZoom } from '../prefs';
+import { uiZoom, usePrefs, setPrefs } from '../prefs';
 import { useEffect, useRef, useState } from 'react';
 import { EditorView } from 'prosemirror-view';
 import type { EditorState } from 'prosemirror-state';
@@ -69,10 +69,32 @@ function computeSuggest(state: EditorState, view: EditorView): Suggest | null {
   return { items: items.slice(0, 8), index: 0, from, to: $from.pos, top: (coords.bottom - box.top) / zoom + 4, left: (coords.left - box.left) / zoom };
 }
 
+const ZOOM_STEPS = [0.5, 0.65, 0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
+
+/** Page size control under the screenplay page: smaller / bigger, and Fit (follow the window).
+ *  Remembered on this device; the same size is used wherever the script page appears. */
+function PageZoom({ shown }: { shown: number }) {
+  const chosen = usePrefs((s) => s.scriptZoom);
+  const step = (dir: 1 | -1) => {
+    const cur = chosen || shown;
+    const next = dir > 0 ? ZOOM_STEPS.find((z) => z > cur + 0.001) : [...ZOOM_STEPS].reverse().find((z) => z < cur - 0.001);
+    if (next) setPrefs({ scriptZoom: next });
+  };
+  return (
+    <div className="page-zoom" role="group" aria-label="Page size">
+      <button type="button" onClick={() => step(-1)} disabled={(chosen || shown) <= ZOOM_STEPS[0] + 0.001} aria-label="Smaller page" title="Smaller page">−</button>
+      <span className="page-zoom-pct" aria-live="polite">{Math.round(shown * 100)}%</span>
+      <button type="button" onClick={() => step(1)} disabled={(chosen || shown) >= ZOOM_STEPS[ZOOM_STEPS.length - 1] - 0.001} aria-label="Bigger page" title="Bigger page">+</button>
+      <button type="button" className={`page-zoom-fit${chosen ? '' : ' on'}`} aria-pressed={!chosen} onClick={() => setPrefs({ scriptZoom: 0 })} title="Fit the page to the window">Fit</button>
+    </div>
+  );
+}
+
 export function ScriptEditor({ className, onState, onClickElement, onClickShot, readOnly, onClickCoverage, activeCoverage }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [suggest, setSuggest] = useState<Suggest | null>(null);
+  const [shownZoom, setShownZoom] = useState(1);
   const suggestRef = useRef<Suggest | null>(null);
   suggestRef.current = suggest;
   const shots = useStore((s) => onClickCoverage ? s.project?.shots : undefined);
@@ -142,17 +164,21 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
     const scroller = page.closest('.editor-scroll') as HTMLElement | null;
     if (!scroller) return;
     const fit = () => {
+      const chosen = usePrefs.getState().scriptZoom;
+      if (chosen > 0) { page.style.zoom = chosen === 1 ? '' : String(chosen); setShownZoom(chosen); return; }
       const avail = page.parentElement!.classList.contains('lined-script')
         ? page.parentElement!.clientWidth - 78
         : scroller.clientWidth - 24;
       if (avail <= 0 || !page.offsetWidth) return;
       const z = Math.min(1, avail / page.offsetWidth);
       page.style.zoom = z < 0.98 ? String(Math.max(0.45, z)) : '';
+      setShownZoom(z < 0.98 ? Math.max(0.45, z) : 1);
     };
     const ro = new ResizeObserver(fit);
     ro.observe(scroller);
     fit();
-    return () => ro.disconnect();
+    const unsub = usePrefs.subscribe((s, prev) => { if (s.scriptZoom !== prev.scriptZoom) fit(); });
+    return () => { ro.disconnect(); unsub(); };
   }, []);
 
   // The EditorView is created in the earlier passive effect. Measure only after
@@ -201,6 +227,7 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
   return (
     <div className={`script-editor ${className ?? ''}`}>
       <div className="script-page" ref={host} />
+      <PageZoom shown={shownZoom} />
       {onClickCoverage && !!lines.length && <div className="coverage-lines">
         {lines.map((line) => {
           const shot = shots?.find((entry) => entry.id === line.shotId);

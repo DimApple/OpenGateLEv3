@@ -15,10 +15,12 @@ export interface Prefs {
   reduceMotion: boolean;
   /** Your colour when you share a project (presence dot, cursor). '' = automatic. */
   color: string;
+  /** Screenplay page size: 0 = fit the window (shrink only), otherwise a zoom factor. */
+  scriptZoom: number;
 }
 
 const KEY = 'opengate.prefs';
-const DEFAULTS: Prefs = { dateStyle: 'auto', clock: '12', weekStart: 0, units: 'ft', textSize: 1, reduceMotion: false, color: '' };
+const DEFAULTS: Prefs = { dateStyle: 'auto', clock: '12', weekStart: 0, units: 'ft', textSize: 1, reduceMotion: false, color: '', scriptZoom: 0 };
 
 function load(): Prefs {
   try {
