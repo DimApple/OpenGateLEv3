@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.11
+
 - **Fixed: shot list dropdowns filled with a zigzag when clicked.** The little ▾ arrow was being repeated across the whole box instead of drawn once at the right, because an older style reset it on focus. Checked every dropdown on the main screens: none tile now.
 
 ## Levi Edition 1.1.0-alpha.10
