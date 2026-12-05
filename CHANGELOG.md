@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed: character autocomplete picked the longer name** (owner: "when you have 2 names like lewis and lewis's voice, it'll always auto complete to the longer one" / "I have to quickly hit enter twice"). When what you typed is already a full name, it's now first in the list and one Enter keeps it and moves on to dialogue; arrow down still picks the longer one. Same for locations in scene headings and transitions.
+
 ## Levi Edition 1.1.0-alpha.12
 
 - **Script page size** (owner: "The script should be resizeable, it's a bit small on the page"). A small − 100% + Fit control in the bottom-right corner of the screenplay page makes the page bigger or smaller (50% to 200%). Fit (the default) follows the window like before. The size is remembered on this device and used wherever the script page appears (Screenplay, Breakdown, the lined script in Shot Lists).

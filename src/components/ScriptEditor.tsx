@@ -25,6 +25,14 @@ const HEADING_PREFIXES = ['INT. ', 'EXT. ', 'INT./EXT. ', 'EXT./INT. ', 'I/E. ']
 const TIMES = ['DAY', 'NIGHT', 'CONTINUOUS', 'LATER', 'MORNING', 'AFTERNOON', 'EVENING', 'DAWN', 'DUSK', 'MOMENTS LATER'];
 const TRANSITIONS = ['CUT TO:', 'FADE OUT.', 'FADE TO BLACK.', 'DISSOLVE TO:', 'SMASH CUT TO:', 'MATCH CUT TO:', 'JUMP CUT TO:', 'FADE IN:'];
 
+/** Names that start with what was typed. If what was typed is already a full name (LEWIS, with
+ *  LEWIS'S VOICE also in the script), it comes first, so Enter keeps it instead of picking the longer one. */
+export function completions(list: readonly string[], typed: string): string[] {
+  const longer = [...new Set(list.filter((n) => n.startsWith(typed) && n !== typed))];
+  if (!longer.length) return [];
+  return list.includes(typed) ? [typed, ...longer] : longer;
+}
+
 function computeSuggest(state: EditorState, view: EditorView): Suggest | null {
   const sel = state.selection;
   if (!sel.empty) return null;
@@ -41,22 +49,22 @@ function computeSuggest(state: EditorState, view: EditorView): Suggest | null {
 
   if (type === 'character') {
     if (!text.trim()) return null;
-    items = d.characters.map((c) => c.name).filter((n) => n.startsWith(up.trim()) && n !== up.trim());
+    items = completions(d.characters.map((c) => c.name), up.trim());
   } else if (type === 'transition') {
-    items = TRANSITIONS.filter((t) => t.startsWith(up) && t !== up);
+    items = completions(TRANSITIONS, up);
   } else if (type === 'sceneHeading') {
     const pre = up.match(/^(INT\.?\/EXT\.?|EXT\.?\/INT\.?|I\/E\.?|INT\.?|EXT\.?|EST\.?)\s+/);
     if (!pre) {
-      items = HEADING_PREFIXES.filter((p) => p.startsWith(up) && p !== up);
+      items = completions(HEADING_PREFIXES, up);
     } else {
       const rest = up.slice(pre[0].length);
       const dash = rest.match(/^(.*?)\s+[-–—]\s*(.*)$/);
       if (dash) {
         from = start + pre[0].length + rest.length - dash[2].length;
-        items = TIMES.filter((t) => t.startsWith(dash[2]) && t !== dash[2]);
+        items = completions(TIMES, dash[2]);
       } else {
         from = start + pre[0].length;
-        items = d.sets.map((s) => s.name).filter((n) => n.startsWith(rest) && n !== rest);
+        items = completions(d.sets.map((s) => s.name), rest);
         if (!rest) items = items.slice(0, 8);
       }
     }
@@ -138,7 +146,11 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
         if (key === 'Escape') { setSuggest(null); return true; }
         if (key === 'ArrowDown') { setSuggest({ ...s, index: (s.index + 1) % s.items.length }); return true; }
         if (key === 'ArrowUp') { setSuggest({ ...s, index: (s.index - 1 + s.items.length) % s.items.length }); return true; }
-        if (key === 'Enter' || key === 'Tab') { accept(s, s.items[s.index]); return true; }
+        if (key === 'Enter' || key === 'Tab') {
+          // Picking exactly what's already typed: close the list and let Enter/Tab do their usual job.
+          if (s.items[s.index] === view.state.doc.textBetween(s.from, s.to).toUpperCase().trim()) { setSuggest(null); return false; }
+          accept(s, s.items[s.index]); return true;
+        }
         return false;
       },
     });
