@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.13
+
 - **Fixed: character autocomplete picked the longer name** (owner: "when you have 2 names like lewis and lewis's voice, it'll always auto complete to the longer one" / "I have to quickly hit enter twice"). When what you typed is already a full name, it's now first in the list and one Enter keeps it and moves on to dialogue; arrow down still picks the longer one. Same for locations in scene headings and transitions.
 
 ## Levi Edition 1.1.0-alpha.12
