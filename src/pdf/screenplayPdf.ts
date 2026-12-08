@@ -85,6 +85,13 @@ export async function screenplayPdfAsync(p: Project, d: Derived, opts: Screenpla
   return screenplayPdf(p, d, { ...opts, logo, revision });
 }
 
+/** A revision colour as coloured paper: mixed toward white (cherry #e8526e → #f3a9b7), so text reads. */
+export function paperShade(hex: string): string {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const mix = (v: number) => Math.round(v + (255 - v) * 0.45).toString(16).padStart(2, '0');
+  return `#${mix((n >> 16) & 255)}${mix((n >> 8) & 255)}${mix(n & 255)}`;
+}
+
 export function screenplayPdf(p: Project, d: Derived, opts: ScreenplayPdfOptions = {}): jsPDF {
   const doc = opts.doc ?? new jsPDF({ unit: 'in', format: 'letter' });
   doc.setFont('courier', 'normal');
@@ -128,11 +135,13 @@ export function screenplayPdf(p: Project, d: Derived, opts: ScreenplayPdfOptions
     first = false;
     doc.setFont('courier', 'normal');
     const rv = opts.revision;
+    // Revision pages are the colour of the paper they'd be printed on: fill the whole page first,
+    // in a paper-strength shade of the revision colour so the black text stays readable.
+    if (rv) { doc.setFillColor(paperShade(rv.hex)); doc.rect(0, 0, 8.5, 11, 'F'); }
     const pageLabel = rv?.pageLabels?.[page.number - 1] ?? String(page.number);
     if (page.number > 1) doc.text(`${pageLabel}.`, 7.5, 0.5 + BASE, { align: 'right' });
     if (rv) {
-      // Colour strip along the top edge (the page colour), and the revision line.
-      doc.setFillColor(rv.hex); doc.rect(0, 0, 8.5, 0.12, 'F');
+      // The revision line.
       doc.setFont('courier', 'normal'); doc.setFontSize(10);
       doc.text(rv.label, 4.25, 0.5 + BASE, { align: 'center' });
       doc.setFontSize(12);
