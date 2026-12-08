@@ -492,3 +492,28 @@
 .page-zoom-pct { min-width: 42px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) { .page-zoom { opacity: 1; } .page-zoom button { min-width: 36px; height: 32px; } }
 @media print { .page-zoom { display: none; } }
+
+/* ---------- Upright iPad (full layout, 761–900 px wide) ----------
+   Phones never get .levi-shell, so .levi-shell + max-width 900px means a tablet held upright. */
+@media (max-width: 900px) {
+  /* Top bar on one line: icons only, no "Saved locally" text (the status dot still shows sync). */
+  .levi-shell .topbar { flex-wrap: nowrap; gap: 8px; padding: 6px 10px; }
+  .levi-shell .topbar-right { gap: 2px; flex-wrap: nowrap; min-width: 0; }
+  .levi-shell .topbar .chrome-labeled span, .levi-shell .topbar .save-state { display: none; }
+  /* Bottom bar on one line: every workspace and More share the width. */
+  .levi-shell .levi-workspaces { flex-wrap: nowrap; gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+  .levi-shell .levi-workspaces > button, .levi-shell .levi-workspaces > .tools-menu-wrap { flex: 1 1 0; min-width: 0; }
+  .levi-shell .levi-workspaces .tools-menu-btn { width: 100%; }
+  .levi-shell .levi-workspaces button { min-width: 0; padding: 6px 4px; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Screenplay and Breakdown: the scene list is a drawer over the page (panel button opens it). */
+  .levi-shell .tab-body.side-drawer .with-side { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .levi-shell .tab-body.side-drawer .with-side > .side { position: absolute; z-index: 30; inset: 0 auto 0 0; width: min(340px, 82%); max-height: none; height: 100%;
+    background: var(--panel); border-right: 1px solid var(--border); box-shadow: 0 12px 40px rgba(0,0,0,.35); overflow: auto; }
+  .levi-shell .tab-body.side-drawer.side-hidden .with-side > .side { display: none; }
+  .levi-shell .tab-body.side-drawer .with-side > .navigator-resizer { display: none; }
+  .levi-shell .tab-body.side-drawer .with-side > .main { grid-column: 1; grid-row: 1; min-height: 0; }
+  /* Breakdown: the script on top, its breakdown sheet underneath. */
+  .levi-shell .tab-body.side-drawer .breakdown-tab.with-side { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) minmax(0, 42%); }
+  .levi-shell .tab-body.side-drawer .breakdown-tab.with-side > .sheet { grid-column: 1; grid-row: 2; max-height: none; min-height: 0; overflow: auto; border-top: 1px solid var(--border); }
+}

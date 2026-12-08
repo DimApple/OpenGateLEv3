@@ -42,7 +42,7 @@ import { startSceneGuard } from './store/sceneGuard';
 import { PinterestReceiver } from './tabs/boards/PinterestReceiver';
 import { DialogHost } from './components/dialogs';
 import { UndoRedo } from './components/EditMenu';
-import { usePhone, useNarrow, useCompactDesktop } from './ui/responsive';
+import { usePhone, useNarrow, useCompactDesktop, useTabletUp } from './ui/responsive';
 import { usePhoneTabs, visibleSections, registerSections } from './ui/phoneTabs';
 import { PhoneTopbar } from './ui/PhoneChrome';
 import { isOfficeTab, officeTabs, workspaces, availableWorkspacesFor, needsShellBack, leviShellFor } from './ui/workspaces';
@@ -135,6 +135,8 @@ export const SECTIONS: { id: SectionId; label: string; tabs: { id: TabId; label:
 ];
 
 /** Tabs with a side panel that can be hidden. */
+/** Tabs whose side list becomes a drawer on an upright iPad. */
+const DRAWER_TABS = new Set<string>(['screenplay', 'breakdown']);
 const SIDE_TABS = new Set<string>(['screenplay', 'av', 'docs', 'characters', 'bible', 'breakdown', 'stripboard', 'calendar', 'boards', 'designer', 'callsheets', 'locations', 'reference', 'setup']);
 
 /** Section names when the top bar is tight. */
@@ -154,7 +156,8 @@ export function App() {
   useTabLock((s) => s.readOnly);
   const phone = usePhone();
   const narrow = useNarrow();
-  const leviShell = leviShellFor(location.protocol, narrow);
+  const tablet = useTabletUp();
+  const leviShell = leviShellFor(location.protocol, narrow, tablet);
   const phoneTabs = usePhoneTabs();
   const [tab, setTabState] = useState<TabId>(() => {
     const saved = localStorageGet('tab') ?? '';
@@ -246,13 +249,29 @@ export function App() {
   const openBoards = useCallback(() => setTab('boards'), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Hide the side panel to give the work more room (remembered per tab on this device).
   const [hiddenSides, setHiddenSides] = useState<string[]>(() => { try { const value: unknown = JSON.parse(localStorageGet('sideHidden') ?? '[]'); return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []; } catch { return []; } });
-  const sideHidden = focus || hiddenSides.includes(tab);
+  // Upright iPad: the scene list on Screenplay and Breakdown is a drawer over the page, closed until you open it.
+  const drawerMode = narrow && leviShell && !phone;
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const hiddenFor = (t: string) => focus || (drawerMode && DRAWER_TABS.has(t) ? !drawerOpen : hiddenSides.includes(t));
+  const sideHidden = hiddenFor(tab);
+  useEffect(() => { setDrawerOpen(false); }, [tab, drawerMode]);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    // Picking a scene, or tapping outside the drawer, closes it.
+    const close = (e: PointerEvent) => {
+      const el = e.target as HTMLElement;
+      const side = el.closest('.tab-body .with-side > .side');
+      if (side ? el.closest('.scene-nav li, .scene-nav button') : !el.closest('.chrome-action, .side-toggle')) setTimeout(() => setDrawerOpen(false), 0);
+    };
+    document.addEventListener('pointerup', close);
+    return () => document.removeEventListener('pointerup', close);
+  }, [drawerOpen]);
   // The project sidebar: open or icons, remembered on this device; until you choose, smaller windows start with icons.
   const compact = useCompactDesktop();
   const [sidebarChoice, setSidebarChoice] = useState<string | null>(() => localStorageGet('sidebar'));
   const sidebarCollapsed = sidebarChoice ? sidebarChoice === 'icons' : compact;
   const toggleSidebar = () => { const next = sidebarCollapsed ? 'open' : 'icons'; localStorageSet('sidebar', next); setSidebarChoice(next); };
-  const toggleSide = () => setHiddenSides((h) => { const next = h.includes(tab) ? h.filter((x) => x !== tab) : [...h, tab]; localStorageSet('sideHidden', JSON.stringify(next)); return next; });
+  const toggleSide = () => (drawerMode && DRAWER_TABS.has(tab)) ? setDrawerOpen((o) => !o) : setHiddenSides((h) => { const next = h.includes(tab) ? h.filter((x) => x !== tab) : [...h, tab]; localStorageSet('sideHidden', JSON.stringify(next)); return next; });
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === '\\' && SIDE_TABS.has(tab)) { e.preventDefault(); toggleSide(); } };
     window.addEventListener('keydown', key);
@@ -382,10 +401,10 @@ export function App() {
       <Tour />
       <TourOffer />
       {phone && <PhonePanels tab={tab} />}
-      {persistentWrite && <main data-undo-scope="screenplay" hidden={!isWrite} className={`tab-body ${(focus || hiddenSides.includes('screenplay')) && !phone ? 'side-hidden' : ''}`}>
+      {persistentWrite && <main data-undo-scope="screenplay" hidden={!isWrite} className={`tab-body ${hiddenFor('screenplay') && !phone ? 'side-hidden' : ''}${drawerMode ? ' side-drawer' : ''}`}>
         <TabBoundary tab="screenplay"><WriteTab key={project.id} navigatorWidth={panelWidths.screenplay ?? (Number(localStorageGet(layoutKey('screenplay'))) || 240)} onResizeNavigator={width => { setPanelWidths(current => ({ ...current, screenplay: width })); localStorageSet(layoutKey('screenplay'), String(width)); }} onOpenPlan={canPlan ? openPlan : undefined} /></TabBoundary>
       </main>}
-      {(!persistentWrite || !isWrite) && <main data-undo-scope={tab} className={`tab-body ${sideHidden && !phone ? 'side-hidden' : ''}`}>
+      {(!persistentWrite || !isWrite) && <main data-undo-scope={tab} className={`tab-body ${sideHidden && !phone ? 'side-hidden' : ''}${drawerMode && DRAWER_TABS.has(tab) ? ' side-drawer' : ''}`}>
         <TabBoundary tab={tab}>
         <Suspense fallback={<p className="pad muted" role="status">Loading workspace…</p>}>
         {tab === 'screenplay' && <WriteTab navigatorWidth={leviShell ? panelWidth : undefined} onResizeNavigator={leviShell ? resizePanel : undefined} onOpenPlan={leviShell && canPlan ? openPlan : undefined} />}

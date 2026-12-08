@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **iPad held upright gets the real app.** Below 900 px wide (every iPad in portrait) the app used to fall back to the old inherited phone-style layout (☰ menu, sub-tab pills). Tablets now get the same redesigned app as desktop and iPad landscape; phones are unchanged. On an upright iPad: the top bar is one line (icons only), the bottom bar fits every workspace and More, and Screenplay and Breakdown give the page the full width, with the scene list in a drawer (panel button; picking a scene or tapping outside closes it). Breakdown puts the scene's breakdown under the script.
+
 ## Levi Edition 1.1.0-alpha.14
 
 - **Coloured revision pages** (owner: "it should make the whole page that colour not just a stripe on the top"). Screenplay PDFs of a coloured revision now fill each script page with the revision colour, like the coloured paper it would be printed on, in a paper-strength shade so the text stays readable. The title page stays white.

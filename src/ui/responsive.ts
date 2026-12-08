@@ -30,6 +30,15 @@ export function useNarrow(): boolean {
   return useSyncExternalStore(subNarrow, getNarrow, () => false);
 }
 
+/** Tablet or bigger: wide enough for the full (Levi) layout and tall enough not to be a phone on its side.
+ *  Every iPad but the mini, in either orientation. */
+const TABLET_QUERY = '(min-width: 761px) and (min-height: 600px)';
+const subTablet = subscribe(TABLET_QUERY);
+const getTablet = matches(TABLET_QUERY);
+export function useTabletUp(): boolean {
+  return useSyncExternalStore(subTablet, getTablet, () => false);
+}
+
 const COMPACT_QUERY = '(max-width: 1280px)';
 const subCompact = subscribe(COMPACT_QUERY);
 const getCompact = matches(COMPACT_QUERY);

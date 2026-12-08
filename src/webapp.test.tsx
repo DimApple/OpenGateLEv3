@@ -37,6 +37,8 @@ describe('shell choice', () => {
     expect(leviShellFor('opengate:', false)).toBe(true);
     expect(leviShellFor('https:', false)).toBe(true);
     expect(leviShellFor('https:', true)).toBe(false);
+    // An upright iPad is narrow but tablet-sized: it gets the full layout too.
+    expect(leviShellFor('https:', true, true)).toBe(true);
   });
 });
 

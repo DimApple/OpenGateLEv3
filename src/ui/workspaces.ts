@@ -27,4 +27,5 @@ export function phoneWorkspaces(visible: Set<string>) {
 }
 
 /** The Levi Edition shell runs in the desktop app and in any wide window; narrow web windows use the phone layout. */
-export function leviShellFor(protocol: string, narrow: boolean): boolean { return protocol === 'opengate:' || !narrow; }
+/** The full layout everywhere except phones: the desktop app, wide windows, and tablets (iPad upright is narrow but tablet-sized). */
+export function leviShellFor(protocol: string, narrow: boolean, tablet = false): boolean { return protocol === 'opengate:' || !narrow || tablet; }
