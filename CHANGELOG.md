@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.14
+
 - **Coloured revision pages** (owner: "it should make the whole page that colour not just a stripe on the top"). Screenplay PDFs of a coloured revision now fill each script page with the revision colour, like the coloured paper it would be printed on, in a paper-strength shade so the text stays readable. The title page stays white.
 
 ## Levi Edition 1.1.0-alpha.13

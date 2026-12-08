@@ -1,7 +1,7 @@
 {
   "name": "open-gate",
   "private": true,
-  "version": "1.1.0-alpha.13",
+  "version": "1.1.0-alpha.14",
   "description": "Open-source, local-first production management: screenplay, breakdown, shot list, stripboard and calendar in one synced project.",
   "license": "GPL-3.0-or-later",
   "type": "module",
