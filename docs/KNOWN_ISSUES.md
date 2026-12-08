@@ -28,7 +28,7 @@
 
 
 
-## iPad: dense tables are cramped (found in the 2026-12-04 audit, not fixed yet)
+## iPad: dense tables are cramped (found in the 2026-12-04 audit; Contacts, Gear, Tasks and Expenses fixed for upright iPad on 2026-12-08, touch-target sizes still open)
 - Contacts: names cut to a few letters, crew role dropdowns show "Direc", "Produ"; email column tiny.
 - Gear: item names cut; the cost column is off the right edge (reachable by scrolling sideways, but not obvious).
 - Tasks: task names cut to a few words.

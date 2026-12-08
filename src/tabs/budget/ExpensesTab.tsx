@@ -151,21 +151,21 @@ function ExpensesScreen() {
                 const lines = b.lines.filter((l) => l.accountId === e.accountId);
                 return (
                   <tr key={e.id}>
-                    <td><input type="date" disabled={ro} value={e.date} onChange={(ev) => set(e.id, { date: ev.target.value })} /></td>
-                    <td><input disabled={ro} value={e.vendor} placeholder="Vendor" onChange={(ev) => set(e.id, { vendor: ev.target.value })} /></td>
-                    <td><input disabled={ro} value={e.description} placeholder="What for" onChange={(ev) => set(e.id, { description: ev.target.value })} /></td>
-                    <td>
+                    <td data-label="Date"><input type="date" disabled={ro} value={e.date} onChange={(ev) => set(e.id, { date: ev.target.value })} /></td>
+                    <td data-label="Vendor"><input disabled={ro} value={e.vendor} placeholder="Vendor" onChange={(ev) => set(e.id, { vendor: ev.target.value })} /></td>
+                    <td data-label="What for"><input disabled={ro} value={e.description} placeholder="What for" onChange={(ev) => set(e.id, { description: ev.target.value })} /></td>
+                    <td data-label="Account">
                       <select disabled={ro} value={e.accountId} onChange={(ev) => { setLastAccount(ev.target.value); set(e.id, { accountId: ev.target.value, lineId: undefined }, 'Edit expense'); }}>{accountOptions}</select>
                     </td>
-                    <td>
+                    <td data-label="Line">
                       <select disabled={ro || !lines.length} value={e.lineId ?? ''} onChange={(ev) => set(e.id, { lineId: ev.target.value || undefined }, 'Edit expense')}>
                         <option value="">—</option>
                         {lines.map((l) => <option key={l.id} value={l.id}>{l.description || 'Untitled line'}</option>)}
                       </select>
                     </td>
-                    <td className="num"><MoneyInput className="cell-num" disabled={ro} value={e.amount || undefined} placeholder="0.00" onChange={(n) => set(e.id, { amount: n ?? 0 })} /></td>
-                    <td><input type="checkbox" disabled={ro} checked={e.paid} onChange={(ev) => set(e.id, { paid: ev.target.checked }, 'Edit expense')} /></td>
-                    <td
+                    <td data-label="Amount" className="num"><MoneyInput className="cell-num" disabled={ro} value={e.amount || undefined} placeholder="0.00" onChange={(n) => set(e.id, { amount: n ?? 0 })} /></td>
+                    <td data-label="Paid"><input type="checkbox" disabled={ro} checked={e.paid} onChange={(ev) => set(e.id, { paid: ev.target.checked }, 'Edit expense')} /></td>
+                    <td data-label="Receipt"
                       onDragOver={(ev) => { if (!ro && ev.dataTransfer.types.includes('Files')) { ev.preventDefault(); ev.stopPropagation(); } }}
                       onDrop={(ev) => { if (ro) return; ev.preventDefault(); ev.stopPropagation(); setOver(false); void attach(e.id, ev.dataTransfer.files[0]); }}>
                       {e.receiptId

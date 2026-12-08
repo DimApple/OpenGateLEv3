@@ -517,3 +517,44 @@
   .levi-shell .tab-body.side-drawer .breakdown-tab.with-side { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) minmax(0, 42%); }
   .levi-shell .tab-body.side-drawer .breakdown-tab.with-side > .sheet { grid-column: 1; grid-row: 2; max-height: none; min-height: 0; overflow: auto; border-top: 1px solid var(--border); }
 }
+
+/* Upright iPad: wide tables (Contacts, Gear, Expenses) become labelled cards, four fields across,
+   so names and items aren't squeezed to a few letters. Tasks put the task on its own line. */
+@media (max-width: 900px) {
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table), .levi-shell table:is(.contacts, .gear-table, .expenses-table) tbody { display: block; width: 100%; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) thead { display: none; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 12px; align-items: start;
+    padding: 12px 40px 12px 14px; margin: 0 0 10px; border: 1px solid var(--hairline, var(--border)); border-radius: 12px; background: var(--panel); position: relative; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) tbody tr td { display: flex; flex-direction: column; gap: 3px; padding: 0; border: none; min-width: 0; box-shadow: none; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td[data-label]:not([data-label=""])::before { content: attr(data-label); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td:has(> input:not([type="number"]):not([type="checkbox"]):not([type="date"])),
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td:has(.seg), .levi-shell table.contacts td[data-label="Union & societies"], .levi-shell table.contacts td[data-label="Rate"] { grid-column: span 2; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td[colspan] { grid-column: 1 / -1; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td:empty { display: none; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td.actions, .levi-shell table:is(.contacts, .gear-table, .expenses-table) td:last-child:has(> .icon-btn:only-child) { position: absolute; top: 8px; right: 8px; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td.drag { display: none; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td :is(input:not([type="checkbox"]), select, textarea) { width: 100%; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td input[type="checkbox"] { align-self: flex-start; }
+  .levi-shell .table-scroll:has(> table:is(.gear-table, .expenses-table)) { overflow: visible; }
+
+  .levi-shell .task-list li { flex-wrap: wrap; gap: 6px 8px; padding: 8px 10px; }
+  .levi-shell .task-list li .task-title { flex: 1 1 calc(100% - 90px); min-width: 0; }
+  .levi-shell .task-list li :is(input[type="date"], .w-md, select) { flex: 1 1 0; min-width: 0; }
+}
+@media (max-width: 900px) {
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td { align-items: flex-start; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td > :is(input:not([type="checkbox"]), select, .money-input, .seg) { align-self: stretch; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td input:not([type="checkbox"]) { height: auto; min-height: 0; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td.num { text-align: left; }
+  .levi-shell .task-list li .task-title { flex-basis: calc(100% - 56px); }
+  .levi-shell .task-list li input[type="date"] { flex: 1 1 150px; min-width: 150px; }
+}
+@media (max-width: 900px) {
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td .cell-num { flex: none; width: 100%; text-align: left; }
+}
+@media (max-width: 900px) {
+  .levi-shell table.gear-table td:is([data-label="Days"], [data-label="Rate"]) { grid-column: span 2; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td .row .cell-num { width: auto; flex: 1 1 auto; min-width: 0; }
+  .levi-shell table:is(.contacts, .gear-table, .expenses-table) td .row > .muted { flex: none; }
+}
+@media (max-width: 900px) { .levi-shell table.contacts td[data-label="Role"] { grid-column: span 2; } }

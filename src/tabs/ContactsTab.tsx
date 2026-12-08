@@ -123,17 +123,17 @@ export function ContactsTab() {
           {shown.map((r) => (
             <tr key={r.key}>
               <td><span className={`pill g-${r.group}`}>{r.group === 'Contacts' ? KINDS.find((k) => k.id === r.kind)?.label ?? 'Other' : r.group}</span></td>
-              <td><input value={r.name} placeholder={r.group === 'Cast' ? 'Actor name' : 'Name'} onChange={(e) => set(r, 'name', e.target.value)} /></td>
+              <td data-label="Name"><input value={r.name} placeholder={r.group === 'Cast' ? 'Actor name' : 'Name'} onChange={(e) => set(r, 'name', e.target.value)} /></td>
               <td data-label="Role">{r.group === 'Cast' ? <span className="muted">{r.role}</span> : r.group === 'Crew' ? <CrewRolePicker value={r.role} onChange={(v) => set(r, 'role', v)} /> : <input value={r.role} placeholder="Role" onChange={(e) => set(r, 'role', e.target.value)} />}</td>
-              <td className={r.group === 'Contacts' ? undefined : 'na'}>{r.group === 'Contacts'
+              <td data-label="Company / type" className={r.group === 'Contacts' ? undefined : 'na'}>{r.group === 'Contacts'
                 ? <div className="row contact-company"><input value={r.company} placeholder="Company" onChange={(e) => set(r, 'company', e.target.value)} />
                     <select value={r.kind} onChange={(e) => set(r, 'kind', e.target.value)}>{KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></div>
                 : <span className="muted small">—</span>}</td>
-              <td><input value={r.phone} onChange={(e) => set(r, 'phone', e.target.value)} />{r.phone && <a className="icon-link" href={`tel:${r.phone}`} title="Call">☎</a>}</td>
-              <td><input value={r.email} onChange={(e) => set(r, 'email', e.target.value)} />{r.email && <a className="icon-link" href={`mailto:${r.email}`} title="Email">✉</a>}</td>
+              <td data-label="Phone"><input value={r.phone} onChange={(e) => set(r, 'phone', e.target.value)} />{r.phone && <a className="icon-link" href={`tel:${r.phone}`} title="Call">☎</a>}</td>
+              <td data-label="Email"><input value={r.email} onChange={(e) => set(r, 'email', e.target.value)} />{r.email && <a className="icon-link" href={`mailto:${r.email}`} title="Email">✉</a>}</td>
               <td data-label="Union & societies" title={unionBadge(r)}><UnionPicker compact value={r} onChange={(patch) => setUnion(r, patch)} /><SocietiesPicker value={r} onChange={(patch) => setUnion(r, patch)} /></td>
               {sees && <td data-label="Rate">{r.group !== 'Contacts' ? <RateLink compact target={{ kind: r.group === 'Cast' ? 'cast' : 'crew', id: r.key.split(':')[1] }} /> : <span className="muted small">—</span>}</td>}
-              <td><button className="icon-btn" onClick={() => remove(r)}>×</button></td>
+              <td className="actions"><button className="icon-btn" aria-label="Remove" onClick={() => remove(r)}>×</button></td>
             </tr>
           ))}
           {!shown.length && <tr><td colSpan={sees ? 9 : 8} className="muted pad"><Hint>{'No contacts. Double-click here to add one, or drop .vcf contact cards anywhere on this page.'}</Hint></td></tr>}
