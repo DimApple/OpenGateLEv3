@@ -7,7 +7,7 @@ Owner decisions are marked **Decided** with their date. Change them here, not in
 | Form factor | Status | Meaning |
 |---|---|---|
 | Web app / PWA in a wide browser window | **Primary** | Every feature is designed, tested and shipped here first. Published at dimapple.github.io/PWAOPENGATELE (see `docs/DEPLOY_WEB.md`). |
-| Tablet (iPad / Android, in the browser) | **Secondary** | Must be usable with touch: targets ≥ 44px, no hover-only controls, no tiny drag handles. Tablets wider than 760px already get the desktop shell. |
+| Tablet (iPad / Android, in the browser) | **Secondary** | Must be usable with touch: targets ≥ 44px, no hover-only controls, no tiny drag handles. Tablets get the full (Levi) layout in both orientations: 761px+ wide and 600px+ tall (2026-12-08; before that, upright iPads fell back to the old narrow layout). The owner has no iPad: test upright-iPad layout in a desktop browser window 761–900px wide, and get a crew member's iPad for touch. |
 | Desktop (Electron, Linux/Windows) | **Maintained, not the focus** | Keep it building (`.github/workflows/windows-build.yml`, `packaging/`), but don't spend milestone time on desktop-only features. Same code as the web app. |
 | Phone (< 760px) | **Not supported for new work** | The existing phone layout stays and keeps working, but is not extended, tested or designed for. Don't delete phone code. |
 
@@ -17,7 +17,7 @@ What "PWA first" means in practice:
 - **Offline must keep working:** check "Ready for offline use" and an offline reload in every release check.
 - Features must work in Chrome/Edge and Safari (iPad) without desktop-only APIs. Where the File System Access API is missing, fall back to download/upload.
 
-Why: the owner uses machines they can't install software on; the web app needs no install. Tablet on set is still a real use case.
+Why: the owner uses machines they can't install software on; the web app needs no install. Tablet on set is still a real use case. Owner (2026-12-11): the tablet is a priority "because it's portable and common on sets" — it's the device most likely to be in someone's hand on the shoot day.
 
 ## Design track: Decided 2026-12-02
 Design runs **alongside** the feature milestones, not after them. If the new workspaces are built first and styled later, the design work becomes a retrofit.
