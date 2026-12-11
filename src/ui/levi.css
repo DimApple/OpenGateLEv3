@@ -558,3 +558,22 @@
   .levi-shell table:is(.contacts, .gear-table, .expenses-table) td .row > .muted { flex: none; }
 }
 @media (max-width: 900px) { .levi-shell table.contacts td[data-label="Role"] { grid-column: span 2; } }
+
+/* ---------- Touch screens (iPad on set): fingertip-sized controls ----------
+   Only with a touch pointer, so desktop with a mouse is unchanged. (iPad Safari's zoom-on-tap is
+   switched off in index.html, so field text keeps its size.) */
+@media (pointer: coarse) {
+  .levi-shell main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { min-height: 36px; }
+  .levi-shell main button { min-height: 36px; }
+  .levi-shell main button.icon-btn, .levi-shell main .icon-btn { min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+  .levi-shell main input:is([type="checkbox"], [type="radio"]) { width: 22px; height: 22px; }
+  .levi-shell main label.check { min-height: 36px; display: inline-flex; align-items: center; gap: 8px; }
+
+  /* Call sheet page: it's paper, so keep it compact, but every field and link is still finger-sized. */
+  .levi-shell .cs-page :is(input, select, textarea) { min-height: 32px; }
+  .levi-shell .cs-page :is(.cs-link, .cs-addrow) { min-height: 32px; min-width: 32px; padding: 4px 8px; }
+  .levi-shell .cs-page .icon-btn { min-width: 32px; min-height: 32px; }
+
+  /* Stripboard: the duration chip and day buttons. */
+  .levi-shell .strip .s-min, .levi-shell .day-head button { min-height: 32px; min-width: 44px; }
+}

@@ -21,10 +21,16 @@ export interface Action {
 interface State { title: string; items: Action[]; pos?: { x: number; y: number }; stack: { title: string; items: Action[] }[] }
 const useActions = create<State | { title: null }>(() => ({ title: null }));
 
+// A long press opens the menu under the finger; lifting that finger then "clicks" whatever is
+// now under it (the backdrop, or the first item). Ignore taps for a moment after opening.
+let openedAt = 0;
+const justOpened = () => Date.now() - openedAt < 500;
 export function openActions(title: string, items: Action[], pos?: { x: number; y: number }) {
+  openedAt = Date.now();
   useActions.setState({ title, items, pos, stack: [] } as State, true);
 }
 const close = () => useActions.setState({ title: null }, true);
+const closeByTap = () => { if (!justOpened()) close(); };
 
 export function ActionSheetHost() {
   const st = useActions();
@@ -39,7 +45,7 @@ export function ActionSheetHost() {
   const s = st as State;
   const sheet = phone || !s.pos;
   const pick = (a: Action) => {
-    if (a.disabled) return;
+    if (a.disabled || justOpened()) return;
     if (a.items) { useActions.setState({ ...s, stack: [...s.stack, { title: s.title, items: s.items }], title: a.label.replace(/…$/, ''), items: a.items }); return; }
     close();
     a.run?.();
@@ -49,7 +55,7 @@ export function ActionSheetHost() {
   const style = sheet ? undefined : { left: Math.min(s.pos!.x / z, window.innerWidth / z - 260), top: Math.min(s.pos!.y / z, window.innerHeight / z - 40 - s.items.length * 36) };
   return (
     <>
-      <div className={sheet ? 'sheet-scrim' : 'click-catcher'} onClick={close} onContextMenu={(e) => { e.preventDefault(); close(); }} />
+      <div className={sheet ? 'sheet-scrim' : 'click-catcher'} onClick={closeByTap} onContextMenu={(e) => { e.preventDefault(); close(); }} />
       <div className={`more-menu action-sheet ${sheet ? 'as-sheet' : ''}`} role="menu" style={style}>
         {sheet && <div className="sheet-handle" aria-hidden />}
         <div className="action-title">
