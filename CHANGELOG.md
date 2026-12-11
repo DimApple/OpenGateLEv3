@@ -5,6 +5,7 @@
 - **Shot List fits an upright iPad** (no more sideways swipe to reach Duration and Priority). Each shot is a two-line card: number, description and the row buttons on top; Type, Angle, Lens, Move, Subject, Duration and Priority underneath, each labelled. In Split (script beside the shots) the details wrap into two columns. Hold a shot for its menu as before. Laptops and the sideways iPad keep the table.
 - **Contacts on a laptop: names, phones and emails no longer cut off.** The Rate box was taking a third of the table; it's now a normal-size box with its budget link wrapped underneath, and the text columns get the room (in full from 1366 px wide; the table now also fits a 901 px window, which used to scroll sideways). Long crew roles show in full from 1360 px and on hover below that.
 - **Dropdowns that showed only their arrow or half a word:** Gear's per day / per week box (showed just ⌄ on a sideways iPad), expense account, festival tier, status and premiere. Gear's Qty and Days boxes were slimmed so the table still fits a sideways iPad.
+- **Fixed: on an upright iPad, "/day" and "$" spilled out of their box** on Contacts' Rate and Expenses' Amount cards.
 
 - **Fixed: a scene heading typed after dialogue stayed a character name.** After a line of dialogue, Enter puts you on a character line; typing "EXT. ROOF - DAWN" there now turns into a scene heading, the same as it already did on an action line. Only the line you're typing changes; no existing line in a script is touched.
 
