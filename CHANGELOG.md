@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.15
+
 - **iPad held upright gets the real app.** Below 900 px wide (every iPad in portrait) the app used to fall back to the old inherited phone-style layout (☰ menu, sub-tab pills). Tablets now get the same redesigned app as desktop and iPad landscape; phones are unchanged. On an upright iPad: the top bar is one line (icons only), the bottom bar fits every workspace and More, and Screenplay and Breakdown give the page the full width, with the scene list in a drawer (panel button; picking a scene or tapping outside closes it). Breakdown puts the scene's breakdown under the script.
 - **Upright iPad: tables you can read.** Contacts, Gear and Expenses show each row as a labelled card (four fields across) instead of a squeezed spreadsheet where names were cut to four letters; Tasks put the task on its own line with date, owner, department and priority under it; the Office menu starts folded to icons so the page gets the width.
 
