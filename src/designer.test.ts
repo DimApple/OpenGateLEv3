@@ -98,4 +98,18 @@ describe('plan as a set plan picture', () => {
     expect(end).toContain('rotate(-90 6 1)'); // camera A drawn at its last move point
     expect(planSvg(pl).svg).not.toContain('#9ca3af"/><polygon'); // no highlight: nothing dimmed
   });
+
+  it('draws the set\'s floor plan underneath and frames the whole of it', async () => {
+    const { planSvg } = await import('./visualize/planImage');
+    const pl = newPlan('s1');
+    pl.elements.push(newElement('actor', 5, 5, pl));
+    const floor = { href: 'data:image/png;base64,AAAA', x: -2, y: -3, w: 60, h: 30, opacity: 0.5 };
+    const { svg, w } = planSvg(pl, undefined, 0, 'ft', {}, { floor, fitFloor: true });
+    expect(planSvg(pl, undefined, 0, 'ft', {}, { floor }).w).toBeLessThan(30); // a shot stays framed on what's drawn
+    expect(planSvg(pl, undefined, 0, 'ft', {}, { floor }).svg).toContain('<image'); // with the floor plan still under it
+    expect(svg).toContain('<image href="data:image/png;base64,AAAA" x="-2" y="-3" width="60" height="30" opacity="0.5"');
+    expect(svg.indexOf('<image')).toBeLessThan(svg.indexOf('<line')); // under the grid and everything else
+    expect(w).toBeGreaterThanOrEqual(60); // the picture covers the whole floor plan, not just the actor
+    expect(planSvg(pl).svg).not.toContain('<image');
+  });
 });

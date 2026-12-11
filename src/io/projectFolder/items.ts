@@ -160,7 +160,7 @@ export const ITEMS: FolderItem[] = [
   { id: 'drafts', label: 'Named drafts', group: 'scripts', folder: 'SCRIPTS/DRAFTS', tabs: ['screenplay'], empty: (p) => ((p.drafts ?? []).some((x) => !x.auto) ? undefined : 'No named drafts yet'), build: (c) => draftFiles(c, false) },
   { id: 'drafts-auto', label: 'Auto-saved drafts', group: 'scripts', folder: 'SCRIPTS/DRAFTS', tabs: ['screenplay'], offByDefault: true, empty: (p) => ((p.drafts ?? []).some((x) => x.auto) ? undefined : 'No auto-saved drafts yet'), build: (c) => draftFiles(c, true) },
 
-  { id: 'docs', label: 'Documents', group: 'notes', folder: 'TREATMENTS_AND_NOTES', tabs: ['docs'], empty: (p) => (p.docs.length ? undefined : 'No documents yet'), build: async ({ p }) => p.docs.map((x) => file(`${x.title || 'Untitled'}.html`, storedDocHtml(x))) },
+  { id: 'docs', label: 'Documents', group: 'notes', folder: 'TREATMENTS_AND_NOTES', tabs: ['docs'], empty: (p) => (p.docs.length ? undefined : 'No documents yet'), build: async ({ p }) => { const { docPdf } = await import('../../pdf/docPdf'); return p.docs.flatMap((x) => [file(`${x.title || 'Untitled'}.pdf`, pdfOf(docPdf(x.title || 'Untitled', x.doc))), file(`${x.title || 'Untitled'}.html`, storedDocHtml(x))]); } },
   { id: 'bible', label: 'Story bible', group: 'notes', folder: 'TREATMENTS_AND_NOTES', tabs: ['bible'], empty: (p) => (bibleEmpty(p.bible) ? 'The story bible is empty' : undefined), build: async ({ p }) => [file('Story bible.txt', bibleText(p.bible!))] },
   { id: 'notes', label: 'Project notes', group: 'notes', folder: 'TREATMENTS_AND_NOTES', tabs: ['screenplay'], empty: (p) => (p.notes?.trim() ? undefined : 'No project notes yet'), build: async ({ p }) => [file('Project notes.txt', p.notes)] },
 

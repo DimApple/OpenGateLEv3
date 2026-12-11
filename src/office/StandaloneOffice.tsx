@@ -1,7 +1,7 @@
 import { MoreMenu } from '../components/More';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { DocFile } from '../model/types';
-import { download } from '../io/files';
+import { download, safeName } from '../io/files';
 import { importOfficeFile, listOfficeFiles, removeOfficeFile, renameOfficeFile, type OfficeFile } from './standaloneStore';
 import { isPdfFile } from './pdfReaderUtils';
 import { docHtml } from '../io/exports';
@@ -65,7 +65,9 @@ export default function StandaloneOffice({ projectId, readOnly = false, document
         </button>
         <div className="office-document-info"><strong title={row.title}>{row.title || 'Untitled'}</strong><small className="muted">{row.kind.toUpperCase()} · {new Date(row.date).toLocaleDateString()}</small></div>
         <div className="office-document-actions"><MoreMenu label={`Actions for ${row.title}`}>{canOpen && <button onClick={open}>{row.kind === 'pdf' ? 'Open PDF' : 'Open'}</button>}
-        <button onClick={() => { try { if (row.file) download(row.file.originalFileName, row.file.blob, undefined, { asIs: true }); else if (row.doc) download(`${row.doc.title.replace(/[\\/:*?"<>|]/g, '_') || 'Untitled'}.html`, docHtml(row.doc.title, PMNode.fromJSON(docSchema, row.doc.doc)), 'text/html'); } catch(e) { setError(String(e)); } }}>Export</button>
+        {row.file && <button onClick={() => { try { download(row.file!.originalFileName, row.file!.blob, undefined, { asIs: true }); } catch(e) { setError(String(e)); } }}>Export</button>}
+        {row.doc && <button onClick={() => { const d = row.doc!; void import('../pdf/docPdf').then(({ docPdf }) => download(`${safeName(d.title) || 'Untitled'}.pdf`, docPdf(d.title || 'Untitled', d.doc).output('blob'), 'application/pdf')).catch(e => setError(String(e))); }}>Export PDF</button>}
+        {row.doc && <button onClick={() => { try { download(`${safeName(row.doc!.title) || 'Untitled'}.html`, docHtml(row.doc!.title, PMNode.fromJSON(docSchema, row.doc!.doc)), 'text/html'); } catch(e) { setError(String(e)); } }}>Export .html</button>}
         <button disabled={readOnly || busy} onClick={() => setRenaming({id: row.id, title: row.title})}>Rename</button>
         <button disabled={readOnly || busy} onClick={() => setDeleting(row.id)}>Delete</button></MoreMenu></div>
         {renaming?.id === row.id && <form className="office-document-actions" onSubmit={e => { e.preventDefault(); const title = renaming.title.trim(); if (!title || readOnly) return; if (row.file) void run(() => renameOfficeFile(row.file!.id, title)); else if (row.doc) {if(projectId)onRenameDocument?.(row.doc.id,title);else {const d={...row.doc,title,updatedAt:new Date().toISOString()};void run(async()=>{await putStandaloneDoc(d);setLocalDocs(old=>old.map(x=>x.id===d.id?d:x));});}} setRenaming(null); }}><input aria-label="New document name" value={renaming.title} onChange={e => setRenaming({id: row.id, title:e.target.value})}/><button type="submit" disabled={readOnly || !renaming.title.trim()}>Save name</button><button type="button" onClick={() => setRenaming(null)}>Cancel</button></form>}

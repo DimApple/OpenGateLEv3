@@ -6,7 +6,7 @@ import { Empty, toast } from '../../components/common';
 import { newId } from '../../model/ids';
 import { formatClock12, formatDate, formatEighths, parseClock } from '../../model/dates';
 import {
-  autofillCallSheet, ensureLayout, resolveCallSheet, infoValue, advanceSchedule, btsItems, callDayLabel, parseCoords, sunriseSunset, isValidTimeZone, computerTimeZone,
+  autofillCallSheet, ensureLayout, resolveCallSheet, infoValue, advanceSchedule, btsItems, callDayLabel, parseCoords, sunriseSunset, isValidTimeZone, computerTimeZone, zoneMismatchHours,
   SECTION_LABELS, SECTION_TEMPLATES, type ResolvedCallSheet,
 } from '../../schedule/callsheet';
 import { buildDood, shootDays } from '../../schedule/dood';
@@ -330,8 +330,10 @@ function InfoBox({ cs, r, day, edit }: { cs: CallSheet; r: ResolvedCallSheet; da
   const calcSun = () => {
     const c = parseCoords(cs.coords);
     if (!c) { toast('Enter coordinates as "latitude, longitude", e.g. 34.05, -118.24'); return; }
-    const t = sunriseSunset(day.date, c.lat, c.lon, cs.timeZone);
-    edit((s) => { s.sunTimes = `Sunrise ${t.sunrise !== null ? formatClock12(t.sunrise) : '—'} · Sunset ${t.sunset !== null ? formatClock12(t.sunset) : '—'}`; }, 'Sun times');
+    // Pin a time zone so the times can't change with whoever's computer opens the sheet.
+    const tz = isValidTimeZone(cs.timeZone ?? '') ? cs.timeZone : computerTimeZone();
+    const t = sunriseSunset(day.date, c.lat, c.lon, tz);
+    edit((s) => { if (!isValidTimeZone(s.timeZone ?? '')) s.timeZone = tz; s.sunTimes = `Sunrise ${t.sunrise !== null ? formatClock12(t.sunrise) : '—'} · Sunset ${t.sunset !== null ? formatClock12(t.sunset) : '—'}`; }, 'Sun times');
   };
   return (
     <div className="cs-box cs-info">
@@ -359,10 +361,10 @@ function InfoBox({ cs, r, day, edit }: { cs: CallSheet; r: ResolvedCallSheet; da
           {(['weatherTemp', 'weatherCondition', 'weatherPrecipWind'] as const).map((k) => (
             <input key={k} value={cs[k]} placeholder={{ weatherTemp: 'Temp, e.g. 72°F / 58°F', weatherCondition: 'Conditions', weatherPrecipWind: 'Rain / wind' }[k]} onChange={(e) => { const v = e.target.value; edit((s) => { s[k] = v; }); }} />
           ))}
-          <div className="row"><input value={cs.coords} placeholder="Lat, long for sun times" onChange={(e) => { const v = e.target.value; edit((s) => { s.coords = v; }); }} /><button onClick={calcSun}>Sun</button></div>
+          <div className="row"><input value={cs.coords} placeholder="Lat, long for sun times" onChange={(e) => { const v = e.target.value; edit((s) => { s.coords = v; if (parseCoords(v) && !(s.timeZone ?? '').trim()) s.timeZone = computerTimeZone(); }); }} /><button onClick={calcSun}>Sun</button></div>
           <input value={cs.timeZone ?? ''} list="cs-time-zones" aria-label="Location time zone" placeholder="Time zone, e.g. Europe/London" onChange={(e) => { const v = e.target.value; edit((s) => { s.timeZone = v; }); }} />
           <datalist id="cs-time-zones">{timeZoneNames().map((z) => <option key={z} value={z} />)}</datalist>
-          <SunZoneNote cs={cs} />
+          <SunZoneNote cs={cs} date={day.date} edit={edit} />
         </div>
       )}
     </div>
@@ -376,12 +378,17 @@ function timeZoneNames(): string[] {
 }
 
 /** Says which clock the sun times are on, so a sheet made far from the shoot isn't silently wrong. */
-function SunZoneNote({ cs }: { cs: CallSheet }) {
+function SunZoneNote({ cs, date, edit }: { cs: CallSheet; date: string; edit: Edit }) {
   const tz = (cs.timeZone ?? '').trim();
-  if (tz && !isValidTimeZone(tz)) return <p className="cs-zone-note warn">“{tz}” isn’t a time zone this browser knows. Pick one from the list, e.g. America/Los_Angeles. Until then, sun times use this computer’s time zone ({computerTimeZone()}).</p>;
-  if (tz) return <p className="cs-zone-note">Sun times are in {tz} time.</p>;
-  if (!parseCoords(cs.coords)) return null;
-  return <p className="cs-zone-note warn">No time zone set: sun times use this computer’s time zone ({computerTimeZone()}). Set the location’s time zone if you’re shooting somewhere else.</p>;
+  const here = computerTimeZone();
+  const c = parseCoords(cs.coords);
+  const useHere = <button className="link small" onClick={() => edit((s) => { s.timeZone = here; }, 'Time zone')}>Use {here}</button>;
+  if (tz && !isValidTimeZone(tz)) return <p className="cs-zone-note warn">“{tz}” isn’t a time zone this browser knows. Pick one from the list, e.g. America/Los_Angeles. {useHere}</p>;
+  if (!c) return tz ? <p className="cs-zone-note">Sun times are in {tz} time.</p> : null;
+  const off = zoneMismatchHours(date, c.lon, tz || undefined);
+  if (!tz) return <p className="cs-zone-note warn">No time zone set, so sun times follow whichever computer opens this sheet. {useHere}</p>;
+  if (off) return <p className="cs-zone-note warn">Check the time zone: these coordinates are about {off} hours away from {tz}. Pick the location’s zone from the list.</p>;
+  return <p className="cs-zone-note">Sun times are in {tz} time.</p>;
 }
 
 function MapBox({ cs, edit }: { cs: CallSheet; edit: Edit }) {

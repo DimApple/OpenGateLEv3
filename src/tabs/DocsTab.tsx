@@ -110,6 +110,7 @@ export function DocEditor({doc,readOnly=false,onChange,onDelete}:{doc:DocFile;re
   };
   const s = docSchema;
 
+  const exportPdf = async () => { const { docPdf } = await import('../pdf/docPdf'); download(`${safeName(doc.title) || 'Untitled'}.pdf`, docPdf(doc.title || 'Untitled', view.current!.state.doc.toJSON()).output('blob'), 'application/pdf'); };
   const exportHtml = () => download(`${safeName(doc.title)}.html`, docHtml(doc.title, view.current!.state.doc), 'text/html');
   const exportMd = () => {
     const out: string[] = [];
@@ -138,6 +139,7 @@ export function DocEditor({doc,readOnly=false,onChange,onDelete}:{doc:DocFile;re
         <button onMouseDown={(e) => { e.preventDefault(); cmd(wrapInList(s.nodes.ordered_list))(); }} title="Numbered (or type 1. )">1. List</button>
         <span className="spacer" />
         <More label="Document actions">
+        <button onClick={() => void exportPdf()}>Export PDF</button>
         <button onClick={exportMd}>Export .md</button>
         <button onClick={exportHtml}>Export .html</button>
         <button disabled={readOnly} onClick={onDelete}>Delete</button>

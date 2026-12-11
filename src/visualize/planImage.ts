@@ -1,6 +1,7 @@
 import { beamPoints, doorClosedPath, doorSwingPath, furniturePath, lightStops, sightReach } from './planShapes';
 import { actorColor, actorSize, footprint, placeLabels } from './openplot';
 import type { PlanElement, Project, ScenePlan } from '../model/types';
+import { getMedia } from '../store/media';
 import { fovDeg, kelvinColor, sensorOf } from './plan';
 
 // The Shot Designer's top-down plan as a print-friendly picture, for a storyboard panel's set plan
@@ -9,6 +10,9 @@ import { fovDeg, kelvinColor, sensorOf } from './plan';
 const ACCENT = '#e8730c';
 const INK = '#1f2937';
 const DIM = '#9ca3af';
+/** The set's floor plan drawn underneath: a picture (data URL) placed in feet. */
+export interface FloorUnder { href: string; x: number; y: number; w: number; h: number; opacity: number }
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Where an element is at a move position (0 = start, k = k-th move point). */
@@ -22,10 +26,13 @@ function at(el: PlanElement, pos: number): { x: number; y: number; rot: number }
 }
 
 /** SVG markup of a plan. `cameraId` is highlighted; `pos` is its move position. */
-export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: 'ft' | 'm' = 'ft', colors: Pick<Project, 'characterColors'> = {}, frame: { pad?: number; aspect?: number } = {}): { svg: string; w: number; h: number } {
+export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: 'ft' | 'm' = 'ft', colors: Pick<Project, 'characterColors'> = {}, frame: { pad?: number; aspect?: number; floor?: FloorUnder; fitFloor?: boolean } = {}): { svg: string; w: number; h: number } {
   const els = plan.elements;
   const { walls, openings } = lightStops(els);
-  const pts = els.flatMap((e) => [{ x: e.x, y: e.y }, ...(e.path ?? [])]);
+  // The floor plan is framed whole only when asked (the set's page) or when nothing is drawn; otherwise the
+  // picture stays on what's drawn and the floor plan shows underneath as far as the frame reaches.
+  const fl = frame.floor;
+  const pts = [...els.flatMap((e) => [{ x: e.x, y: e.y }, ...(e.path ?? [])]), ...(fl && (frame.fitFloor || !els.length) ? [{ x: fl.x, y: fl.y }, { x: fl.x + fl.w, y: fl.y + fl.h }] : [])];
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
   const pad = frame.pad ?? 5;
   let x0 = (xs.length ? Math.min(...xs) : 0) - pad, x1 = (xs.length ? Math.max(...xs) : 10) + pad, y0 = (ys.length ? Math.min(...ys) : 0) - pad, y1 = (ys.length ? Math.max(...ys) : 10) + pad;
@@ -39,6 +46,7 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
   const W = x1 - x0, H = y1 - y0;
   const out: string[] = [];
   out.push(`<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#ffffff"/>`);
+  if (fl) out.push(`<image href="${esc(fl.href)}" x="${fl.x}" y="${fl.y}" width="${fl.w}" height="${fl.h}" opacity="${fl.opacity}" preserveAspectRatio="none"/>`);
   // 5 ft grid
   for (let x = Math.ceil(x0 / 5) * 5; x <= x1; x += 5) out.push(`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y1}" stroke="#e5e7eb" stroke-width="0.06"/>`);
   for (let y = Math.ceil(y0 / 5) * 5; y <= y1; y += 5) out.push(`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#e5e7eb" stroke-width="0.06"/>`);
@@ -112,8 +120,23 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
 /** The scale bar: 5 ft, or 2 m (plans are drawn in feet). */
 export const scaleBar = (distance: 'ft' | 'm') => (distance === 'm' ? { len: 2 * 3.28084, label: '2 m' } : { len: 5, label: '5 ft' });
 
-export async function planPng(plan: ScenePlan, cameraId?: string, pos = 0, width = 1600, distance: 'ft' | 'm' = 'ft', colors: Pick<Project, 'characterColors'> = {}, frame: { pad?: number; aspect?: number } = {}): Promise<Blob> {
-  const { svg, w, h } = planSvg(plan, cameraId, pos, distance, colors, frame);
+/** The plan's floor plan (set or scene background) ready to draw underneath, or undefined if it has none or it can't be read. */
+export async function floorUnder(plan: ScenePlan): Promise<FloorUnder | undefined> {
+  if (!plan.backgroundId) return undefined;
+  try {
+    const blob = await getMedia(plan.backgroundId);
+    if (!blob) return undefined;
+    const bmp = await createImageBitmap(blob);
+    const href = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+    const pl = plan as ScenePlan & { bgX?: number; bgY?: number };
+    const w = plan.bgWidth ?? 40;
+    return { href, x: pl.bgX ?? 0, y: pl.bgY ?? 0, w, h: (w * bmp.height) / Math.max(1, bmp.width), opacity: plan.bgOpacity ?? 0.6 };
+  } catch { return undefined; }
+}
+
+export async function planPng(plan: ScenePlan, cameraId?: string, pos = 0, width = 1600, distance: 'ft' | 'm' = 'ft', colors: Pick<Project, 'characterColors'> = {}, frame: { pad?: number; aspect?: number; fitFloor?: boolean } = {}): Promise<Blob> {
+  const floor = await floorUnder(plan);
+  const { svg, w, h } = planSvg(plan, cameraId, pos, distance, colors, { ...frame, floor });
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not draw the plan.')); i.src = url; });

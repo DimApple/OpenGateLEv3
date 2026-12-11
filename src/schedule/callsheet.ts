@@ -357,6 +357,27 @@ function minutesInZone(ms: number, tz?: string): number {
   return (n('hour') % 24) * 60 + n('minute');
 }
 
+/** UTC offset of time zone `tz` (this computer's when blank or unknown) at midday UTC on `iso`, in hours. */
+export function zoneOffsetHours(iso: string, tz?: string): number {
+  const d = fromISO(iso);
+  const ms = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+  let diff = minutesInZone(ms, tz) - 12 * 60;
+  if (diff > 14 * 60) diff -= 24 * 60;
+  if (diff < -14 * 60) diff += 24 * 60;
+  return diff / 60;
+}
+
+/**
+ * How many hours the time zone's clock is from the sun's clock at this longitude, when that is more than
+ * real time zones stray (2.5 h): a sign the zone isn't the location's (e.g. LA coordinates with a New York
+ * zone). Null when it looks plausible.
+ */
+export function zoneMismatchHours(iso: string, lon: number, tz?: string): number | null {
+  const gap = Math.abs(zoneOffsetHours(iso, tz) - lon / 15);
+  const g = Math.min(gap, 24 - gap);
+  return g > 2.5 ? Math.round(g) : null;
+}
+
 /**
  * Sunrise / sunset in minutes after midnight on the shoot location's clock (`timeZone`, IANA), or null at
  * polar day/night. Without a valid time zone, this computer's clock is used.

@@ -132,20 +132,20 @@ export function ShotDesignerTab() {
     setExporting(true);
     try {
       const toUrl = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('Could not draw the plan.')); r.readAsDataURL(b); });
-      const picture = async (pl: ScenePlan) => {
-        if (!pl.elements.length) return undefined;
-        const blob = await planPng(pl, undefined, 0, 2000, distance, p, { pad: 2.5, aspect: 1.1 }); // about the shape of the box on the page
+      const picture = async (pl: ScenePlan, fitFloor = false) => {
+        if (!pl.elements.length && !pl.backgroundId) return undefined;
+        const blob = await planPng(pl, undefined, 0, 2000, distance, p, { pad: 2.5, aspect: 1.1, fitFloor }); // about the shape of the box on the page
         const img = await createImageBitmap(blob);
         return { data: await toUrl(blob), w: img.width, h: img.height };
       };
       const pages: PlanPage[] = [];
       const name = (e: PlanElement, onSetPage = false) => e.label || kindName(e.kind, onSetPage);
-      if (set?.elements.length) {
+      if (set && (set.elements.length || set.backgroundId)) {
         const furn = set.elements.filter(isFurniture);
         pages.push({
           title: `Set: ${set.name}`, facts: [p.locations.find((l) => l.id === set.locationId)?.setName ?? ''].filter(Boolean),
           lists: [{ head: 'Furniture', items: furn.map((e) => name(e, true)) }, { head: 'Doors and windows', items: set.elements.filter((e) => e.kind === 'door' || e.kind === 'window').map((e) => name(e, true)) }],
-          image: await picture({ ...newPlan(scene.id), elements: set.elements }),
+          image: await picture({ ...newPlan(scene.id), elements: set.elements, backgroundId: set.backgroundId, bgWidth: set.bgWidth, bgOpacity: set.bgOpacity, ...(set.bgX || set.bgY ? { bgX: set.bgX ?? 0, bgY: set.bgY ?? 0 } : {}) } as ScenePlan, true),
         });
       }
       for (const s of sceneShots) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isValidTimeZone, sunriseSunset } from './schedule/callsheet';
+import { isValidTimeZone, sunriseSunset, zoneMismatchHours, zoneOffsetHours } from './schedule/callsheet';
 
 // Sun times must be on the shoot location's clock, whatever time zone the computer is in
 // (tests run with TZ=America/Toronto, see vite.config.ts). Reference values: NOAA solar calculator,
@@ -37,5 +37,26 @@ describe('sunrise/sunset use the location time zone', () => {
     expect(isValidTimeZone(' Europe/London ')).toBe(true);
     expect(isValidTimeZone('Los Angeles')).toBe(false);
     expect(isValidTimeZone('')).toBe(false);
+  });
+});
+
+describe('spotting a time zone that does not fit the coordinates', () => {
+  it('reads a zone\'s offset, with daylight saving', () => {
+    expect(zoneOffsetHours('2026-06-21', 'America/Los_Angeles')).toBe(-7);
+    expect(zoneOffsetHours('2026-12-21', 'America/Los_Angeles')).toBe(-8);
+    expect(zoneOffsetHours('2026-01-15', 'Australia/Sydney')).toBe(11);
+    expect(zoneOffsetHours('2026-06-21', 'Asia/Kolkata')).toBe(5.5);
+  });
+  it('flags LA coordinates with a New York zone, and the computer zone (Toronto in tests) when blank', () => {
+    expect(zoneMismatchHours('2026-06-21', -118.24, 'America/New_York')).toBe(4);
+    expect(zoneMismatchHours('2026-06-21', -118.24)).toBe(4);
+  });
+  it('accepts real zones, including ones that stray from their longitude', () => {
+    expect(zoneMismatchHours('2026-06-21', -118.24, 'America/Los_Angeles')).toBeNull();
+    expect(zoneMismatchHours('2026-06-21', -0.13, 'Europe/London')).toBeNull();
+    expect(zoneMismatchHours('2026-07-01', -3.7, 'Europe/Madrid')).toBeNull();
+    // Known false alarm: far-western China (Beijing time, ~3 h off the sun) gets the soft "check" note.
+    expect(zoneMismatchHours('2026-01-15', 179, 'Pacific/Auckland')).toBeNull();
+    expect(zoneMismatchHours('2026-06-21', 151.21, 'Australia/Sydney')).toBeNull();
   });
 });
