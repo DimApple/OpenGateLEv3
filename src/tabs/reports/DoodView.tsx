@@ -18,7 +18,7 @@ export function DoodView({ onBack }: { onBack?: () => void }) {
   return (
     <div className="reports-sub scroll">
       <div className="toolbar">
-        {onBack && <button className="link" onClick={onBack}>← Reports</button>}
+        {onBack && <button className="link" onClick={onBack}>← Deliver</button>}
         <h3>Day Out of Days</h3>
         <span className="spacer" />
         <label className="check" title="Some productions only pay actors for days on set; turn holds off to leave gaps blank">

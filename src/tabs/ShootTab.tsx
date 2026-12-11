@@ -51,51 +51,83 @@ export function ShootTab() {
     download(`${name} - breakdown sheets.pdf`, breakdownSheetsPdf(latest(), getDerived()).output('blob'));
   };
 
-  const reports: { title: string; desc: string; action: () => void; label?: string; extra?: JSX.Element; disabled?: boolean }[] = [
-    { title: 'Call sheets', desc: 'One per shoot day, auto-filled from the day’s strips, cast, daily crew and locations. Edit, then export.', action: () => setView('callsheets'), label: 'Open', disabled: !days.length },
-    { title: 'End credits', desc: 'Cast, crew by department, music, footage, locations and thanks — arranged here and exported for any editor, After Effects or Final Cut.', action: () => setView('credits'), label: 'Open' },
-    { title: 'Day Out of Days', desc: 'SW / W / WF / SWF / H / X per cast member across shoot days, with TOT / WRK / HLD.', action: () => setView('dood'), label: 'Open' },
-    {
-      title: 'Script sides', desc: 'The pages holding each day’s scenes, with other scenes crossed out.', action: run(sides), disabled: !days.length,
-      extra: (
-        <div className="col">
-          <select value={sidesDay} onChange={(e) => setSidesDay(e.target.value)}>
-            <option value="all">All shoot days</option>
-            {days.map(({ day, number }) => <option key={day.id} value={day.id}>Day {number} — {formatDate(day.date)}</option>)}
-          </select>
-          <label className="check"><input type="checkbox" checked={crossOut} onChange={(e) => setCrossOut(e.target.checked)} /> Cross out other scenes</label>
-        </div>
-      ),
-    },
-    { title: 'Character profiles', desc: 'Every character sheet — traits, alignment, profile and continuity photos.', action: run(async () => { const { characterPdfAsync } = await import('../pdf/characterPdf'); download(`${name} - characters.pdf`, (await characterPdfAsync(latest(), getDerived())).output('blob')); }), disabled: !p.characters.length },
-    { title: 'Breakdown sheets', desc: 'One sheet per scene in the classic layout, with a box for each breakdown category.', action: run(breakdownSheets) },
-    { title: 'Storyboard', desc: 'Every frame in shot order, six to a page, with shot details and captions.', action: run(() => exportStoryboardPdf(latest())), disabled: !p.storyboard.length },
-    { title: 'Screenplay PDF', desc: 'Industry-format script with scene numbers and title page.', action: run(() => pdf('script')) },
-    { title: 'Shooting schedule', desc: 'Day-by-day schedule with times, synopses and cast numbers.', action: run(() => pdf('shooting')) },
-    { title: 'Stripboard', desc: 'Color-coded strips by day with end-of-day totals.', action: run(() => pdf('strip')) },
-    { title: 'Breakdown report', desc: 'Every scene with its elements by category (CSV).', action: () => download(`${name} - breakdown.csv`, breakdownCsv(p, getDerived()), 'text/csv') },
-    { title: 'Shot list', desc: 'All shots in script order (CSV).', action: () => download(`${name} - shot list.csv`, shotListCsv(p, getDerived()), 'text/csv') },
-    { title: 'Shot list (PDF)', desc: 'Landscape, grouped by scene with stripboard colours, in the columns you last chose.', action: run(() => downloadShotListPdf()), disabled: !p.shots.length },
-    ...(budgetVisible() ? [
-      { title: 'Budget (PDF)', desc: 'Top sheet and every line by account, with targets and actuals when you use them.', action: run(() => exportBudget(latest(), 'pdf')), disabled: !p.budget.lines.length },
-      { title: 'Budget (Excel)', desc: 'Top sheet, detail with live formulas, and expenses.', action: run(() => exportBudget(latest(), 'xlsx')), disabled: !p.budget.lines.length },
-    ] : []),
-    { title: 'Calendar (.ics)', desc: 'Shoot days and events for Google / Apple / Outlook.', action: () => download(`${name} schedule.ics`, buildICS(p, getDerived()), 'text/calendar') },
+  /** One export format on a row: "PDF", "CSV", "Open →"… */
+  type Fmt = { label: string; run: () => void; title?: string };
+  type Row = { title: string; desc: string; formats: Fmt[]; extra?: JSX.Element; empty?: string | false };
+  const noDays = !days.length && 'Put scenes on shoot days in the Stripboard first';
+  const groups: { name: string; rows: Row[] }[] = [
+    { name: 'On set', rows: [
+      { title: 'Call sheets', desc: 'One per shoot day, filled from the day’s strips, cast, crew and locations. Edit, then download or send.', formats: [{ label: 'Open →', run: () => setView('callsheets') }], empty: noDays },
+      {
+        title: 'Script sides', desc: 'The pages with each day’s scenes, other scenes crossed out.', empty: noDays,
+        formats: [{ label: 'PDF', run: run(sides) }],
+        extra: (
+          <div className="dl2-options">
+            <select value={sidesDay} onChange={(e) => setSidesDay(e.target.value)} aria-label="Which shoot day">
+              <option value="all">All shoot days</option>
+              {days.map(({ day, number }) => <option key={day.id} value={day.id}>Day {number} — {formatDate(day.date)}</option>)}
+            </select>
+            <label className="check"><input type="checkbox" checked={crossOut} onChange={(e) => setCrossOut(e.target.checked)} /> Cross out other scenes</label>
+          </div>
+        ),
+      },
+      { title: 'Shooting schedule', desc: 'Day by day, with times, synopses and cast numbers.', formats: [{ label: 'PDF', run: run(() => pdf('shooting')) }] },
+      { title: 'Stripboard', desc: 'Colour-coded strips by day, with end-of-day totals.', formats: [{ label: 'PDF', run: run(() => pdf('strip')) }] },
+      { title: 'Day Out of Days', desc: 'Who works which day (SW, W, WF, H…), with totals per actor.', formats: [{ label: 'Open →', run: () => setView('dood') }] },
+      { title: 'Calendar', desc: 'Shoot days and events for Google, Apple or Outlook Calendar.', formats: [{ label: '.ics', run: () => download(`${name} schedule.ics`, buildICS(p, getDerived()), 'text/calendar') }] },
+    ] },
+    { name: 'Script', rows: [
+      { title: 'Screenplay', desc: 'Industry format, with scene numbers and the title page.', formats: [{ label: 'PDF', run: run(() => pdf('script')) }] },
+      { title: 'Character profiles', desc: 'Every character sheet: traits, alignment, profile and continuity photos.', empty: !p.characters.length && 'No character profiles yet',
+        formats: [{ label: 'PDF', run: run(async () => { const { characterPdfAsync } = await import('../pdf/characterPdf'); download(`${name} - characters.pdf`, (await characterPdfAsync(latest(), getDerived())).output('blob')); }) }] },
+    ] },
+    { name: 'Planning', rows: [
+      { title: 'Breakdown sheets', desc: 'One sheet per scene in the classic layout, a box for each category.', formats: [{ label: 'PDF', run: run(breakdownSheets) }] },
+      { title: 'Breakdown report', desc: 'Every scene with its elements by category, for a spreadsheet.', formats: [{ label: 'CSV', run: () => download(`${name} - breakdown.csv`, breakdownCsv(p, getDerived()), 'text/csv') }] },
+      { title: 'Shot list', desc: 'All shots in script order. The PDF is landscape, grouped by scene, in the columns you last chose.', empty: !p.shots.length && 'No shots yet',
+        formats: [
+          { label: 'PDF', run: run(() => downloadShotListPdf()) },
+          { label: 'CSV', run: () => download(`${name} - shot list.csv`, shotListCsv(p, getDerived()), 'text/csv') },
+        ] },
+      { title: 'Storyboard', desc: 'Every frame in shot order, six to a page, with shot details and captions.', empty: !p.storyboard.length && 'No storyboard frames yet', formats: [{ label: 'PDF', run: run(() => exportStoryboardPdf(latest())) }] },
+    ] },
+    ...(budgetVisible() ? [{ name: 'Money', rows: [
+      { title: 'Budget', desc: 'Top sheet and every line by category. The spreadsheet keeps live formulas and includes expenses.', empty: !p.budget.lines.length && 'No budget lines yet',
+        formats: [
+          { label: 'PDF', run: run(() => exportBudget(latest(), 'pdf')) },
+          { label: 'Excel', run: run(() => exportBudget(latest(), 'xlsx')) },
+        ] },
+    ] }] : []),
+    { name: 'Post', rows: [
+      { title: 'End credits', desc: 'Cast, crew by department, music, footage, locations and thanks, ready for any editor, After Effects or Final Cut.', formats: [{ label: 'Open →', run: () => setView('credits') }] },
+    ] },
   ];
   return (
-    <div className="shoot-tab pad scroll">
-      <header className="ui2-deliver-heading"><h2>Deliver</h2><p className="muted">Prepare production reports, screenplay files and handoff documents.</p></header>
+    <div className="shoot-tab dl2 pad scroll">
+      <header className="dl2-head">
+        <h1>Deliver</h1>
+        <p className="muted">Everything you hand to someone else: paperwork for the crew, files for the edit, or the whole project as one ZIP.</p>
+      </header>
       <ExportEverything />
-      <div className="report-grid">
-        {reports.map((r) => (
-          <div key={r.title} className="report-card">
-            <h3>{r.title}</h3>
-            <p className="muted small">{r.desc}</p>
-            {r.extra}
-            <button className="primary" onClick={r.action} disabled={r.disabled} title={r.disabled ? 'Nothing to export yet' : ''}>{r.label ?? 'Export'}</button>
-          </div>
-        ))}
-      </div>
+      {groups.map((g) => (
+        <section key={g.name} className="dl2-group" aria-label={g.name}>
+          <h2 className="dl2-group-title">{g.name}</h2>
+          {g.rows.map((r) => (
+            <div key={r.title} className={`dl2-row${r.empty ? ' is-empty' : ''}`}>
+              <div className="dl2-text">
+                <b>{r.title}</b>
+                <span className="muted small">{r.desc}</span>
+              </div>
+              <div className="dl2-actions">
+                {r.empty ? <span className="muted small dl2-why">{r.empty}</span> : <>
+                  {r.extra}
+                  {r.formats.map((f) => <button key={f.label} type="button" className="dl2-fmt" onClick={f.run} title={f.title ?? `${r.title}: ${f.label.replace(' →', '')}`}>{f.label}</button>)}
+                </>}
+              </div>
+            </div>
+          ))}
+        </section>
+      ))}
     </div>
   );
 }

@@ -61,7 +61,7 @@ export function CreditsView({ onBack }: { onBack?: () => void }) {
   return (
     <div className="with-side reports-sub credits-view">
       <aside className="side" data-panel="Sections" data-panel-pick>
-        {onBack && <div className="side-head"><button className="link" onClick={onBack}>← Reports</button></div>}
+        {onBack && <div className="side-head"><button className="link" onClick={onBack}>← Deliver</button></div>}
         <div className="side-head"><h3>End credits</h3>{!ro && <button className="small" onClick={() => { const b = newCustomBlock(); set((x) => { x.custom.push(b); x.order.splice(Math.max(0, x.order.indexOf('legal')), 0, b.id); }, 'Add credits section'); setSel(b.id); }}>＋ Section</button>}</div>
         <ul className="credit-blocks">
           {blocks.map((b) => (

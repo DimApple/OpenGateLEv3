@@ -93,38 +93,45 @@ export function ExportEverything() {
 
   return (
     <section className="report-card export-everything" aria-label="Export everything">
-      <h3>Export everything</h3>
-      <p className="muted small">Saves everything in this project into one ZIP, sorted into folders.</p>
-
-      <label className="ee-layout">
-        <span className="small">Folder layout</span>
-        <select value={layoutId} disabled={busy} onChange={(e) => { setLayoutId(e.target.value); saveLayout(e.target.value); }}>
-          {LAYOUTS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
-        </select>
-      </label>
-      <p className="muted small ee-preview">{topFolders(layout).join('  ·  ')}</p>
-
-      <details className="ee-choose">
-        <summary>Choose what’s included</summary>
-        <div className="ee-groups">
-          {[...groups].map(([g, list]) => <GroupChecks key={g} group={g} states={list} selected={selected} disabled={busy} set={set} />)}
+      <div className="ee-head">
+        <div className="ee-title">
+          <h3>Export everything</h3>
+          <p className="muted small">The whole project as one ZIP, sorted into folders.</p>
         </div>
-      </details>
-
-      {size > 0 && <p className="small ee-size">Likely size: about {sizeLabel(size)}</p>}
-      {big && <p className={`small warn ee-warn ${touch ? 'strong' : ''}`} role="status">{touch ? 'This ZIP is very large, and phones and iPads can run out of memory building it. Use a computer if you can, or untick the biggest items.' : 'This ZIP is very large and may take a while. Untick the biggest items if you don’t need them.'}</p>}
-      {keepsPrivate && <p className="small warn ee-warn" role="status">The project file still contains your budget and paperwork. Untick it too if this ZIP is going to someone else.</p>}
-      <p className="muted small">{budgetVisible() ? 'The ZIP includes contracts, contact details and budget unless you untick them.' : 'The ZIP includes everything you can see in this project, such as contact details, unless you untick it.'}</p>
-
-      {busy ? (
+        {busy ? (
+          <button onClick={() => abort.current?.abort()}>Cancel</button>
+        ) : (
+          <button className="primary" onClick={() => void run()}>Export ZIP</button>
+        )}
+      </div>
+      {busy && (
         <div className="ee-progress" role="status">
           <span className="small">{progress.label}… {Math.min(progress.done + 1, progress.total)} of {progress.total}</span>
           <progress value={progress.done} max={progress.total || 1} />
-          <button onClick={() => abort.current?.abort()}>Cancel</button>
         </div>
-      ) : (
-        <button className="primary" onClick={() => void run()}>Export ZIP</button>
       )}
+
+      <div className="ee-layout-row">
+        <label className="ee-layout">
+          <span className="small muted">Folder layout</span>
+          <select value={layoutId} disabled={busy} onChange={(e) => { setLayoutId(e.target.value); saveLayout(e.target.value); }}>
+            {LAYOUTS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+          </select>
+        </label>
+        <p className="muted small ee-preview">{topFolders(layout).join('  ·  ')}</p>
+      </div>
+
+      <details className="ee-choose">
+        <summary>Choose what’s included{size > 0 ? ` · about ${sizeLabel(size)}` : ''}</summary>
+        <p className="muted small ee-note">{budgetVisible() ? 'Includes contracts, contact details and the budget unless you untick them.' : 'Includes everything you can see in this project, such as contact details, unless you untick it.'}</p>
+        <div className="ee-groups">
+          {[...groups].map(([g, list]) => <GroupChecks key={g} group={g} states={list} selected={selected} disabled={busy} set={set} />)}
+        </div>
+        <p className="muted small ee-note">Want this layout on every new folder? <a href={PROJECT_FOLDERS_URL} target="_blank" rel="noreferrer noopener">Get Project Folders ↗</a></p>
+      </details>
+
+      {big && <p className={`small warn ee-warn ${touch ? 'strong' : ''}`} role="status">{touch ? 'This ZIP is very large, and phones and iPads can run out of memory building it. Use a computer if you can, or untick the biggest items.' : 'This ZIP is very large and may take a while. Untick the biggest items if you don’t need them.'}</p>}
+      {keepsPrivate && <p className="small warn ee-warn" role="status">The project file still contains your budget and paperwork. Untick it too if this ZIP is going to someone else.</p>}
 
       {result && (
         <div className="small ee-result" role="status">
@@ -133,7 +140,6 @@ export function ExportEverything() {
           {result.skipped.length > 0 && <p className="warn ee-warn">Skipped: {result.skipped.map((x) => `${x.label} (${x.reason})`).join('; ')}.</p>}
         </div>
       )}
-      <p className="muted small">Want this layout on every new folder? <a href={PROJECT_FOLDERS_URL} target="_blank" rel="noreferrer noopener">Get Project Folders ↗</a></p>
     </section>
   );
 }

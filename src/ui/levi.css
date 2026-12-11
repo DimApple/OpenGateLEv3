@@ -595,3 +595,45 @@
 .levi-shell .topbar .file-link { color: var(--muted); border: 1px dashed var(--border); border-radius: 999px; padding: 4px 12px; font-size: 12px; white-space: nowrap; }
 .levi-shell .topbar .file-link:hover { color: var(--text); border-style: solid; }
 @media (max-width: 900px) { .levi-shell .topbar .file-link { display: none; } }
+
+/* ---------- Deliver (redesign, 2026-12-11) ----------
+   One column like the budget: Export everything at the top (the screen's one violet button),
+   then quiet rows grouped by when you need them, with plain format buttons on the right. */
+.dl2 { max-width: 980px; margin: 0 auto; width: 100%; padding-bottom: 48px; }
+.dl2 .dl2-head { padding: 8px 2px 18px; }
+.dl2 .dl2-head h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -.01em; }
+.dl2 .dl2-head p { margin: 0; }
+
+.dl2 .export-everything { background: var(--panel); border: 1px solid var(--hairline, var(--border)); border-radius: 12px; padding: 18px 20px; gap: 8px; margin-bottom: 8px; }
+.dl2 .export-everything h3 { margin: 0; font-size: 16px; }
+
+.dl2 .dl2-group { margin-top: 26px; }
+.dl2 .dl2-group-title { margin: 0 0 4px; padding: 0 2px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.dl2 .dl2-row { display: flex; align-items: center; gap: 16px; padding: 12px 2px; border-top: 1px solid var(--hairline, var(--border)); }
+.dl2 .dl2-group .dl2-row:last-child { border-bottom: 1px solid var(--hairline, var(--border)); }
+.dl2 .dl2-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.dl2 .dl2-text b { font-weight: 600; }
+.dl2 .dl2-row.is-empty .dl2-text b { color: var(--muted); }
+.dl2 .dl2-actions { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.dl2 .dl2-fmt { min-width: 58px; padding: 5px 12px; border-radius: 999px; background: var(--panel-2); border: 1px solid transparent; color: var(--text); font-weight: 500; box-shadow: none; }
+.dl2 .dl2-fmt:hover:not(:disabled) { background: var(--accent-tint); color: var(--accent); }
+.dl2 .dl2-fmt:active { transform: translateY(1px); }
+.dl2 .dl2-why { text-align: right; max-width: 260px; }
+.dl2 .dl2-options { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.dl2 .dl2-options select { width: auto; max-width: 220px; }
+@media (max-width: 700px) {
+  .dl2 .dl2-row { flex-wrap: wrap; }
+  .dl2 .dl2-actions { width: 100%; justify-content: flex-start; }
+  .dl2 .dl2-why { text-align: left; }
+}
+.dl2 .export-everything { align-items: stretch; }
+.dl2 .ee-head { display: flex; align-items: center; gap: 16px; }
+.dl2 .ee-title { flex: 1; min-width: 0; }
+.dl2 .ee-title p { margin: 2px 0 0; }
+.dl2 .ee-head > button { flex: none; }
+.dl2 .ee-layout-row { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.dl2 .ee-layout-row .ee-layout { width: min(260px, 100%); }
+.dl2 .ee-layout-row .ee-preview { flex: 1; margin: 0 0 8px; min-width: 200px; }
+.dl2 .ee-choose summary { font-weight: 500; color: var(--muted); }
+.dl2 .ee-choose[open] summary { color: var(--text); }
+.dl2 .ee-note { margin: 6px 0; }

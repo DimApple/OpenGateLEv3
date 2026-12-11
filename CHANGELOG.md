@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Deliver, redesigned** (owner: "let's now work on the UI again"). One calm column instead of a grid of boxes with fifteen violet buttons: **Export everything** on top (its Export ZIP is the page's one violet button, the details fold away under "Choose what's included"), then rows grouped by when you need them (On set, Script, Planning, Money, Post), each with plain format buttons: PDF, CSV, Excel, .ics or Open →. Shot list and Budget are one row each with both formats. Something with nothing to export yet says why ("Put scenes on shoot days in the Stripboard first") instead of showing a dead button. Nothing was removed. The way back from Call sheets, Day Out of Days and End credits now says "← Deliver".
+
 ## Levi Edition 1.1.0-alpha.18
 
 - **Saving you can trust** (owner: "save timing bug is a big one"). Your work is now saved the moment the app goes into the background (switching apps, locking the iPad, closing the tab), not only on a "closing" signal iPads often never send. A failed save shows **Save Failed** (now also on an upright iPad) and keeps retrying by itself instead of waiting for your next edit. Saving to a project file and its autosave no longer drop or skip each other.
