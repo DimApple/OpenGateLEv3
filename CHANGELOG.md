@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.17
+
 - **Fixed: call sheet PDFs saved as "download"** in Chrome (the en dash in "Call sheet – Day 1" made the browser throw the name away). Downloaded files now use plain hyphens everywhere.
 - **Call sheet files carry the shoot date, ISO style** (owner: "make sure it includes the date in the ISO standard"): `2027-01-04 Call sheet - Day 1.pdf`, date first so they sort in shoot order. "Download all" is named with the date range, `2027-01-04--2027-01-11 <film> - call sheets.pdf`. The call sheet shows "Saves as …" under its file name.
 
