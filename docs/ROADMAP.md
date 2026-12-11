@@ -1,6 +1,10 @@
 # OpenGateLE roadmap
 Owner decisions are marked **Decided** with their date. Change them here, not in chat.
 
+## Feature freeze (web app) — 2026-12-11
+
+Owner: "Honestly, I think it's pretty much feature locked for a webapp." From here the web app gets **fixes, not features**: bugs, things that break or annoy in real use, iPad/touch polish, and anything the owner asks for. Sessions should not propose new features unprompted. Parked (only if the owner brings them back): the shoot-day screen (owner had no answer for what it should show), the BTS / Google Drive section, OpenPlot milestones 2–3, OpenSet milestones 4–5, the lined-script Plan view.
+
 ## Platform targets: Decided 2026-12-02, revised later the same day
 **The web app (PWA) comes first** (owner: "Focus on the PWA from this point forward").
 
