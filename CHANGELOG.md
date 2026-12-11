@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.16
+
 - **Set screens on touch (iPad on set).** On touch screens only (desktop with a mouse is unchanged): controls on every screen get a fingertip-sized tap area (36px; 32px on the call sheet paper and stripboard strips to keep them compact), close/icon buttons become square tap targets, checkboxes grow to 22px. iPad and iPhone Safari no longer zoom the whole page every time you tap into a field.
 - **Fixed: press-and-hold menus vanished on touch.** Holding a strip (or any item with a hold menu) opened its menu, but lifting your finger counted as a tap and closed it again — or could trigger the item under your finger. The menu now ignores taps for half a second after it opens. This is how you move strips on a touch screen: hold → Move earlier / Move later / Move to day….
 
