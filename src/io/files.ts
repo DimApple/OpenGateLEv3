@@ -7,6 +7,7 @@ import { db } from '../store/db';
 import type { OfficeFile } from '../office/format';
 import { readOfficeArchive, writeOfficeArchive } from '../office/archive';
 import { b64url, fromB64url } from '../sync/crypto';
+import { todayISO } from '../model/dates';
 
 /** A shared project's sync state (per channel), carried in linked .opengate files. */
 export type SyncBundle = Record<string, { state: Uint8Array; seq: number; pending: { id: string; u: Uint8Array }[] }>;
@@ -15,12 +16,21 @@ export const PROJECT_EXT = '.opengate';
 /** File types Open Gate opens (projects saved under the old name too). */
 export const PROJECT_ACCEPT = '.opengate,.slateline,.json';
 
-export function download(name: string, data: Blob | string, type = 'application/octet-stream') {
+/** Today's ISO date in front of a file name ("2026-12-11 The Last Reel - stripboard.pdf"), unless it
+ *  already starts with a date (call sheets carry their shoot date). Owner: every exported file gets
+ *  the ISO date in front, except the script. */
+export function dated(name: string): string {
+  return /^\d{4}-\d{2}-\d{2}/.test(name) ? name : `${todayISO()} ${name}`;
+}
+
+/** Saves a file. Dated by default; `asIs` keeps the name: scripts, the project file itself, and files
+ *  the user uploaded (they keep their own names). */
+export function download(name: string, data: Blob | string, type = 'application/octet-stream', opts: { asIs?: boolean } = {}) {
   const blob = typeof data === 'string' ? new Blob([data], { type }) : data;
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = name;
+  a.download = opts.asIs ? name : dated(name);
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -13,7 +13,7 @@ import { addSceneToScript } from '../script/scenes';
 import { More } from '../components/More';
 import { LongPress, type Action } from '../components/ActionSheet';
 import { Hint } from '../components/Hint';
-import { safeName } from '../io/files';
+import { safeName, dated } from '../io/files';
 import { canEdit, useSync } from '../sync/state';
 import { shootingMinutes, setShootingMinutes } from '../schedule/duration';
 
@@ -129,7 +129,7 @@ export function ScheduleTab() {
   const exportPdf = async (kind: 'strip' | 'shooting') => {
     const m = await import('../pdf/schedulePdf');
     const doc = kind === 'strip' ? m.stripboardPdf(p, getDerived()) : m.shootingSchedulePdf(p, getDerived());
-    doc.save(`${safeName(p.title)} - ${kind === 'strip' ? 'stripboard' : 'shooting schedule'}.pdf`);
+    doc.save(dated(`${safeName(p.title)} - ${kind === 'strip' ? 'stripboard' : 'shooting schedule'}.pdf`));
   };
 
   const days = p.schedule.days.filter((day) => !hideEmpty || day.items.length || day.blackout);

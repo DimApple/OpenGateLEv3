@@ -43,7 +43,7 @@ export function DistributionTab() {
     const mid = await putMedia(p.id, f);
     setD(id, { fileId: mid, fileName: f.name }, 'Attach file');
   };
-  const open = async (d: Deliverable) => { const b = d.fileId ? await getMedia(d.fileId) : null; if (b) download(d.fileName || 'file', b); else toast('The file isn’t on this device yet.'); };
+  const open = async (d: Deliverable) => { const b = d.fileId ? await getMedia(d.fileId) : null; if (b) download(d.fileName || 'file', b, undefined, { asIs: true }); else toast('The file isn’t on this device yet.'); };
   const addUsual = () => { const add = missingDeliverables(list); if (add.length) editD((l) => { l.push(...add); }, 'Add the usual deliverables'); };
 
   return (

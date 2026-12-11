@@ -117,8 +117,8 @@ export function ProjectMenuItems({ onDone, onImport }: { onDone: () => void; onI
     const p = useStore.getState().project!;
     const d = getDerived();
     const name = safeName(p.title);
-    if (kind === 'fountain') download(`${name}.fountain`, fountainText(p, d), 'text/plain');
-    if (kind === 'fdx') download(`${name}.fdx`, fdxText(p, d), 'application/xml');
+    if (kind === 'fountain') download(`${name}.fountain`, fountainText(p, d), 'text/plain', { asIs: true });
+    if (kind === 'fdx') download(`${name}.fdx`, fdxText(p, d), 'application/xml', { asIs: true });
     if (kind === 'pdf') {
       const { screenplayPdfAsync } = await import('../pdf/screenplayPdf');
       (await screenplayPdfAsync(p, d)).save(`${name}.pdf`);

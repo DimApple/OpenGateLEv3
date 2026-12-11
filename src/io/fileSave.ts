@@ -113,7 +113,7 @@ async function saveToFileNow(as: boolean): Promise<boolean> {
     }
     if (!fileAccessSupported()) {
       if (!as) { toast('Saved locally. Use Save As to export a project file.'); return true; }
-      download(`${safeName(p.title)}${PROJECT_EXT}`, await bundle(snapshot));
+      download(`${safeName(p.title)}${PROJECT_EXT}`, await bundle(snapshot), undefined, { asIs: true });
       markBackup();
       return true;
     }
@@ -142,7 +142,7 @@ export async function saveIndependentCopy(): Promise<void> {
       const handle = await (window as PickerWindow).showSaveFilePicker!({ suggestedName: name, types: TYPES });
       await write(handle, blob);
       toast(`Saved an independent copy to ${handle.name}`);
-    } else download(name, blob);
+    } else download(name, blob, undefined, { asIs: true });
   } catch (e) {
     if ((e as Error).name !== 'AbortError') toast(`Couldn't save: ${(e as Error).message}`);
   }

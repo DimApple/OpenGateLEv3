@@ -59,7 +59,7 @@ export function ShareBar({ post, missing, onShared }: { post: SocialPost; missin
   const saveMedia = async () => {
     const fs = await files(post);
     if (!fs.length) { toast('No photos or clips on this post yet.'); return; }
-    if (fs.length === 1) { download(fs[0].name, fs[0]); return; }
+    if (fs.length === 1) { download(fs[0].name, fs[0], undefined, { asIs: true }); return; }
     const { default: JSZip } = await import('jszip');
     const z = new JSZip();
     for (const f of fs) z.file(f.name, f);

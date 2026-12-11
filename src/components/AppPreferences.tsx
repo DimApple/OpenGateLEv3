@@ -123,8 +123,8 @@ function UpgradeBackups() {
     try {
       // Saved exactly as it was, not upgraded, so a faulty upgrade can't reach the copy. Opening the file upgrades it like any older file.
       const name = `${safeName(b.title)} (before update, ${b.keptAt.slice(0, 10)})`;
-      try { download(`${name}${PROJECT_EXT}`, await exportProjectFile(b.data)); }
-      catch { download(`${name}.json`, JSON.stringify(b.data, null, 2), 'application/json'); } // very old shapes: the raw data, still complete
+      try { download(`${name}${PROJECT_EXT}`, await exportProjectFile(b.data), undefined, { asIs: true }); }
+      catch { download(`${name}.json`, JSON.stringify(b.data, null, 2), 'application/json', { asIs: true }); } // very old shapes: the raw data, still complete
     } catch (e) { toast((e as Error).message); }
   };
   return (

@@ -13,3 +13,15 @@ describe('call sheet file names', () => {
     expect(datedFileName('2027-01-04 Call sheet', '2027-01-04', 'pdf')).toBe('2027-01-04 Call sheet.pdf');
   });
 });
+
+describe('every export gets the ISO date in front', () => {
+  it('adds today in front of a plain name', async () => {
+    const { dated } = await import('./io/files');
+    const { todayISO } = await import('./model/dates');
+    expect(dated('The Last Reel - stripboard.pdf')).toBe(`${todayISO()} The Last Reel - stripboard.pdf`);
+  });
+  it('leaves a name that already starts with a date (call sheets carry their shoot date)', async () => {
+    const { dated } = await import('./io/files');
+    expect(dated('2027-01-04 Call sheet - Day 1.pdf')).toBe('2027-01-04 Call sheet - Day 1.pdf');
+  });
+});

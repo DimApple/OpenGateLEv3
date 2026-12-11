@@ -14,7 +14,7 @@ import { CrewRolePicker } from '../../components/CrewRolePicker';
 import { paperDocPdfAsync } from '../../pdf/paperworkPdf';
 import { canEdit, useSync } from '../../sync/state';
 import { getMedia, putMedia } from '../../store/media';
-import { safeName } from '../../io/files';
+import { safeName, dated } from '../../io/files';
 import { openActions } from '../../components/ActionSheet';
 import { askConfirm } from '../../components/dialogs';
 import { deletedToast } from '../../components/deleted';
@@ -405,7 +405,7 @@ function FileDoc({ doc, ro, open, onToggle }: { doc: PaperDoc; ro: boolean; open
           {!ro && (
             <div className="row wrap">
               <button className="small" onClick={() => void putFile()}>{doc.fileId ? 'Replace file…' : 'Upload signed copy…'}</button>
-              {doc.signature && !doc.fileId && <button className="small" onClick={async () => (await paperDocPdfAsync(useStore.getState().project!, doc)).save(`${safeName(doc.title)}.pdf`)}>PDF of the copy signed in the app</button>}
+              {doc.signature && !doc.fileId && <button className="small" onClick={async () => (await paperDocPdfAsync(useStore.getState().project!, doc)).save(dated(`${safeName(doc.title)}.pdf`))}>PDF of the copy signed in the app</button>}
               <label className="check small"><input type="checkbox" checked={doc.status === 'na'} onChange={(e) => set({ status: e.target.checked ? 'na' : doc.fileId ? (isForm(doc.kind) ? 'received' : 'signed') : 'draft' }, 'Not needed')} /> Not needed</label>
               <span className="spacer" />
               <button className="small danger-text" onClick={() => void remove()}>Delete</button>

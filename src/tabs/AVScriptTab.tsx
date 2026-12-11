@@ -52,7 +52,7 @@ export function AVScriptTab() {
   }
   const total = avTotal(script);
 
-  const exportCsv = () => download(`${safeName(script.title)}.csv`, avCsv(script), 'text/csv');
+  const exportCsv = () => download(`${safeName(script.title)}.csv`, avCsv(script), 'text/csv', { asIs: true });
   const exportPdf = async () => (await avPdf(p.title, script)).save(`${safeName(script.title)}.pdf`);
 
   return (

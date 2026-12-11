@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useProject, getDerived, useStore } from '../store/project';
-import { download, safeName } from '../io/files';
+import { download, safeName, dated } from '../io/files';
 import { breakdownCsv, shotListCsv } from '../io/reports';
 import { buildICS } from '../schedule/ics';
 import { shootDays } from '../schedule/dood';
@@ -37,7 +37,7 @@ export function ShootTab() {
     if (kind === 'script') (await (await import('../pdf/screenplayPdf')).screenplayPdfAsync(p, d)).save(`${name}.pdf`);
     else {
       const m = await import('../pdf/schedulePdf');
-      (kind === 'strip' ? m.stripboardPdf(p, d) : m.shootingSchedulePdf(p, d)).save(`${name} - ${kind === 'strip' ? 'stripboard' : 'shooting schedule'}.pdf`);
+      (kind === 'strip' ? m.stripboardPdf(p, d) : m.shootingSchedulePdf(p, d)).save(dated(`${name} - ${kind === 'strip' ? 'stripboard' : 'shooting schedule'}.pdf`));
     }
   };
   const sides = async () => {
