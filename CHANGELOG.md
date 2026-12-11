@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.19
+
 - **Every exported file starts with the ISO date** (owner: "every file should export with the ISO in front except for script"): `2026-12-11 The Last Reel - stripboard.pdf`, so versions sort by date and don't overwrite each other. Applies to everything the app makes: PDFs, spreadsheets, CSVs, calendars, ZIPs, images, credits files. **Not dated:** the script (screenplay PDF, lined script, Fountain, Final Draft, A/V scripts), the project file itself (.opengate, the working file the app keeps saving into), and files you uploaded yourself (they keep their own names). Call sheets keep their shoot date.
 
 - **Deliver, redesigned** (owner: "let's now work on the UI again"). One calm column instead of a grid of boxes with fifteen violet buttons: **Export everything** on top (its Export ZIP is the page's one violet button, the details fold away under "Choose what's included"), then rows grouped by when you need them (On set, Script, Planning, Money, Post), each with plain format buttons: PDF, CSV, Excel, .ics or Open →. Shot list and Budget are one row each with both formats. Something with nothing to export yet says why ("Put scenes on shoot days in the Stripboard first") instead of showing a dead button. Nothing was removed. The way back from Call sheets, Day Out of Days and End credits now says "← Deliver".
