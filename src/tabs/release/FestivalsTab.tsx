@@ -170,10 +170,10 @@ const statusSelect = (f: Festival, ro: boolean, set: (p: Partial<Festival>, l?: 
   <select disabled={ro} value={f.status} aria-label="Status" className={`doc-status s-${f.status}`} onChange={(e) => set({ status: e.target.value as FestivalStatus }, 'Festival status')}>{FESTIVAL_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
 );
 const tierSelect = (f: Festival, ro: boolean, set: (p: Partial<Festival>, l?: string | null) => void) => (
-  <select disabled={ro} value={f.tier} aria-label="Tier" onChange={(e) => set({ tier: e.target.value as FestivalTier }, 'Festival tier')}>{FESTIVAL_TIERS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
+  <select className="fest-tier" disabled={ro} value={f.tier} aria-label="Tier" onChange={(e) => set({ tier: e.target.value as FestivalTier }, 'Festival tier')}>{FESTIVAL_TIERS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
 );
 const premiereSelect = (f: Festival, ro: boolean, set: (p: Partial<Festival>, l?: string | null) => void) => (
-  <select disabled={ro} value={f.premiere ?? 'none'} aria-label="Premiere" onChange={(e) => set({ premiere: e.target.value as PremiereRule }, 'Festival premiere')}>{PREMIERE_RULES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
+  <select className="fest-premiere" disabled={ro} value={f.premiere ?? 'none'} aria-label="Premiere" onChange={(e) => set({ premiere: e.target.value as PremiereRule }, 'Festival premiere')}>{PREMIERE_RULES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
 );
 
 function Deadlines({ f, ro, today, h }: { f: Festival; ro: boolean; today: string; h: ReturnType<typeof useFestival> }) {

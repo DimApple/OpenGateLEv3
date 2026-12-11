@@ -300,7 +300,7 @@ function PanelView({ panel, showRef, compact, onOpen, onImage, onPlan, onMove, c
           <div className="sb-head">
             {onSelect && <button type="button" className="icon-btn" aria-label={`Select panel ${panel.frameNo} for shot ${shot.shotNumber}`} aria-pressed={selected ?? false} onClick={onSelect}>◉</button>}
             <span className="sb-label">SCENE:</span>
-            <select className="sb-scene-select" value={shot.sceneId ?? ''} onChange={(e) => setShot({ sceneId: e.target.value || null }, 'Move panel')}>
+            <select className="sb-scene-select" title={(() => { const sc = d.scenes.find((x) => x.id === shot.sceneId); return sc ? `${sc.number}. ${sc.heading}` : undefined; })()} value={shot.sceneId ?? ''} onChange={(e) => setShot({ sceneId: e.target.value || null }, 'Move panel')}>
               <option value="">—</option>
               {d.scenes.map((s) => <option key={s.id} value={s.id}>{s.number}. {s.heading}</option>)}
             </select>

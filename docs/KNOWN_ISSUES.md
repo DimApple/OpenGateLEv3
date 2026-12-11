@@ -34,3 +34,4 @@
 - Tasks: task names cut to a few words.
 - Expenses: vendor and description cut.
 - Many buttons are smaller than a comfortable finger target (under 24 px), most on Storyboard, Shot Lists, Stripboard and Contacts.
+- **2026-12-11 sweep:** Shot List on an upright iPad is now two-line cards (no sideways swipe; Split view wraps the details into two columns). Contacts, Gear and Expenses tables fit their screen at every width checked (901–1920; Contacts at 901 used to scroll sideways). Still open, on purpose: on a sideways iPad (1024) long values stay cut where the table has no more room (crew roles like "1st assistant director (1st AD)", gear category "Power & cables", long scene headings in the storyboard's scene box); role and scene boxes show the full text on hover. Gear below ~960 px wide still scrolls sideways (as before). Phone layouts weren't touched (phone is frozen).

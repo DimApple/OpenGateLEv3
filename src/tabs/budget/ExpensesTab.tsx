@@ -91,6 +91,7 @@ function ExpensesScreen() {
   };
   const exportCsv = () => download(`${safeName(p.title)} - expenses.csv`, expensesCsv(p), 'text/csv');
 
+  const accountLabelOf = (id: string) => { const a = b.accounts.find((x) => x.id === id); return a ? accountLabel(a) : ''; };
   const accountOptions = GROUPS.map((g) => (
     <optgroup key={g.id} label={g.label}>
       {b.accounts.filter((a) => a.group === g.id).map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
@@ -155,7 +156,7 @@ function ExpensesScreen() {
                     <td data-label="Vendor"><input disabled={ro} value={e.vendor} placeholder="Vendor" onChange={(ev) => set(e.id, { vendor: ev.target.value })} /></td>
                     <td data-label="What for"><input disabled={ro} value={e.description} placeholder="What for" onChange={(ev) => set(e.id, { description: ev.target.value })} /></td>
                     <td data-label="Account">
-                      <select disabled={ro} value={e.accountId} onChange={(ev) => { setLastAccount(ev.target.value); set(e.id, { accountId: ev.target.value, lineId: undefined }, 'Edit expense'); }}>{accountOptions}</select>
+                      <select className="exp-account" title={accountLabelOf(e.accountId)} disabled={ro} value={e.accountId} onChange={(ev) => { setLastAccount(ev.target.value); set(e.id, { accountId: ev.target.value, lineId: undefined }, 'Edit expense'); }}>{accountOptions}</select>
                     </td>
                     <td data-label="Line">
                       <select disabled={ro || !lines.length} value={e.lineId ?? ''} onChange={(ev) => set(e.id, { lineId: ev.target.value || undefined }, 'Edit expense')}>

@@ -102,7 +102,7 @@ export function GearTab() {
                   <td data-label={g.source === 'buy' ? 'Price' : g.source === 'rent' ? 'Rate' : 'Rental value'}>
                     <span className="row nowrap">
                       <MoneyInput min={0} className="cell-num" disabled={ro} value={g.rate} aria-label={g.source === 'buy' ? 'Price' : 'Rate'} onChange={(n) => set(g.id, { rate: n ?? 0 })} />
-                      {g.source !== 'buy' && <select disabled={ro} value={g.rateUnit} aria-label="Rate per" onChange={(e) => set(g.id, { rateUnit: e.target.value as 'day' | 'week' }, 'Rate per')}><option value="day">/day</option><option value="week">/week</option></select>}
+                      {g.source !== 'buy' && <select className="rate-unit" disabled={ro} value={g.rateUnit} aria-label="Rate per" onChange={(e) => set(g.id, { rateUnit: e.target.value as 'day' | 'week' }, 'Rate per')}><option value="day">/day</option><option value="week">/week</option></select>}
                     </span>
                   </td>
                   <td data-label="Days">

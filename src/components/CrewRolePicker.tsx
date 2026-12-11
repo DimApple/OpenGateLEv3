@@ -44,7 +44,7 @@ export function CrewRolePicker({ value, onChange, ro }: { value: string; onChang
   const dept = listed ? CREW_ROLES.find((g) => g.roles.includes(listed))!.dept : value.trim() ? DEPARTMENTS.find((d) => d.id === departmentOf(value))?.heading : undefined;
   return (
     <span className="crew-role-picker">
-      <select disabled={ro} aria-label="Role" value={custom ? '__other' : listed ?? ''} onChange={(e) => {
+      <select disabled={ro} aria-label="Role" title={listed ?? (value || undefined)} value={custom ? '__other' : listed ?? ''} onChange={(e) => {
         const v = e.target.value;
         if (v === '__other') { setTyping(true); return; }
         setTyping(false);
