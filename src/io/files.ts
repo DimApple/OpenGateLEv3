@@ -28,7 +28,16 @@ export function download(name: string, data: Blob | string, type = 'application/
 }
 
 export function safeName(s: string): string {
-  return (s || 'Untitled').replace(/[\\/:*?"<>|]+/g, '').trim() || 'Untitled';
+  // Typographic dashes become plain hyphens: Chrome throws away a download name containing an
+  // en dash ("Call sheet – Day 1") and saves the file as "download" instead.
+  return (s || 'Untitled').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\\/:*?"<>|]+/g, '').trim() || 'Untitled';
+}
+
+/** A dated file name, ISO 8601 date first so files sort in shoot order: "2027-01-04 Call sheet - Day 1.pdf".
+ *  Not added twice if the name already contains the date. */
+export function datedFileName(name: string, isoDate: string, ext: string): string {
+  const base = safeName(name);
+  return `${base.includes(isoDate) ? base : `${isoDate} ${base}`}.${ext}`;
 }
 
 /** Files that belong to the budget (receipts, licenses, paperwork, clearances): synced with the budget's own key. */

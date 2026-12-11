@@ -10,7 +10,7 @@ import {
   SECTION_LABELS, SECTION_TEMPLATES, type ResolvedCallSheet,
 } from '../../schedule/callsheet';
 import { buildDood, shootDays } from '../../schedule/dood';
-import { download, safeName } from '../../io/files';
+import { download, safeName, datedFileName } from '../../io/files';
 import { putMedia, useMediaUrl } from '../../store/media';
 import { prepareImage } from '../storyboard/images';
 import { deletedToast } from '../../components/deleted';
@@ -43,7 +43,10 @@ export function CallSheetsView({ onBack }: { onBack?: () => void }) {
   const exportAll = async () => {
     const { callSheetPdfAsync } = await import('../../pdf/callSheetPdf');
     const pr = useStore.getState().project!;
-    download(`${safeName(p.title)} - call sheets.pdf`, (await callSheetPdfAsync(pr, getDerived(), days.map((x) => x.day))).output('blob'));
+    const dates = days.map((x) => x.day.date).sort();
+    // ISO 8601 range with the filename-safe "--" separator: 2027-01-04--2027-01-11.
+    const range = dates.length > 1 ? `${dates[0]}--${dates[dates.length - 1]}` : dates[0];
+    download(`${range} ${safeName(p.title)} - call sheets.pdf`, (await callSheetPdfAsync(pr, getDerived(), days.map((x) => x.day))).output('blob'));
   };
 
   return (
@@ -113,7 +116,7 @@ function CallSheetPage({ day, number, onGoToDay }: { day: ShootDay; number: numb
     const { callSheetPdfAsync } = await import('../../pdf/callSheetPdf');
     return (await callSheetPdfAsync(useStore.getState().project!, getDerived(), [day])).output('blob');
   };
-  const fileName = `${safeName(cs.fileName || `${p.title} call sheet day ${number}`)}.pdf`;
+  const fileName = datedFileName(cs.fileName || `${p.title} call sheet day ${number}`, day.date, 'pdf');
 
   const downloadPdf = async () => {
     setBusy(true);
@@ -192,6 +195,7 @@ function CallSheetPage({ day, number, onGoToDay }: { day: ShootDay; number: numb
         <div className="cs-file">
           <span className="cs-file-label">FILE NAME</span>
           <input className="cs-file-name" value={cs.fileName ?? ''} placeholder="Untitled" onChange={(e) => { const v = e.target.value; edit((s) => { s.fileName = v; }); }} />
+          <span className="cs-file-saves muted small" title="The shoot date goes first (ISO 8601: year-month-day), so the files sort in shoot order">Saves as {fileName}</span>
         </div>
         <span className="spacer" />
         <button className="cs-btn" disabled={busy} onClick={() => void downloadPdf()}>Download PDF</button>
