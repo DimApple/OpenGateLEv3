@@ -133,7 +133,7 @@ const pageBreakBoundary = new Plugin({
   },
 });
 
-/** Keeps every scene heading's sceneId present and unique; turns "INT. " action lines into headings. */
+/** Keeps every scene heading's sceneId present and unique; turns "INT. " action lines (and the character line being typed) into headings. */
 const integrity = new Plugin({
   appendTransaction(trs, _old, state) {
     if (!trs.some((t) => t.docChanged)) return null;
@@ -141,9 +141,13 @@ const integrity = new Plugin({
     if (trs.every((t) => !t.docChanged || isYChange(t))) return null;
     let tr: Transaction | null = null;
     const seen = new Set<string>();
+    const sel = state.selection.$from;
+    const here = sel.depth ? sel.before(1) : -1;
     state.doc.forEach((node: PMNode, offset: number) => {
       const t = node.type.name;
-      if (t === 'action' && AUTO_HEADING.test(node.textContent)) {
+      // A character line you're typing a heading into (Enter after dialogue lands on a character line):
+      // only the line under the cursor, so no existing line ever changes by itself.
+      if ((t === 'action' || (t === 'character' && offset === here)) && AUTO_HEADING.test(node.textContent)) {
         tr = tr ?? state.tr;
         tr.setNodeMarkup(offset, schema.nodes.sceneHeading, { sceneId: newId(), number: null });
         return;

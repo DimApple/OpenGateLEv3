@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed: a scene heading typed after dialogue stayed a character name.** After a line of dialogue, Enter puts you on a character line; typing "EXT. ROOF - DAWN" there now turns into a scene heading, the same as it already did on an action line. Only the line you're typing changes; no existing line in a script is touched.
+
 ## Levi Edition 1.1.0-alpha.20
 
 - **Call sheet sun times can't drift between computers** (owner asked for the time zone fix). Typing the location's coordinates (or pressing Sun) now fills in a time zone when the sheet has none, so the sunrise and sunset on that sheet stay the same whoever opens it. If the zone looks wrong for the coordinates (LA coordinates with a Toronto zone: "these coordinates are about 3 hours away from America/Toronto"), the sheet says so. A sheet that still has no zone says its times follow whichever computer opens it, with a one-tap **Use <zone>** button. It can only spot a zone that's hours off; a one-hour mistake (Toronto vs Chicago) still needs your eye. Far-western China gets a harmless false warning (it runs on Beijing time).
