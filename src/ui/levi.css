@@ -499,7 +499,8 @@
   /* Top bar on one line: icons only, no "Saved locally" text (the status dot still shows sync). */
   .levi-shell .topbar { flex-wrap: nowrap; gap: 8px; padding: 6px 10px; }
   .levi-shell .topbar-right { gap: 2px; flex-wrap: nowrap; min-width: 0; }
-  .levi-shell .topbar .chrome-labeled span, .levi-shell .topbar .save-state { display: none; }
+  .levi-shell .topbar .chrome-labeled span, .levi-shell .topbar .save-state:is(.saved, .saving) { display: none; }
+  .levi-shell .topbar .file-reconnect { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Bottom bar on one line: every workspace and More share the width. */
   .levi-shell .levi-workspaces { flex-wrap: nowrap; gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
   .levi-shell .levi-workspaces > button, .levi-shell .levi-workspaces > .tools-menu-wrap { flex: 1 1 0; min-width: 0; }
@@ -577,3 +578,17 @@
   /* Stripboard: the duration chip and day buttons. */
   .levi-shell .strip .s-min, .levi-shell .day-head button { min-height: 32px; min-width: 44px; }
 }
+
+/* Home: keep your work safe (browser protection + last backup). Quiet rows, amber dot when something needs doing. */
+.project-safety { display: grid; gap: 2px; margin: 20px 0 8px; padding: 6px 0; border-top: 1px solid var(--hairline, var(--border)); border-bottom: 1px solid var(--hairline, var(--border)); }
+.project-safety .ps-row { display: flex; align-items: center; gap: 12px; padding: 8px 2px; }
+.project-safety .ps-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.project-safety .ps-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.project-safety .ps-dot.ok { background: #22c55e; }
+.project-safety .ps-dot.warn { background: #f59e0b; }
+.project-safety button { flex: none; }
+@media (max-width: 600px) { .project-safety .ps-row { flex-wrap: wrap; } .project-safety button { margin-left: 21px; } }
+
+/* Saving problems are never hidden: "Save Failed" in red, and the one-click "Keep saving to <file>". */
+.levi-shell .topbar .save-state.failed { color: var(--danger, #ef4444); font-weight: 600; }
+.levi-shell .topbar .file-reconnect { color: #b45309; background: rgba(245, 158, 11, .14); border-radius: 999px; padding: 4px 12px; font-size: 12px; }

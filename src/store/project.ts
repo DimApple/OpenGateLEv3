@@ -132,6 +132,19 @@ let lastSaved: Project | null = null;
 
 let pendingWrite: Promise<void> = Promise.resolve();
 
+// A failed save (storage full, browser hiccup) used to wait for your next edit before trying again.
+// Now it retries by itself: 2s, 4s, 8s… up to 30s, until it works or the project changes.
+let retryDelay = 0;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleRetry() {
+  clearTimeout(retryTimer);
+  retryDelay = Math.min(30_000, retryDelay ? retryDelay * 2 : 2_000);
+  retryTimer = setTimeout(() => {
+    const p = useStore.getState().project;
+    if (p && p !== lastSaved && !useTabLock.getState().readOnly) void enqueueSave(p).catch(() => {});
+  }, retryDelay);
+}
+
 function enqueueSave(project: Project): Promise<void> {
   const write = pendingWrite.catch(() => {}).then(async () => {
     if (project === lastSaved) {
@@ -142,9 +155,11 @@ function enqueueSave(project: Project): Promise<void> {
     try {
       await saveProject(project);
       lastSaved = project;
+      retryDelay = 0;
       if (useStore.getState().project === project) useStore.setState({ saveState: 'saved' });
     } catch (error) {
       if (useStore.getState().project === project) useStore.setState({ saveState: 'failed' });
+      scheduleRetry();
       throw error;
     }
   });

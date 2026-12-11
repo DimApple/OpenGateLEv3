@@ -3,11 +3,12 @@ import { setPrefs, usePrefs, type DateStyle } from '../prefs';
 import { formatClock12, formatDate, todayISO } from '../model/dates';
 import { displayName, setDisplayName } from '../sync/engine';
 import { BUILT_IN_RELAY, customRelay, setRelay } from '../sync/links';
-import { deleteUpgradeBackup, listProjects, listUpgradeBackups, loadProject, type UpgradeBackup } from '../store/db';
+import { deleteUpgradeBackup, listUpgradeBackups, type UpgradeBackup } from '../store/db';
 import { download, exportProjectFile, PROJECT_EXT, safeName } from '../io/files';
 import { ELEMENT_SHORTCUTS } from '../script/commands';
 import { ELEMENT_LABELS } from '../script/schema';
 import { toast } from './common';
+import { exportAllProjects } from '../io/backup';
 
 // Settings → App preferences: things that belong to this device and person, not the project.
 
@@ -90,22 +91,8 @@ export function DataPrefs() {
 
   const exportAll = async () => {
     setBusy(true);
-    try {
-      const { default: JSZip } = await import('jszip');
-      const zip = new JSZip();
-      const list = await listProjects();
-      const names = new Set<string>();
-      for (const row of list) {
-        const p = await loadProject(row.id);
-        if (!p) continue;
-        let n = safeName(p.title); let i = 2;
-        while (names.has(n)) n = `${safeName(p.title)} ${i++}`;
-        names.add(n);
-        zip.file(`${n}${PROJECT_EXT}`, await exportProjectFile(p));
-      }
-      download(`Open Gate projects ${todayISO()}.zip`, await zip.generateAsync({ type: 'blob' }), 'application/zip');
-      toast(`Exported ${names.size} project${names.size === 1 ? '' : 's'}`);
-    } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+    try { const n = await exportAllProjects(); toast(`Exported ${n} project${n === 1 ? '' : 's'}`); }
+    catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   };
 
   return (

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { ProjectSafety } from '../components/ProjectSafety';
 import { HelpDialogs, HelpLinks } from '../help/HelpMenu';
 import { listProjects, loadProject, deleteProject } from '../store/db';
 import { useStore } from '../store/project';
@@ -145,6 +146,7 @@ export function HomeScreen() {
             </div>
           </details>
         </div>
+        <ProjectSafety hasProjects={projects.length > 0} />
         <div className="home-recent-heading"><h2>Recent projects</h2><div className="ui2-project-controls"><div className="seg" role="group" aria-label="Project view"><button aria-pressed={projectLayout==='grid'} className={projectLayout==='grid'?'active':''} onClick={()=>setProjectLayout('grid')} title="Grid view"><ToolbarIcon name="tools"/></button><button aria-pressed={projectLayout==='list'} className={projectLayout==='list'?'active':''} onClick={()=>setProjectLayout('list')} title="List view">List</button></div><input type="search" aria-label="Search recent projects" placeholder="Search projects…" value={query} onChange={e => setQuery(e.target.value)} /></div></div>
         {projects.length === 0 && <p className="muted">No projects yet. Create a project or open an existing file.</p>}
         {projects.length > 0 && visibleProjects.length === 0 && <p className="muted">No matching projects.</p>}

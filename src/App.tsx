@@ -55,7 +55,7 @@ import { JoinHandler } from './sync/JoinHandler';
 import { ShareBar } from './components/share/ShareBar';
 import { AccessBanner } from './components/share/AccessBanner';
 import { startSync, stopSync, currentSync } from './sync/engine';
-import { saveToFile, loadFileState, useFile } from './io/fileSave';
+import { saveToFile, loadFileState, useFile, flushFileSave, reconnectFile } from './io/fileSave';
 
 const DocsTab = lazy(() => import('./tabs/DocsTab').then((m) => ({ default: m.DocsTab })));
 const BudgetTab = lazy(() => import('./tabs/budget/BudgetTab').then((m) => ({ default: m.BudgetTab })));
@@ -337,10 +337,19 @@ export function App() {
       e.preventDefault();
       if (!dispatchEditorUndo(action, target)) useStore.getState()[action]();
     };
-    const beforeUnload = () => { session.flush(); void flushSave(); };
+    // Save the moment the app leaves the screen, not only on close: iPad/iPhone (and Android) often
+    // suspend or kill a page without ever sending "beforeunload", so switching apps or locking the
+    // screen right after typing could lose the last edits.
+    const saveNow = () => { session.flush(); void flushSave(); void flushFileSave(); };
+    const onHidden = () => { if (document.visibilityState === 'hidden') saveNow(); };
     window.addEventListener('keydown', onKey);
-    window.addEventListener('beforeunload', beforeUnload);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('beforeunload', beforeUnload); };
+    window.addEventListener('beforeunload', saveNow);
+    window.addEventListener('pagehide', saveNow);
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      window.removeEventListener('keydown', onKey); window.removeEventListener('beforeunload', saveNow);
+      window.removeEventListener('pagehide', saveNow); document.removeEventListener('visibilitychange', onHidden);
+    };
   }, []);
 
   if (!project) return <><JoinHandler /><HomeScreen /></>;
@@ -371,6 +380,7 @@ export function App() {
               <button type="button" onClick={() => void saveToFile(true)} disabled={file.writing} className="chrome-action chrome-labeled" title="Export a portable .opengate file"><ToolbarIcon name="export" /><span>Export</span></button>
             </>}
             {leviShell && !tabHidden('setup') && <button type="button" onClick={() => setTab('setup')} className="chrome-action" title="Project settings" aria-label="Settings"><ToolbarIcon name="settings" /></button>}
+            {leviShell && file.name && file.autosave && file.needsPermission && <button type="button" className="chrome-action file-reconnect" onClick={() => void reconnectFile()} title={`The browser needs one click to keep saving changes to ${file.name}`}>Keep saving to {file.name}</button>}
             <UndoRedo />
             <ShareBar />
             <SyncIssues onGo={setTab} />

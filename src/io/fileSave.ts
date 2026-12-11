@@ -7,6 +7,7 @@ import { session } from '../script/session';
 import { toast } from '../components/common';
 import { currentSync } from '../sync/engine';
 import { download, exportProjectFile, safeName, PROJECT_EXT } from './files';
+import { markBackup } from './backup';
 
 // Save / Save As / autosave to a real .opengate file on disk.
 //
@@ -48,10 +49,26 @@ async function bundle(p: Project, independent = false): Promise<Blob> {
   return exportProjectFile(current, undefined, { independent, sync });
 }
 
-async function write(handle: Handle, blob: Blob) {
+async function writeNow(handle: Handle, blob: Blob) {
   const w = await handle.createWritable();
   await w.write(blob);
   await w.close();
+}
+
+// Every write to a file goes through one queue: a Save pressed while an autosave is writing used to
+// be dropped silently, and an autosave that found a write in progress skipped your latest changes.
+let fileQueue: Promise<unknown> = Promise.resolve();
+function queued<T>(job: () => Promise<T>): Promise<T> {
+  const run = fileQueue.catch(() => {}).then(async () => {
+    useFile.setState({ writing: true });
+    try { return await job(); } finally { useFile.setState({ writing: false }); }
+  });
+  fileQueue = run;
+  return run;
+}
+async function write(handle: Handle, blob: Blob) {
+  await writeNow(handle, blob);
+  markBackup();
 }
 
 async function permitted(handle: Handle, ask: boolean): Promise<boolean> {
@@ -73,11 +90,13 @@ export async function loadFileState(projectId: string) {
  * Save: write to the project's file (asking where the first time).
  * Save As (`as`): always ask where. Without file access (Safari / Firefox) both download a copy.
  */
-export async function saveToFile(as = false): Promise<boolean> {
+export function saveToFile(as = false): Promise<boolean> {
+  return queued(() => saveToFileNow(as));
+}
+
+async function saveToFileNow(as: boolean): Promise<boolean> {
   const p = useStore.getState().project;
   if (!p) return false;
-  if (useFile.getState().writing) return false;
-  useFile.setState({ writing: true });
   try {
     session.flush();
     const snapshot = useStore.getState().project;
@@ -86,6 +105,7 @@ export async function saveToFile(as = false): Promise<boolean> {
     const row = await db.fileHandles.get(p.id).catch(() => undefined);
     if (!as && row && await permitted(row.handle as Handle, true)) {
       await write(row.handle as Handle, await bundle(snapshot));
+      lastWritten = snapshot;
       const savedAt = new Date().toISOString();
       await db.fileHandles.update(p.id, { savedAt });
       useFile.setState({ savedAt, needsPermission: false });
@@ -94,6 +114,7 @@ export async function saveToFile(as = false): Promise<boolean> {
     if (!fileAccessSupported()) {
       if (!as) { toast('Saved locally. Use Save As to export a project file.'); return true; }
       download(`${safeName(p.title)}${PROJECT_EXT}`, await bundle(snapshot));
+      markBackup();
       return true;
     }
     const handle = await (window as PickerWindow).showSaveFilePicker!({ suggestedName: `${safeName(p.title)}${PROJECT_EXT}`, types: TYPES });
@@ -107,8 +128,6 @@ export async function saveToFile(as = false): Promise<boolean> {
   } catch (e) {
     if ((e as Error).name !== 'AbortError') toast(`Couldn't save: ${(e as Error).message}`);
     return false;
-  } finally {
-    useFile.setState({ writing: false });
   }
 }
 
@@ -162,27 +181,34 @@ export async function rememberFile(projectId: string, handle: FileSystemFileHand
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastWritten: Project | null = null;
 
+async function autosaveNow(): Promise<void> {
+  const cur = useStore.getState().project;
+  if (!cur || cur === lastWritten || !useFile.getState().autosave || !useFile.getState().name || useTabLock.getState().readOnly) return;
+  const row = await db.fileHandles.get(cur.id).catch(() => undefined);
+  if (!row?.autosave) return;
+  if (!(await permitted(row.handle as Handle, false).catch(() => false))) { useFile.setState({ needsPermission: true }); return; }
+  try {
+    await write(row.handle as Handle, await bundle(cur));
+    lastWritten = cur;
+    const savedAt = new Date().toISOString();
+    await db.fileHandles.update(cur.id, { savedAt });
+    useFile.setState({ savedAt });
+  } catch (e) {
+    console.warn('File autosave failed', e);
+  }
+}
+
 export function startFileAutosave(): () => void {
   return useStore.subscribe((s) => {
     const p = s.project;
     if (!p || p === lastWritten || !useFile.getState().autosave || !useFile.getState().name || useTabLock.getState().readOnly) return;
     clearTimeout(timer);
-    timer = setTimeout(async () => {
-      const cur = useStore.getState().project;
-      if (!cur || useFile.getState().writing) return;
-      const row = await db.fileHandles.get(cur.id).catch(() => undefined);
-      if (!row?.autosave) return;
-      if (!(await permitted(row.handle as Handle, false).catch(() => false))) { useFile.setState({ needsPermission: true }); return; }
-      try {
-        useFile.setState({ writing: true });
-        await write(row.handle as Handle, await bundle(cur));
-        lastWritten = cur;
-        const savedAt = new Date().toISOString();
-        await db.fileHandles.update(cur.id, { savedAt });
-        useFile.setState({ savedAt });
-      } catch (e) {
-        console.warn('File autosave failed', e);
-      } finally { useFile.setState({ writing: false }); }
-    }, 5000);
+    timer = setTimeout(() => { void queued(autosaveNow); }, 5000);
   });
+}
+
+/** Write pending changes to the autosave file now (the app is going to the background or closing). */
+export function flushFileSave(): Promise<void> {
+  clearTimeout(timer);
+  return queued(autosaveNow);
 }
