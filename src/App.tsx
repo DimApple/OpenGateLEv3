@@ -55,7 +55,7 @@ import { JoinHandler } from './sync/JoinHandler';
 import { ShareBar } from './components/share/ShareBar';
 import { AccessBanner } from './components/share/AccessBanner';
 import { startSync, stopSync, currentSync } from './sync/engine';
-import { saveToFile, loadFileState, useFile, flushFileSave, reconnectFile } from './io/fileSave';
+import { saveToFile, loadFileState, useFile, flushFileSave, reconnectFile, fileAccessSupported } from './io/fileSave';
 
 const DocsTab = lazy(() => import('./tabs/DocsTab').then((m) => ({ default: m.DocsTab })));
 const BudgetTab = lazy(() => import('./tabs/budget/BudgetTab').then((m) => ({ default: m.BudgetTab })));
@@ -380,6 +380,7 @@ export function App() {
               <button type="button" onClick={() => void saveToFile(true)} disabled={file.writing} className="chrome-action chrome-labeled" title="Export a portable .opengate file"><ToolbarIcon name="export" /><span>Export</span></button>
             </>}
             {leviShell && !tabHidden('setup') && <button type="button" onClick={() => setTab('setup')} className="chrome-action" title="Project settings" aria-label="Settings"><ToolbarIcon name="settings" /></button>}
+            {leviShell && project && !file.name && fileAccessSupported() && <button type="button" className="chrome-action file-link" onClick={() => void saveToFile()} title="Choose where to keep this project as a file on this computer. From then on every change is saved into that file automatically.">Save to a file…</button>}
             {leviShell && file.name && file.autosave && file.needsPermission && <button type="button" className="chrome-action file-reconnect" onClick={() => void reconnectFile()} title={`The browser needs one click to keep saving changes to ${file.name}`}>Keep saving to {file.name}</button>}
             <UndoRedo />
             <ShareBar />

@@ -592,3 +592,6 @@
 /* Saving problems are never hidden: "Save Failed" in red, and the one-click "Keep saving to <file>". */
 .levi-shell .topbar .save-state.failed { color: var(--danger, #ef4444); font-weight: 600; }
 .levi-shell .topbar .file-reconnect { color: #b45309; background: rgba(245, 158, 11, .14); border-radius: 999px; padding: 4px 12px; font-size: 12px; }
+.levi-shell .topbar .file-link { color: var(--muted); border: 1px dashed var(--border); border-radius: 999px; padding: 4px 12px; font-size: 12px; white-space: nowrap; }
+.levi-shell .topbar .file-link:hover { color: var(--text); border-style: solid; }
+@media (max-width: 900px) { .levi-shell .topbar .file-link { display: none; } }

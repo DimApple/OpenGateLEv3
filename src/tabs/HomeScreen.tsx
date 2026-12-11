@@ -91,7 +91,10 @@ export function HomeScreen() {
     setDropping(false);
     const f = e.dataTransfer.files[0];
     if (!f) return;
-    if (PROJECT_ACCEPT.split(',').some((x) => f.name.toLowerCase().endsWith(x))) void openProject(f);
+    // Chrome / Edge: a dropped file can be linked too, so changes save back to it wherever it lives.
+    const item = e.dataTransfer.items?.[0] as (DataTransferItem & { getAsFileSystemHandle?: () => Promise<FileSystemHandle | null> }) | undefined;
+    const handleP = fileAccessSupported() && item?.getAsFileSystemHandle ? item.getAsFileSystemHandle().catch(() => null) : Promise.resolve(null);
+    if (PROJECT_ACCEPT.split(',').some((x) => f.name.toLowerCase().endsWith(x))) void handleP.then((h) => openProject(f, h?.kind === 'file' ? h as FileSystemFileHandle : undefined));
     else toast('Drop a project file (.opengate) to open it.');
   };
 
