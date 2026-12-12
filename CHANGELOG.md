@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Back up to Google Drive** (owner asked for cloud saving: "backup if laptop dies"). Home page → **Connect Google Drive**: every project gets a copy in your own Drive, in a folder called "Open Gate backups", one per project per day (`2026-12-12 The Last Reel.opengate`), the last 30 days kept. It backs up changed projects by itself while the app is open (every 10 minutes and when you switch away); Google asks again after about an hour, and **Back up now** is one click. The app can only see the files it puts there (Drive's `drive.file` permission). Restore = download the file, Home → Open project file. **Needs a one-time Google setup** (docs/DRIVE_BACKUP_SETUP.md); until a Client ID is set, nothing shows.
+
 ## Levi Edition 1.1.0-alpha.21
 
 - **Shot List fits an upright iPad** (no more sideways swipe to reach Duration and Priority). Each shot is a two-line card: number, description and the row buttons on top; Type, Angle, Lens, Move, Subject, Duration and Priority underneath, each labelled. In Split (script beside the shots) the details wrap into two columns. Hold a shot for its menu as before. Laptops and the sideways iPad keep the table.
