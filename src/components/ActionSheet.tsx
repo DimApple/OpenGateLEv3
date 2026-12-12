@@ -24,9 +24,11 @@ const useActions = create<State | { title: null }>(() => ({ title: null }));
 // A long press opens the menu under the finger; lifting that finger then "clicks" whatever is
 // now under it (the backdrop, or the first item). Ignore taps for a moment after opening.
 let openedAt = 0;
-const justOpened = () => Date.now() - openedAt < 500;
-export function openActions(title: string, items: Action[], pos?: { x: number; y: number }) {
+let openedByTouch = false;
+const justOpened = () => openedByTouch && Date.now() - openedAt < 500;
+export function openActions(title: string, items: Action[], pos?: { x: number; y: number }, touch = false) {
   openedAt = Date.now();
+  openedByTouch = touch || (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches);
   useActions.setState({ title, items, pos, stack: [] } as State, true);
 }
 const close = () => useActions.setState({ title: null }, true);
@@ -52,7 +54,10 @@ export function ActionSheetHost() {
   };
   const back = () => { const prev = s.stack[s.stack.length - 1]; useActions.setState({ ...s, title: prev.title, items: prev.items, stack: s.stack.slice(0, -1) }); };
   const z = uiZoom();
-  const style = sheet ? undefined : { left: Math.min(s.pos!.x / z, window.innerWidth / z - 260), top: Math.min(s.pos!.y / z, window.innerHeight / z - 40 - s.items.length * 36) };
+  const style = sheet ? undefined : {
+    left: Math.max(8, Math.min(s.pos!.x / z, window.innerWidth / z - 260)),
+    top: Math.max(8, Math.min(s.pos!.y / z, window.innerHeight / z - 40 - s.items.length * 36)),
+  };
   return (
     <>
       <div className={sheet ? 'sheet-scrim' : 'click-catcher'} onClick={closeByTap} onContextMenu={(e) => { e.preventDefault(); close(); }} />

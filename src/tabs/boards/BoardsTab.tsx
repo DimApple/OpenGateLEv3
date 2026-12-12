@@ -155,7 +155,7 @@ export function BoardsTab() {
             </More>
           </div>
           <div className="board-area">
-            <BoardCanvas board={board} selected={selected} onSelect={setSelected} onLinkDrop={link} tool={tool} setTool={setTool} ink={ink} />
+            <BoardCanvas key={board.id} board={board} selected={selected} onSelect={setSelected} onLinkDrop={link} tool={tool} setTool={setTool} ink={ink} />
             {single && <ItemDetails board={board} item={single} onClose={() => setSelected([])} />}
             {selected.length > 1 && (
               <div className="item-details multi">

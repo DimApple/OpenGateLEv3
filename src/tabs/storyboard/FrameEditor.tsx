@@ -192,29 +192,40 @@ export function FrameEditor({ frameId, onClose, onSelect, layer = 'frame' }: { f
   }, [onion, prev?.frame.id, prev?.frame.rev, FW, FH]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- Saving the drawing layer ----
-  const save = useCallback(async () => {
+  const frameIdRef = useRef(frameId);
+  frameIdRef.current = frameId;
+  const saveDrawing = useCallback(async (opts: { commit?: boolean } = {}): Promise<string | undefined> => {
     clearTimeout(saveTimer.current);
-    if (!dirty.current || !cur) return;
+    const canvas = drawRef.current;
+    if (!dirty.current || !canvas) return undefined;
+    const targetFrameId = frameIdRef.current;
     dirty.current = false;
-    const canvas = drawRef.current!;
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
-    if (!blob) return;
-    const pr = useStore.getState().project!;
-    const f = pr.storyboard.find((x) => x.id === cur.frame.id);
-    if (!f) return;
-    const id = await putMedia(pr.id, blob, f[DRW] ?? newId());
-    update((dr) => {
-      const x = dr.storyboard.find((y) => y.id === f.id);
-      if (x) { x[DRW] = id; x.rev++; }
-    }, null);
-  }, [cur, update]);
+    if (!blob) return undefined;
+    const pr = useStore.getState().project;
+    if (!pr) return undefined;
+    const f = pr.storyboard.find((x) => x.id === targetFrameId);
+    if (!f) return undefined;
+    // Always store under a fresh id so project undo keeps earlier blobs intact and sync uploads every revision.
+    const id = await putMedia(pr.id, blob, newId());
+    if (opts.commit !== false) {
+      update((dr) => {
+        const x = dr.storyboard.find((y) => y.id === targetFrameId);
+        if (x) { x[DRW] = id; x.rev++; }
+      }, null);
+    }
+    return id;
+  }, [DRW, update]);
+  const save = useCallback(async (): Promise<void> => { await saveDrawing(); }, [saveDrawing]);
+  const saveRef = useRef(save);
+  saveRef.current = save;
   const changed = () => {
     dirty.current = true;
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => void save(), 600);
+    saveTimer.current = setTimeout(() => void saveRef.current(), 600);
     force((n) => n + 1);
   };
-  useEffect(() => () => { void save(); }, [save]);
+  useEffect(() => () => { void saveRef.current(); }, []);
 
   /** The frame's ghost poses and drawing id as stored now. */
   const layersNow = (): FrameLayers => {
@@ -268,8 +279,8 @@ export function FrameEditor({ frameId, onClose, onSelect, layer = 'frame' }: { f
       if (e.key === 'c') { e.preventDefault(); colorRef.current?.open(); }
       if (e.key === 'n') setOnion((v) => !v);
       if (e.key === 'O' && layer === 'frame' && !e.repeat) void addGhost();
-      if (e.key === 'ArrowLeft' && prev) { void save(); onSelect(prev.frame.id); }
-      if (e.key === 'ArrowRight' && next) { void save(); onSelect(next.frame.id); }
+      if (e.key === 'ArrowLeft' && prev) { void save().then(() => onSelect(prev.frame.id)); }
+      if (e.key === 'ArrowRight' && next) { void save().then(() => onSelect(next.frame.id)); }
     };
     window.addEventListener('keydown', k, true);
     return () => window.removeEventListener('keydown', k, true);
@@ -466,8 +477,8 @@ export function FrameEditor({ frameId, onClose, onSelect, layer = 'frame' }: { f
     ctx().clearRect(0, 0, FW, FH);
     ctx().drawImage(c, 0, 0);
     dirty.current = true;
-    await save();
-    setFrame((x) => { x.ghosts = []; }, 'Merge ghost poses');
+    const mergedId = await saveDrawing({ commit: false });
+    setFrame((x) => { if (mergedId) x[DRW] = mergedId; x.ghosts = []; }, 'Merge ghost poses');
   };
   const ghostMenu = layer === 'frame' && (
     <div className="fe-opt keep-open fe-ghosts">
@@ -537,8 +548,8 @@ export function FrameEditor({ frameId, onClose, onSelect, layer = 'frame' }: { f
         <span className="muted small fe-count">{phone ? `${pos + 1}/${all.length}` : `frame ${pos + 1} of ${all.length}`}</span>
         <span className="spacer" />
         {phone && undoRedo}
-        <button disabled={!prev} onClick={() => { void save(); onSelect(prev!.frame.id); }} title="Previous frame (←)">◀</button>
-        <button disabled={!next} onClick={() => { void save(); onSelect(next!.frame.id); }} title="Next frame (→)">▶</button>
+        <button disabled={!prev} onClick={() => { void save().then(() => onSelect(prev!.frame.id)); }} title="Previous frame (←)">◀</button>
+        <button disabled={!next} onClick={() => { void save().then(() => onSelect(next!.frame.id)); }} title="Next frame (→)">▶</button>
         <button className="primary" onClick={close}>Done</button>
       </div>
       <div className="toolbar tools fe-tools" role="toolbar" aria-label="Drawing tools">

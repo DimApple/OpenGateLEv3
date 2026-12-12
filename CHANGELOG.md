@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- **Budget & Expenses fixes:**
+  - Typing a decimal number like `1.5` in a budget quantity or multiplier box no longer freezes the app or resets the cursor mid-entry.
+  - Editing a budget scenario (version) no longer alters the main budget when a line uses a formula, scenario numbers now override formulas and sub-item sums as expected, and scenario formula math (`SHOOT_DAYS`, `SHOOT_WEEKS`, `PREP_WEEKS`, etc.) uses the full budget facts instead of partial ones.
+  - Applying the AICP Commercial budget template now switches the budget to AICP letter accounts (A–M) and keeps them across reloads instead of silently re-adding a `4600` account.
+  - Expense CSV import now reads European decimal commas (`45,00`, `1.234,50`), skips `-` / `N/A` placeholders instead of logging `$0`, and keeps dates in your local timezone. Undoing a deleted expense now brings back its receipt image or PDF too.
+- **Screenplay, Breakdown & Import fixes:**
+  - Importing a revised screenplay into a shared project now syncs to everyone instead of silently snapping back to the old draft.
+  - Changing a scene heading to Action (or another type) sticks instead of jumping back to a scene heading, and typing elsewhere no longer turns forced Action lines starting with `INT.` / `EXT.` into scene headings.
+  - Autocomplete no longer echoes the partial name you are currently typing, keeps your arrow-key choice steady when the page reflows, lines up properly when script zoom is changed, and honors the multi-tab read-only lock so a second tab cannot edit the script.
+  - Find & Replace now tracks edits as you type, stops getting stuck in a loop when replacing text with something that contains the search word, and updates immediately when toggling Match Case.
+  - Final Draft (`.fdx`) export no longer swallows preceding scene headings or action lines when a stray Dual Dialogue mark appears without a preceding speaker; Fountain import/export now handles UTF-8 BOM headers, blank lines inside dialogue (`  `), and uppercase character cues cleanly; Breakdown tagging handles accented/non-Latin names and shows accurate per-scene element counts.
+- **Call Sheets, Schedule & Privacy fixes:**
+  - Autofilling a call sheet now copies (and backfills) daily crew emails from Contacts.
+  - Sunrise and sunset times are now accurate on Daylight Saving Time changeover days and in UTC+12 to UTC+14 time zones (e.g., New Zealand, Tonga, Kiribati).
+  - Copying a call sheet's layout to all days now keeps each day's own left and right Production Notes instead of overwriting them.
+  - Swapping two shoot days now moves their call sheets and daily production reports along with the scenes; overnight shoot days and calendar events export past midnight properly in `.ics` calendars; moving a banner to the end of its own day lands at the bottom.
+  - Gear CSV and Locations CSV exports now hide daily/rental rates and location fees for crew members whose budget view is restricted.
+- **OpenPlot, Shots, Storyboard, Boards & Office PDF fixes:**
+  - OpenPlot drags (moving, rotating, resizing, paths, furniture, floor plans) now undo in a single step instead of flooding Undo history, two-finger pinch zoom on touch screens stays responsive without triggering long-press menus, printed plans include text labels, PNG exports hide selection handles and guides, and deleting a shot or its last storyboard frame cleans up orphaned shot marks and shot-diagram gear.
+  - Storyboard frame drawings now finish saving before stepping to the previous/next frame, use a fresh media ID per save so Undo and live collaboration never overwrite older sketches, and merge ghost poses in a single undoable step.
+  - Mood-board shapes no longer get stuck in text-edit mode on double-click, switching boards resets selection/editing state cleanly, and `Escape` exits editing.
+  - Office PDF annotations now save cleanly with checkmarks, smart quotes, or non-Latin characters, place text/signatures/notes accurately on rotated PDFs, align correctly at any UI zoom level, and `Ctrl/⌘S` inside a PDF saves only the PDF instead of also saving the whole project file.
+- **Sharing, Multi-Tab & Saving fixes:**
+  - Switching projects mid-sync can no longer leak data or overwrite the newly opened project; failed photo/file syncs now retry automatically instead of giving up permanently; deleting optional project details now syncs to collaborators; hiding Settings in a share link now actually hides the Settings tab; and format upgrades keep budget privacy rules intact.
+  - Opening a `.opengate` file directly from the OS (when installed as an app) now loads it, read-only duplicate tabs can no longer overwrite your linked project file, and switching projects or joining a shared project flushes pending file saves first.
+
 ## Levi Edition 1.1.0-alpha.21
 
 - **Shot List fits an upright iPad** (no more sideways swipe to reach Duration and Priority). Each shot is a two-line card: number, description and the row buttons on top; Type, Angle, Lens, Move, Subject, Duration and Priority underneath, each labelled. In Split (script beside the shots) the details wrap into two columns. Hold a shot for its menu as before. Laptops and the sideways iPad keep the table.

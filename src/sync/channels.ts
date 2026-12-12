@@ -89,7 +89,7 @@ export const TAB_ACCESS: TabAccess[] = [
   { id: 'settings', label: 'Project settings', section: 'Settings', channels: ['settings'] },
 ];
 /** App tabs that show another tab's data (they follow its access). */
-export const TAB_FOLLOWS: Record<string, string> = { dood: 'stripboard', sides: 'stripboard', expenses: 'budget', licenses: 'budget', paperwork: 'budget', funding: 'budget', festivals: 'release', presskit: 'release', social: 'release', distribution: 'release', reports: 'stripboard' };
+export const TAB_FOLLOWS: Record<string, string> = { setup: 'settings', dood: 'stripboard', sides: 'stripboard', expenses: 'budget', licenses: 'budget', paperwork: 'budget', funding: 'budget', festivals: 'release', presskit: 'release', social: 'release', distribution: 'release', reports: 'stripboard' };
 
 /** Tagging, shot marks and storyboards add highlights to the script, so these tabs may write marks to it. */
 export const MARKS_TABS = ['breakdown', 'shots', 'storyboard'];

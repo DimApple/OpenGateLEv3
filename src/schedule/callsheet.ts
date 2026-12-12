@@ -76,10 +76,11 @@ export function autofillCallSheet(p: Project, d: Derived, day: ShootDay, existin
     if (hit) {
       if (!hit.name.trim()) hit.name = m.name;
       if (!hit.phone.trim() && m.phone) hit.phone = m.phone;
+      if (!hit.email?.trim() && m.email) hit.email = m.email;
       hit.crewId ??= m.id;
       continue;
     }
-    if (m.dailyDefault) cs.crew.push({ id: newId(), crewId: m.id, role: m.role, name: m.name, call: '', phone: m.phone ?? '' });
+    if (m.dailyDefault) cs.crew.push({ id: newId(), crewId: m.id, role: m.role, name: m.name, call: '', phone: m.phone ?? '', email: m.email ?? '' });
   }
   // A brand-new sheet with no crew list starts with the usual key positions to fill in.
   if (!existing && !cs.crew.length) {
@@ -361,10 +362,13 @@ function minutesInZone(ms: number, tz?: string): number {
 export function zoneOffsetHours(iso: string, tz?: string): number {
   const d = fromISO(iso);
   const ms = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12);
-  let diff = minutesInZone(ms, tz) - 12 * 60;
-  if (diff > 14 * 60) diff -= 24 * 60;
-  if (diff < -14 * 60) diff += 24 * 60;
-  return diff / 60;
+  if (!tz?.trim() || !isValidTimeZone(tz)) return -new Date(ms).getTimezoneOffset() / 60;
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz.trim(), year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(ms));
+  const n = (t: string) => Number(parts.find((x) => x.type === t)?.value ?? 0);
+  const zonedMs = Date.UTC(n('year'), n('month') - 1, n('day'), n('hour') % 24, n('minute'));
+  return (zonedMs - ms) / 3600000;
 }
 
 /**
@@ -403,7 +407,9 @@ export function sunriseSunset(iso: string, lat: number, lon: number, timeZone?: 
     if (cosH > 1 || cosH < -1) return null;
     const H = (rising ? 360 - Math.acos(cosH) / rad : Math.acos(cosH) / rad) / 15;
     const T = H + RA - 0.06571 * t - 6.622;
-    const UT = (((T - lngHour) % 24) + 24) % 24;
+    const localT = ((T % 24) + 24) % 24;
+    // Keep UTC day rollover (UT < 0 or UT >= 24) so DST offsets are evaluated on the actual local date.
+    const UT = localT - lngHour;
     return minutesInZone(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) + UT * 3600000, timeZone);
   };
   return { sunrise: calc(true), sunset: calc(false) };

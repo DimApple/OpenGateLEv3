@@ -8,7 +8,7 @@ import type { Budget, BudgetAccount, BudgetGroup, BudgetLine, BudgetUnits, Proje
 import { newId } from '../../model/ids';
 import { GROUPS, TYPICAL_SPLIT, accountLabel } from '../../budget/accounts';
 import { money, totals, lineTotal, lineBase, round2, billedQty } from '../../budget/calc';
-import { breakdownFacts, explainBreakdown, importFromBreakdown, LINK_LABEL, usesEstimate, zeroDayLines, type BreakdownExplain } from '../../budget/fromBreakdown';
+import { budgetFacts, explainBreakdown, importFromBreakdown, LINK_LABEL, usesEstimate, zeroDayLines, type BreakdownExplain } from '../../budget/fromBreakdown';
 import { missingMarketingLines } from '../../budget/templates';
 import { RefLink } from '../ReferenceTab';
 import { canWrite, useSync } from '../../sync/state';
@@ -89,18 +89,34 @@ async function createVersion(fromId: string | undefined, select: (id: string) =>
 }
 
 /** A quantity box that also takes formulas with named numbers ("SHOOT_WEEKS * 5"). */
-function ExprIn({ value, expr, vars, onNumber, onExpr, disabled, className, title }: {
-  value: number; expr?: string; vars: Vars; onNumber: (n: number) => void; onExpr: (s: string) => void; disabled?: boolean; className?: string; title?: string;
+function ExprIn({ value, expr, vars, onNumber, onExpr, allowFormula = true, disabled, className, title }: {
+  value: number; expr?: string; vars: Vars; onNumber: (n: number) => void; onExpr: (s: string) => void; allowFormula?: boolean; disabled?: boolean; className?: string; title?: string;
 }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? expr ?? (Number.isFinite(value) ? String(round2(value)) : '');
   const res = expr ? evaluate(expr, vars) : null;
   return (
     <input className={`${className ?? ''} ${expr ? 'is-formula' : ''} ${res?.error ? 'bad' : ''}`} disabled={disabled} inputMode="decimal"
-      value={expr ?? (Number.isFinite(value) ? String(round2(value)) : '')}
+      value={shown}
       title={res ? (res.error ? res.error : `= ${round2(res.value)}`) : title}
       onChange={(e) => {
         const v = e.target.value;
-        if (isFormula(v)) onExpr(v);
-        else { const n = num(v); if (Number.isFinite(n)) onNumber(n); }
+        if (allowFormula && isFormula(v)) { setDraft(null); onExpr(v); }
+        else {
+          setDraft(v);
+          const trimmed = v.trim();
+          if (trimmed !== '' && trimmed !== '.' && !/\.0*$/.test(trimmed)) {
+            const n = num(trimmed);
+            if (Number.isFinite(n)) onNumber(n);
+          }
+        }
+      }}
+      onBlur={() => {
+        if (draft !== null) {
+          const n = num(draft);
+          if (Number.isFinite(n)) onNumber(n);
+          setDraft(null);
+        }
       }} />
   );
 }
@@ -508,8 +524,8 @@ function useLineOps(scenarioId?: string) {
         for (const k of numeric) o[k] = patch[k] as number;
       }
       const rest = { ...patch };
-      for (const k of numeric) delete rest[k];
-      Object.assign(target, rest);
+      for (const k of [...numeric, 'qtyExpr', 'xExpr'] as const) delete rest[k];
+      if (Object.keys(rest).length) Object.assign(target, rest);
       return;
     }
     // Typing a quantity (or formula) on a linked line unlinks it (the typed value is kept).
@@ -794,14 +810,14 @@ function LineRow({ l, view, ops, ro, editing, flash, onToggle }: { l: BudgetLine
           ) : <>
           <label className="field"><span>How long<Explain tip="How many days, weeks or hours (or how many items). Lines with ⛓ take this from the schedule; typing a number here stops that." /></span>
               <span className="row">
-                <ExprIn className="cell-num" disabled={ro} value={l.qty} expr={linked?.auto ? undefined : base(l).qtyExpr} vars={view.vars}
+                <ExprIn className="cell-num" disabled={ro} allowFormula={!(ops.sc && !ops.isAdded(l.id))} value={l.qty} expr={linked?.auto ? undefined : l.qtyExpr} vars={view.vars}
                   onNumber={(n) => set(l, { qty: n, qtyExpr: undefined })} onExpr={(x) => set(l, { qtyExpr: x })} title={linked?.auto ? LINK_LABEL[linked.kind] : 'A number, or a formula like SHOOT_WEEKS * 5'} />
                 <select disabled={ro} value={l.units} onChange={(e) => set(l, { units: e.target.value as BudgetUnits }, 'Edit budget')}>
                   {UNITS.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}
                 </select>
               </span></label>
             <label className="field"><span>How many<Explain tip="How many people or things at that cost: 2 PAs, 3 lights. A word like CREW means however many crew are in Cast & crew." /></span>
-              <ExprIn className="cell-num" disabled={ro} value={l.x} expr={base(l).xExpr} vars={view.vars}
+              <ExprIn className="cell-num" disabled={ro} allowFormula={!(ops.sc && !ops.isAdded(l.id))} value={l.x} expr={l.xExpr} vars={view.vars}
                 onNumber={(n) => set(l, { x: n, xExpr: undefined })} onExpr={(x) => set(l, { xExpr: x })} title="How many people or things" /></label>
             <label className="field"><span>Cost of one<Explain tip="What one of them costs for one day (or week, hour…): $150 a day for one PA. So 2 PAs × 3 days × $150 = $900." /></span>
               <NumIn money per={PER[l.units]} className="cell-num" disabled={ro || !!l.items?.length || !!deal} value={l.rate} onChange={(n) => set(l, { rate: n })} title={deal ? 'Set by the deal memo' : l.items?.length ? 'Adds up the parts below' : undefined} /></label>
@@ -1003,7 +1019,7 @@ function ScenariosView({ scenarioId, setScenarioId, ro }: { scenarioId?: string;
   const b = p.budget;
   const $ = (n: number) => money(n, b.currency);
   const { facts, base, cols } = useMemo(() => {
-    const f = breakdownFacts(p, d);
+    const f = budgetFacts(p, d);
     const baseView = budgetView(p, d, undefined, f);
     const c = [{ id: undefined as string | undefined, name: 'Base budget', t: totals(b, baseView.lines), shootDays: f.shootDays },
       ...b.scenarios.map((s) => ({ id: s.id as string | undefined, name: s.name, t: totals(b, budgetView(p, d, s.id, f).lines), shootDays: s.shootDays ?? f.shootDays }))];

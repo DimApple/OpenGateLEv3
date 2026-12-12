@@ -98,18 +98,20 @@ export function toFDX(lines: ScriptLine[], titlePage?: Partial<TitlePage>, numbe
       if (n) attrs.push(`Number="${esc(n)}"`);
     }
     const para = `    <Paragraph ${attrs.join(' ')}>\n      <Text>${esc(l.text)}</Text>\n    </Paragraph>`;
-    // Wrap a dual pair: previous character block + this one.
+    // Wrap a dual pair: only if immediately preceded by a Character (+ Dialogue/Parenthetical/Lyrics) block.
     if (l.type === 'character' && l.dual) {
       let start = paras.length - 1;
-      while (start > 0 && !paras[start].includes('Type="Character"')) start--;
-      const left = paras.splice(start);
-      const right = [para];
-      while (k + 1 < lines.length && (lines[k + 1].type === 'dialogue' || lines[k + 1].type === 'parenthetical')) {
-        k++;
-        right.push(`    <Paragraph Type="${OUT_TYPE[lines[k].type]}">\n      <Text>${esc(lines[k].text)}</Text>\n    </Paragraph>`);
+      while (start >= 0 && /Type="(?:Dialogue|Parenthetical|Lyrics)"/.test(paras[start])) start--;
+      if (start >= 0 && paras[start].includes('Type="Character"')) {
+        const left = paras.splice(start);
+        const right = [para];
+        while (k + 1 < lines.length && (lines[k + 1].type === 'dialogue' || lines[k + 1].type === 'parenthetical' || lines[k + 1].type === 'lyric')) {
+          k++;
+          right.push(`    <Paragraph Type="${OUT_TYPE[lines[k].type]}">\n      <Text>${esc(lines[k].text)}</Text>\n    </Paragraph>`);
+        }
+        paras.push(`    <Paragraph>\n      <DualDialogue>\n${[...left, ...right].join('\n')}\n      </DualDialogue>\n    </Paragraph>`);
+        continue;
       }
-      paras.push(`    <Paragraph>\n      <DualDialogue>\n${[...left, ...right].join('\n')}\n      </DualDialogue>\n    </Paragraph>`);
-      continue;
     }
     paras.push(para);
   }

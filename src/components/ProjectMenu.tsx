@@ -3,7 +3,7 @@ import { useStore, getDerived, flushSave } from '../store/project';
 import { session } from '../script/session';
 import { ImportDialog } from './ImportDialog';
 import { download, safeName } from '../io/files';
-import { saveToFile, saveIndependentCopy, setFileAutosave, reconnectFile, useFile, fileAccessSupported } from '../io/fileSave';
+import { saveToFile, saveIndependentCopy, setFileAutosave, reconnectFile, flushFileSave, clearFileState, useFile, fileAccessSupported } from '../io/fileSave';
 import { fdxText, fountainText } from '../io/exports';
 import { Logo } from './Logo';
 import { toast } from './common';
@@ -28,7 +28,9 @@ export async function goHome() {
     return;
   }
   if (useStore.getState().project?.id !== id) return;
+  await flushFileSave().catch(() => {});
   session.reset();
+  clearFileState();
   try { localStorage.removeItem('slateline.last'); } catch { /* ignore */ }
   useStore.getState().close();
 }

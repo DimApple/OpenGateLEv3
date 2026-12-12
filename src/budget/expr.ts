@@ -15,7 +15,8 @@ function tokenize(src: string): Tok[] | string {
     const c = s[i];
     if (/\s/.test(c)) { i++; continue; }
     if (/[0-9.]/.test(c)) {
-      const m = s.slice(i).match(/^\d*\.?\d+/)!;
+      const m = s.slice(i).match(/^(?:\d+\.?\d*|\.\d+)/);
+      if (!m) return `Unexpected “${c}”`;
       out.push({ t: 'num', v: Number(m[0]) });
       i += m[0].length;
       continue;

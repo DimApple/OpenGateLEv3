@@ -71,8 +71,26 @@ export async function annotatedPdf(blob: Blob, marks: Mark[], values: FormValue[
   const work:{mark:Mark;id?:string}[]=[...marks.map(mark=>({mark})),...replacements];
   for (const {mark:m,id} of work) {
     const page = pages[m.page-1]; if (!page) throw new Error('Annotation page is missing.');
-    if(m.kind==='FreeText'){const font=await doc.embedFont(p.StandardFonts.Helvetica);const hex=/^#[0-9a-f]{6}$/i.test(m.color)?m.color:'#000000';const color=p.rgb(...([1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255) as [number,number,number]));const size=Math.max(6,Math.min(72,m.fontSize));for(const [i,line] of m.text.split('\n').entries())page.drawText(line,{x:m.point[0],y:m.point[1]-i*size*1.2,size,font,color});continue;}
-    if (m.kind === 'Signature') { const font = await doc.embedFont(p.StandardFonts.HelveticaOblique); page.drawText(m.text,{x:m.point[0],y:m.point[1],size:18,font,color:p.rgb(0.08,0.15,0.35)}); continue; }
+    const rot = ((page.getRotation().angle % 360) + 360) % 360;
+    const rad = (rot * Math.PI) / 180;
+    const safeFor = (font: { encodeText: (s: string) => unknown }, text: string) =>
+      Array.from(text).map((c) => { if (c === '\n') return c; try { font.encodeText(c); return c; } catch { return '?'; } }).join('');
+    if(m.kind==='FreeText'){
+      const font=await doc.embedFont(p.StandardFonts.Helvetica);
+      const hex=/^#[0-9a-f]{6}$/i.test(m.color)?m.color:'#000000';
+      const color=p.rgb(...([1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255) as [number,number,number]));
+      const size=Math.max(6,Math.min(72,m.fontSize));
+      const clean=safeFor(font,m.text);
+      const step=size*1.2;
+      const dx=Math.sin(rad)*step, dy=-Math.cos(rad)*step;
+      for(const [i,line] of clean.split('\n').entries()) page.drawText(line,{x:m.point[0]+i*dx,y:m.point[1]+i*dy,size,font,color,...(rot?{rotate:p.degrees(rot)}:{})});
+      continue;
+    }
+    if (m.kind === 'Signature') {
+      const font = await doc.embedFont(p.StandardFonts.HelveticaOblique);
+      page.drawText(safeFor(font, m.text),{x:m.point[0],y:m.point[1],size:18,font,color:p.rgb(0.08,0.15,0.35),...(rot?{rotate:p.degrees(rot)}:{})});
+      continue;
+    }
     const points = 'quads' in m ? m.quads.flat() : 'points' in m ? m.points : [m.point];
     const xs = points.map(x=>x[0]), ys = points.map(x=>x[1]);
     const pad = m.kind === 'Text' ? 18 : 2;
@@ -88,12 +106,15 @@ export async function annotatedPdf(blob: Blob, marks: Mark[], values: FormValue[
     } else if ('points' in m) ops += '.1 .25 .8 RG 2 w 1 J 1 j '+path(m.points)+' S';
     else if(m.kind==='Text') {
       const font=await doc.embedFont(p.StandardFonts.Helvetica);
-      const display=Array.from(m.text).map(c=>{if(c==='\n')return c;try{font.encodeText(c);return c;}catch{return '?';}}).join('');
+      const display=safeFor(font,m.text);
       const [width,height]=m.size??[NOTE_WIDTH,NOTE_HEIGHT];
-      const lines=wrapNote(display,width,line=>font.widthOfTextAtSize(line,10));
-      const capacity=Math.max(1,Math.floor((height-15)/13)+1);
+      const boxW = rot === 90 || rot === 270 ? height : width;
+      const boxH = rot === 90 || rot === 270 ? width : height;
+      const rotCm = rot === 90 ? `0 1 -1 0 ${width} 0 cm ` : rot === 180 ? `-1 0 0 -1 ${width} ${height} cm ` : rot === 270 ? `0 -1 1 0 0 ${height} cm ` : '';
+      const lines=wrapNote(display,boxW,line=>font.widthOfTextAtSize(line,10));
+      const capacity=Math.max(1,Math.floor((boxH-15)/13)+1);
       const visible=lines.slice(0,capacity);if(lines.length>capacity)visible[capacity-1]='...' ;
-      ops += `1 .94 .57 rg .55 .43 .12 RG 1 w .5 .5 ${width-1} ${height-1} re B 0 g BT /F1 10 Tf `+visible.map((line,i)=>`1 0 0 1 8 ${height-15-i*13} Tm ${font.encodeText(line).toString()} Tj`).join(' ')+' ET';
+      ops += `${rotCm}1 .94 .57 rg .55 .43 .12 RG 1 w .5 .5 ${boxW-1} ${boxH-1} re B 0 g BT /F1 10 Tf `+visible.map((line,i)=>`1 0 0 1 8 ${boxH-15-i*13} Tm ${font.encodeText(line).toString()} Tj`).join(' ')+' ET';
       const appearance=doc.context.flateStream(ops+' Q',{Type:p.PDFName.of('XObject'),Subtype:p.PDFName.of('Form'),BBox:[0,0,width,height],Resources:{Font:{F1:font.ref}}});
       annot.set(p.PDFName.of('AP'),doc.context.obj({N:doc.context.register(appearance)}));
       if(id){const annots=page.node.Annots();let replaced=false;if(annots)for(let i=0;i<annots.size();i++){const ref=annots.get(i);if(ref instanceof p.PDFRef&&ref.toString()===id){const original=doc.context.lookup(ref);if(original instanceof p.PDFDict&&original.has(p.PDFName.of('Popup'))) {const popup=original.get(p.PDFName.of('Popup'));for(let j=annots.size()-1;j>=0;j--)if(annots.get(j)===popup)annots.remove(j);}doc.context.assign(ref,annot);replaced=true;break;}}if(!replaced)throw new Error('Saved note could not be replaced.');}

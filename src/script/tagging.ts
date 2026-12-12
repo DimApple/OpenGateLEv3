@@ -73,8 +73,13 @@ export function retagMarks(fromId: string, toId: string, categoryId: string) {
 
 /** Tags every whole-word occurrence of `name` in the script. Returns the number of new tags. */
 export function tagEverywhere(name: string, elementId: string, categoryId: string): number {
+  const clean = name.trim();
+  if (!clean) return 0;
   let count = 0;
-  const re = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+  const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const lead = /^[\p{L}\p{N}_]/u.test(clean) ? '(?<![\\p{L}\\p{N}_])' : '(?<!\\S)';
+  const trail = /[\p{L}\p{N}_]$/u.test(clean) ? '(?![\\p{L}\\p{N}_])' : '(?!\\S)';
+  const re = new RegExp(`${lead}${escaped}${trail}`, 'giu');
   session.run((s) => {
     const tr = s.tr;
     s.doc.forEach((node, off) => {

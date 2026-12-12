@@ -7,7 +7,7 @@ import { ScriptEditor } from '../components/ScriptEditor';
 import { session } from '../script/session';
 import { useDerived, useProject, useStore, getDerived } from '../store/project';
 import { sceneAt, selectedText, addTagMark, removeTagMarks } from '../script/tagging';
-import { sceneCast, sceneEighths, sceneMinutes } from '../script/derive';
+import { sceneCast, sceneEighths, sceneElements, sceneMinutes } from '../script/derive';
 import { looksInScene, openCharacter } from '../script/characters';
 import { useChangedScenes } from '../script/useChangedScenes';
 import { formatEighths, parseEighths } from '../model/dates';
@@ -66,9 +66,10 @@ export function BreakdownTab() {
     const s = session.state;
     const text = s ? selectedText(s) : '';
     if (!s || s.selection.empty || !text) { toast('Select words in the script first, then pick a category.'); return; }
-    const raw = text.replace(/^[^\w]+|[^\w)]+$/g, '');
+    const raw = text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, '').trim();
+    if (!raw) { toast('Select words in the script first, then pick a category.'); return; }
     // Script caps ("FILM CANISTER") become "Film Canister" in the breakdown.
-    const name = cat.id !== 'cast' && raw === raw.toUpperCase() ? raw.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : raw;
+    const name = cat.id !== 'cast' && raw === raw.toUpperCase() && raw !== raw.toLowerCase() ? raw.toLowerCase().replace(/(^|[\s'’(-])(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase()) : raw;
     const sid = sceneAt(s, s.selection.from);
     if (cat.id === 'cast') {
       const n = name.toUpperCase();
@@ -113,7 +114,7 @@ export function BreakdownTab() {
         <ol className="scene-nav">
           {d.scenes.map((s) => {
             const changed = changedScenes.get(s.id);
-            const count = s.taggedElementIds.length + p.elements.filter((e) => e.sceneIds.includes(s.id)).length;
+            const count = sceneElements(p, s).length;
             return (
               <li key={s.id} className={scene?.id === s.id ? 'active' : ''} style={{ '--strip': stripColor(p, s) } as React.CSSProperties} title={s.heading || undefined} onClick={() => jump(s.id)}>
                 <span className="num">{s.number}</span>

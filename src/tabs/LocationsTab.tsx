@@ -75,7 +75,7 @@ export function LocationsTab() {
           ))}
         </ul>
         {!p.locations.length && <p className="muted small pad"><Hint>{'Double-click here to add a location.'}</Hint></p>}
-        {p.locations.length > 0 && <button className="small full" onClick={() => download(`${safeName(p.title)} locations.csv`, locationsCsv(p), 'text/csv')}>Export CSV</button>}
+        {p.locations.length > 0 && <button className="small full" onClick={() => download(`${safeName(p.title)} locations.csv`, locationsCsv(p, showClear), 'text/csv')}>Export CSV</button>}
       </aside>
       {loc ? <LocationDetail loc={loc} /> : <Empty title="No locations yet"><p className="muted">Add the places you'll shoot, or pull the sets from your script.</p><button className="primary" onClick={() => add()}>Add location</button></Empty>}
     </div>

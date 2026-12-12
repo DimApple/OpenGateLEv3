@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TextSelection } from 'prosemirror-state';
 import { session } from '../script/session';
 
@@ -27,30 +27,48 @@ export function FindReplace({ onClose }: { onClose: () => void }) {
   const [rep, setRep] = useState('');
   const [cs, setCs] = useState(false);
   const [idx, setIdx] = useState(-1);
-  const [tick, setTick] = useState(0);
-  const matches = useMemo(() => findAll(q, cs), [q, cs, tick]);
+  const [docRef, setDocRef] = useState(() => session.state?.doc);
 
-  const go = (dir: 1 | -1) => {
-    if (!matches.length) return;
-    const n = (idx + dir + matches.length) % matches.length;
-    setIdx(n);
-    const m = matches[n];
+  useEffect(() => session.subscribe((s) => setDocRef((prev) => (prev === s.doc ? prev : s.doc))), []);
+
+  const matches = useMemo(() => findAll(q, cs), [q, cs, docRef]);
+  const safeIdx = idx >= 0 && idx < matches.length ? idx : -1;
+
+  const selectMatch = (list: Match[], i: number) => {
+    const m = list[i];
+    if (!m) return;
+    setIdx(i);
     session.run((s) => s.tr.setSelection(TextSelection.create(s.doc, m.from, m.to)).scrollIntoView());
     session.view?.focus();
   };
+
+  const go = (dir: 1 | -1) => {
+    const live = findAll(q, cs);
+    if (!live.length) { setIdx(-1); return; }
+    const base = safeIdx >= 0 ? safeIdx : dir === 1 ? -1 : 0;
+    const n = (base + dir + live.length) % live.length;
+    selectMatch(live, n);
+  };
   const replaceOne = () => {
-    const m = matches[idx];
+    const live = findAll(q, cs);
+    const m = live[safeIdx];
     if (!m) return go(1);
+    const afterPos = m.from + rep.length;
     session.run((s) => s.tr.insertText(rep, m.from, m.to));
-    setTick((t) => t + 1);
+    // Re-scan and advance to the next match after the replacement so e.g. "foo" -> "foobar" never loops.
+    const nextList = findAll(q, cs);
+    if (!nextList.length) { setIdx(-1); return; }
+    const nextIdx = nextList.findIndex((x) => x.from >= afterPos);
+    selectMatch(nextList, nextIdx >= 0 ? nextIdx : 0);
   };
   const replaceAll = () => {
+    const live = findAll(q, cs);
+    if (!live.length) return;
     session.run((s) => {
       const tr = s.tr;
-      for (const m of [...matches].reverse()) tr.insertText(rep, m.from, m.to);
+      for (const m of [...live].reverse()) tr.insertText(rep, m.from, m.to);
       return tr;
     });
-    setTick((t) => t + 1);
     setIdx(-1);
   };
 
@@ -58,8 +76,8 @@ export function FindReplace({ onClose }: { onClose: () => void }) {
     <div className="find-panel" onKeyDown={(e) => { if (e.key === 'Escape') onClose(); if (e.key === 'Enter') { e.preventDefault(); go(e.shiftKey ? -1 : 1); } }}>
       <input autoFocus placeholder="Find" value={q} onChange={(e) => { setQ(e.target.value); setIdx(-1); }} />
       <input placeholder="Replace with" value={rep} onChange={(e) => setRep(e.target.value)} />
-      <label className="check"><input type="checkbox" checked={cs} onChange={(e) => setCs(e.target.checked)} /> Aa</label>
-      <span className="muted small">{matches.length ? `${idx + 1 > 0 ? idx + 1 : '–'} / ${matches.length}` : 'No matches'}</span>
+      <label className="check"><input type="checkbox" checked={cs} onChange={(e) => { setCs(e.target.checked); setIdx(-1); }} /> Aa</label>
+      <span className="muted small">{matches.length ? `${safeIdx >= 0 ? safeIdx + 1 : '–'} / ${matches.length}` : 'No matches'}</span>
       <button onClick={() => go(-1)}>↑</button>
       <button onClick={() => go(1)}>↓</button>
       <button onClick={replaceOne}>Replace</button>

@@ -54,7 +54,7 @@ export function ImportDialog({ onClose, asNewProject }: Props) {
     } else {
       let res = { kept: 0, added: 0 };
       useStore.getState().update((d) => { res = applyImportedScript(d, parsed); }, 'Import script');
-      session.reset();
+      session.replaceFromStore();
       toast(`Imported ${fileName}: ${res.kept} scenes matched, ${res.added} new`);
     }
     onClose();

@@ -76,7 +76,7 @@ export function ScheduleTab() {
     if (!payload) return;
     if (payload.kind === 'scenes') update((dr) => moveScenes(dr.schedule, payload.ids, dayId, index), `Schedule ${payload.ids.length} scene(s)`);
     if (payload.kind === 'banner') update((dr) => moveBanner(dr.schedule, payload.id, dayId, index), 'Move banner');
-    if (payload.kind === 'day') update((dr) => swapDays(dr.schedule, payload.id, dayId), 'Swap days');
+    if (payload.kind === 'day') update((dr) => swapDays(dr.schedule, payload.id, dayId, dr), 'Swap days');
     setSelected([]);
   };
 
@@ -209,7 +209,7 @@ export function ScheduleTab() {
                 <LongPress className="day-head" draggable onDragStart={(e) => setDrag(e, { kind: 'day', id: day.id })} title={formatDate(day.date, { weekday: 'long', month: 'long', day: 'numeric' })} actions={() => [
                   { label: 'Swap with day…', items: p.schedule.days.filter((x) => x.id !== day.id).map((x) => ({
                     label: `${formatDate(x.date, { weekday: 'short', month: 'short', day: 'numeric' })}${nums.get(x.id) ? ` · Day ${nums.get(x.id)}` : ''}${x.items.length ? '' : ' (empty)'}`,
-                    run: () => update((dr) => swapDays(dr.schedule, day.id, x.id), 'Swap days'),
+                    run: () => update((dr) => swapDays(dr.schedule, day.id, x.id, dr), 'Swap days'),
                   })) },
                   { label: 'Add a banner…', run: () => setBanner({ day }) },
                   { label: 'Day settings…', run: () => setDayDialog(day.id) },

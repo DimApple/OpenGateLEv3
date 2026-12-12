@@ -197,6 +197,23 @@ class ScriptSession {
   undo() { const s = this.state; if (!s || !canWrite('script')) return false; return this.collab ? yUndo(s) : historyUndo(s, (tr) => this.dispatch(tr)); }
   redo() { const s = this.state; if (!s || !canWrite('script')) return false; return this.collab ? yRedo(s) : historyRedo(s, (tr) => this.dispatch(tr)); }
 
+  /** Replaces the entire script from the store (e.g. screenplay import), pushing into Yjs when shared. */
+  replaceFromStore() {
+    if (!this.collab) { this.reset(); return; }
+    const p = useStore.getState().project;
+    if (!p?.scriptDoc) return;
+    const nextJson = p.scriptDoc;
+    if (!this.state || this.projectId !== p.id) {
+      const doc = this.collab.fragment.length ? initProseMirrorDoc(this.collab.fragment, schema).doc : emptyDoc();
+      this.state = EditorState.create({ doc: doc.childCount ? doc : emptyDoc(), plugins: this.plugins() });
+      this.projectId = p.id;
+      if (!this.views.size) this.createHidden();
+    }
+    const next = PMNode.fromJSON(schema, nextJson);
+    this.dispatch(this.state.tr.replaceWith(0, this.state.doc.content.size, next.content));
+    this.flush();
+  }
+
   /** Drops the editing state without writing it (call flush() first to keep edits). */
   reset() {
     this.destroyHidden();

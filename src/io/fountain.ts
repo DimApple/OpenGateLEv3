@@ -27,7 +27,7 @@ function isAllCaps(s: string): boolean {
 }
 
 export function parseFountain(src: string): ParsedScript {
-  let text = src.replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
+  let text = src.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
   // Remove boneyard and notes but keep line structure.
   text = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ''));
   text = text.replace(/\[\[[\s\S]*?\]\]/g, (m) => (m.includes('\n') ? m.replace(/[^\n]/g, '') : ''));
@@ -79,6 +79,11 @@ export function parseFountain(src: string): ParsedScript {
     const t = line.trim();
 
     if (t === '') {
+      // Fountain spec: two or more spaces inside dialogue keeps a blank dialogue line without ending dialogue.
+      if (inDialogue && line.length >= 2) {
+        lines.push({ type: 'dialogue', text: '' });
+        continue;
+      }
       inDialogue = false;
       flushAction();
       continue;
@@ -180,7 +185,7 @@ export function toFountain(lines: ScriptLine[], titlePage?: Partial<TitlePage>, 
       case 'character': {
         blank();
         const n = l.text.toUpperCase();
-        out.push((/[a-z]/.test(l.text) ? '@' + l.text : n) + (l.dual ? ' ^' : ''));
+        out.push(n + (l.dual ? ' ^' : ''));
         break;
       }
       case 'parenthetical': {
@@ -190,7 +195,7 @@ export function toFountain(lines: ScriptLine[], titlePage?: Partial<TitlePage>, 
       }
       case 'dialogue':
         out.push(l.text || '  ');
-        if (lines[k + 1]?.type !== 'parenthetical' && lines[k + 1]?.type !== 'dialogue') out.push('');
+        if (lines[k + 1]?.type !== 'parenthetical' && lines[k + 1]?.type !== 'dialogue' && lines[k + 1]?.type !== 'lyric') out.push('');
         break;
       case 'lyric':
         out.push('~' + l.text);

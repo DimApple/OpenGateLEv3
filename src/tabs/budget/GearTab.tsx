@@ -41,7 +41,7 @@ export function GearTab() {
   const shown = gear.filter((g) => !cat || g.category === cat);
   const daysLabel = (g: GearItem) => (g.days != null ? 'typed' : g.sceneIds.length ? `${g.sceneIds.length} scene${g.sceneIds.length > 1 ? 's' : ''}` : 'whole shoot');
 
-  const exportCsv = () => download(`${safeName(p.title)} - gear.csv`, gearCsv(p), 'text/csv');
+  const exportCsv = () => download(`${safeName(p.title)} - gear.csv`, gearCsv(p, showCost), 'text/csv');
   const exportPdf = async () => {
     const { gearPdf } = await import('../../pdf/gearPdf');
     download(`${safeName(p.title)} - gear manifest.pdf`, gearPdf(useStore.getState().project!, d, showCost).output('blob'), 'application/pdf');

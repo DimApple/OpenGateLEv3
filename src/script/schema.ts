@@ -70,7 +70,11 @@ const marks: Record<string, MarkSpec> = {
     inclusive: false,
     excludes: '',
     toDOM: (m) => ['span', { class: `tag cat-${m.attrs.categoryId}`, 'data-element-id': m.attrs.elementId }, 0],
-    parseDOM: [{ tag: 'span.tag', getAttrs: (d) => ({ elementId: (d as HTMLElement).dataset.elementId, categoryId: '' }) }],
+    parseDOM: [{ tag: 'span.tag', getAttrs: (d) => {
+      const el = d as HTMLElement;
+      const cat = [...el.classList].find((c) => c.startsWith('cat-'))?.slice(4) ?? '';
+      return { elementId: el.dataset.elementId, categoryId: cat };
+    } }],
   },
   /** Shot anchor: links a text range to a Shot in the shot list. */
   shotRef: {

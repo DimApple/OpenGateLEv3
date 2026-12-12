@@ -5,7 +5,10 @@ import { EditorView } from 'prosemirror-view';
 import type { EditorState } from 'prosemirror-state';
 import { session } from '../script/session';
 import { canWrite } from '../sync/state';
-import { useStore, getDerived } from '../store/project';
+import { useStore } from '../store/project';
+import { useTabLock } from '../store/tabLock';
+import { normalizeCharacter } from '../script/derive';
+import { parseHeading } from '../script/heading';
 import { coverageLanes, coverageRanges, type Coverage } from '../script/coverage';
 import type { ElementType } from '../model/types';
 
@@ -33,6 +36,27 @@ export function completions(list: readonly string[], typed: string): string[] {
   return list.includes(typed) ? [typed, ...longer] : longer;
 }
 
+/** Character names from every block except the one being typed, so mid-word flushes never turn a prefix into an "exact" match. */
+function otherCharacters(state: EditorState, skipPos: number): string[] {
+  const out = new Set<string>();
+  state.doc.forEach((node, off) => {
+    if (off === skipPos || node.type.name !== 'character') return;
+    const n = normalizeCharacter(node.textContent);
+    if (n) out.add(n);
+  });
+  return [...out];
+}
+
+function otherSets(state: EditorState, skipPos: number): string[] {
+  const out = new Set<string>();
+  state.doc.forEach((node, off) => {
+    if (off === skipPos || node.type.name !== 'sceneHeading') return;
+    const set = parseHeading(node.textContent).set.trim();
+    if (set) out.add(set);
+  });
+  return [...out];
+}
+
 function computeSuggest(state: EditorState, view: EditorView): Suggest | null {
   const sel = state.selection;
   if (!sel.empty) return null;
@@ -42,14 +66,14 @@ function computeSuggest(state: EditorState, view: EditorView): Suggest | null {
   if ($from.parentOffset !== node.content.size) return null;
   const text = node.textContent;
   const start = $from.start();
-  const d = getDerived();
+  const blockPos = $from.depth ? $from.before(1) : -1;
   let items: string[] = [];
   let from = start;
   const up = text.toUpperCase();
 
   if (type === 'character') {
     if (!text.trim()) return null;
-    items = completions(d.characters.map((c) => c.name), up.trim());
+    items = completions(otherCharacters(state, blockPos), up.trim());
   } else if (type === 'transition') {
     items = completions(TRANSITIONS, up);
   } else if (type === 'sceneHeading') {
@@ -64,7 +88,7 @@ function computeSuggest(state: EditorState, view: EditorView): Suggest | null {
         items = completions(TIMES, dash[2]);
       } else {
         from = start + pre[0].length;
-        items = completions(d.sets.map((s) => s.name), rest);
+        items = completions(otherSets(state, blockPos), rest);
         if (!rest) items = items.slice(0, 8);
       }
     }
@@ -73,7 +97,8 @@ function computeSuggest(state: EditorState, view: EditorView): Suggest | null {
   const coords = view.coordsAtPos($from.pos);
   const host = (view.dom.closest('.script-editor') as HTMLElement) ?? view.dom;
   const box = host.getBoundingClientRect();
-  const zoom = Number((view.dom.closest('.script-page') as HTMLElement | null)?.style.zoom || 1) * uiZoom();
+  // .autocomplete is a sibling of .script-page inside .script-editor, so only .app's uiZoom applies here.
+  const zoom = uiZoom();
   return { items: items.slice(0, 8), index: 0, from, to: $from.pos, top: (coords.bottom - box.top) / zoom + 4, left: (coords.left - box.left) / zoom };
 }
 
@@ -83,9 +108,9 @@ const ZOOM_STEPS = [0.5, 0.65, 0.75, 0.85, 1, 1.15, 1.3, 1.5, 1.75, 2];
  *  Remembered on this device; the same size is used wherever the script page appears. */
 function PageZoom({ shown }: { shown: number }) {
   const chosen = usePrefs((s) => s.scriptZoom);
-  const step = (dir: 1 | -1) => {
+  const step = (dir: -1 | 1) => {
     const cur = chosen || shown;
-    const next = dir > 0 ? ZOOM_STEPS.find((z) => z > cur + 0.001) : [...ZOOM_STEPS].reverse().find((z) => z < cur - 0.001);
+    const next = dir > 0 ? ZOOM_STEPS.find((z) => z > cur + 0.01) : [...ZOOM_STEPS].reverse().find((z) => z < cur - 0.01);
     if (next) setPrefs({ scriptZoom: next });
   };
   return (
@@ -99,6 +124,8 @@ function PageZoom({ shown }: { shown: number }) {
 }
 
 export function ScriptEditor({ className, onState, onClickElement, onClickShot, readOnly, onClickCoverage, activeCoverage }: Props) {
+  const tabReadOnly = useTabLock((s) => s.readOnly);
+  const locked = !!readOnly || tabReadOnly;
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const [suggest, setSuggest] = useState<Suggest | null>(null);
@@ -116,8 +143,8 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
     session.beforeMount();
     const view = new EditorView(host.current!, {
       state,
-      // View-only links can read and select the script but not type in it.
-      editable: () => !readOnly && canWrite('script'),
+      // View-only links and inactive browser tabs can read and select the script but not type in it.
+      editable: () => !locked && canWrite('script'),
       dispatchTransaction: (tr) => session.dispatch(tr),
       handleClickOn: (_v, _pos, _node, _np, event) => {
         const t = event.target as HTMLElement;
@@ -129,12 +156,12 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
       },
     });
     viewRef.current = view;
-    const unregisterUndo = registerUndo({ root: () => view.dom, fallback: () => !!view.dom.closest('[data-undo-scope="screenplay"]'), run: action => { if (!readOnly && view.editable) { session[action](); view.focus(); } } });
+    const unregisterUndo = registerUndo({ root: () => view.dom, fallback: () => !!view.dom.closest('[data-undo-scope="screenplay"]'), run: action => { if (!locked && view.editable) { session[action](); view.focus(); } } });
     session.attach(view);
     const accept = (s: Suggest, value: string) => {
       session.run((st) => {
         let v = value;
-        if (st.doc.resolve(s.to).parent.type.name === 'sceneHeading' && /^(INT|EXT|I\/E|EST)/.test(v) === false && !TIMES.includes(v)) v = v + ' - ';
+        if (st.doc.resolve(s.to).parent.type.name === 'sceneHeading' && !HEADING_PREFIXES.includes(v) && !TIMES.includes(v)) v = v + ' - ';
         return st.tr.insertText(v, s.from, s.to);
       });
       setSuggest(null);
@@ -157,7 +184,15 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
     (view as unknown as { _accept: typeof accept })._accept = accept;
     const unsub = session.subscribe((s) => {
       cbs.current.onState?.(s);
-      if (view.hasFocus()) setSuggest(computeSuggest(s, view));
+      if (view.hasFocus()) {
+        const next = computeSuggest(s, view);
+        const prev = suggestRef.current;
+        if (next && prev && prev.from === next.from && prev.to === next.to && prev.items.length === next.items.length && prev.items.every((it, idx) => it === next.items[idx])) {
+          setSuggest({ ...next, index: prev.index });
+        } else {
+          setSuggest(next);
+        }
+      }
     });
     cbs.current.onState?.(state);
     return () => {
@@ -168,7 +203,7 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
       session.detach(view);
       viewRef.current = null;
     };
-  }, [readOnly]);
+  }, [locked]);
 
   // Scale the 8.5" page down to fit narrow windows.
   useEffect(() => {

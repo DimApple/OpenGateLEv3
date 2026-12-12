@@ -86,6 +86,13 @@ export async function loadFileState(projectId: string) {
   useFile.setState({ name: row.name, savedAt: row.savedAt, autosave: row.autosave, needsPermission: !ok });
 }
 
+/** Clears file link UI state when closing a project. */
+export function clearFileState() {
+  clearTimeout(timer);
+  lastWritten = null;
+  useFile.setState({ name: undefined, savedAt: undefined, autosave: false, needsPermission: false, writing: false });
+}
+
 /**
  * Save: write to the project's file (asking where the first time).
  * Save As (`as`): always ask where. Without file access (Safari / Firefox) both download a copy.
@@ -97,6 +104,10 @@ export function saveToFile(as = false): Promise<boolean> {
 async function saveToFileNow(as: boolean): Promise<boolean> {
   const p = useStore.getState().project;
   if (!p) return false;
+  if (!as && useTabLock.getState().readOnly) {
+    toast('This tab is read-only. Switch to the active tab or click “Use it here” before saving.');
+    return false;
+  }
   try {
     session.flush();
     const snapshot = useStore.getState().project;
@@ -119,6 +130,7 @@ async function saveToFileNow(as: boolean): Promise<boolean> {
     }
     const handle = await (window as PickerWindow).showSaveFilePicker!({ suggestedName: `${safeName(p.title)}${PROJECT_EXT}`, types: TYPES });
     await write(handle, await bundle(snapshot));
+    lastWritten = snapshot;
     const savedAt = new Date().toISOString();
     const autosave = row?.autosave ?? true;
     await db.fileHandles.put({ projectId: p.id, handle, name: handle.name, autosave, savedAt });
@@ -137,12 +149,17 @@ export async function saveIndependentCopy(): Promise<void> {
   if (!p) return;
   const name = `${safeName(p.title)} (copy)${PROJECT_EXT}`;
   try {
-    const blob = await bundle(p, true);
     if (fileAccessSupported()) {
+      // Open the file picker synchronously within the user gesture before zipping large media.
       const handle = await (window as PickerWindow).showSaveFilePicker!({ suggestedName: name, types: TYPES });
+      const blob = await bundle(p, true);
       await write(handle, blob);
       toast(`Saved an independent copy to ${handle.name}`);
-    } else download(name, blob, undefined, { asIs: true });
+    } else {
+      const blob = await bundle(p, true);
+      download(name, blob, undefined, { asIs: true });
+      markBackup();
+    }
   } catch (e) {
     if ((e as Error).name !== 'AbortError') toast(`Couldn't save: ${(e as Error).message}`);
   }
@@ -211,4 +228,26 @@ export function startFileAutosave(): () => void {
 export function flushFileSave(): Promise<void> {
   clearTimeout(timer);
   return queued(autosaveNow);
+}
+
+/** Installed PWA: handle .opengate files opened from the OS (manifest file_handlers). */
+export function startLaunchQueue(): void {
+  type LaunchWindow = Window & { launchQueue?: { setConsumer: (fn: (params: { files?: FileSystemFileHandle[] }) => void) => void } };
+  const lq = typeof window !== 'undefined' ? (window as LaunchWindow).launchQueue : undefined;
+  if (!lq) return;
+  lq.setConsumer(async (params) => {
+    const handle = params.files?.[0];
+    if (!handle) return;
+    try {
+      const file = await handle.getFile();
+      const { readProjectFile } = await import('./files');
+      const p = await readProjectFile(file);
+      await rememberFile(p.id, handle);
+      session.reset();
+      useStore.getState().open(p);
+      useStore.setState({ saveState: 'dirty' });
+    } catch (e) {
+      toast(`Could not open ${handle.name}: ${(e as Error).message}`);
+    }
+  });
 }

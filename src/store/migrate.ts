@@ -166,8 +166,8 @@ function normalize(p: Partial<Project>): Project {
     const f = parseFeeText(l.fee);
     return f ? { ...l, feeAmount: f.amount, feePer: f.per, fee: f.note } : l;
   });
-  // Licenses: older budgets get the Licensing & Clearances account.
-  if (!out.budget.accounts.some((a) => a.code === '4600')) {
+  // Licenses: older numeric-code budgets get the Licensing & Clearances account (skip custom letter charts like AICP).
+  if (out.budget.accounts.some((a) => /^\d+$/.test(a.code)) && !out.budget.accounts.some((a) => a.code === '4600')) {
     const acc = { id: 'acc-4600', code: '4600', name: 'Licensing & Clearances', group: 'post' as const };
     const at = out.budget.accounts.findIndex((a) => a.code > '4600');
     out.budget = { ...out.budget, accounts: at < 0 ? [...out.budget.accounts, acc] : [...out.budget.accounts.slice(0, at), acc, ...out.budget.accounts.slice(at)] };

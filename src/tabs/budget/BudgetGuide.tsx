@@ -59,7 +59,7 @@ export function BudgetGuide({ onClose }: { onClose: () => void }) {
           {b.lines.length ? <p className="muted small">Your budget already has {b.lines.length} lines, so this step adds nothing. Templates… in Budget actions can still add one.</p> : (
             <div className="guide-choices">
               {BUDGET_TEMPLATES.map((t) => (
-                <button key={t.id} className="guide-choice" onClick={() => { edit((dr) => { dr.budget.lines.push(...templateLines(t, dr.budget.accounts)); }); toast(`Added the ${t.name} lines`); setStep(2); }}>
+                <button key={t.id} className="guide-choice" onClick={() => { edit((dr) => { if (t.accounts) dr.budget.accounts = structuredClone(t.accounts); dr.budget.lines.push(...templateLines(t, dr.budget.accounts)); }); toast(`Added the ${t.name} lines`); setStep(2); }}>
                   <b>{t.name}</b><span className="muted small">{t.description}</span>
                 </button>
               ))}

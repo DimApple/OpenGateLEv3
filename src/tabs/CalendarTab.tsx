@@ -70,7 +70,7 @@ export function CalendarTab() {
           setOver(null);
           const pl = getDrag(e);
           if (pl?.kind === 'scenes') update((dr) => moveScenes(dr.schedule, pl.ids, day.id), 'Schedule scenes');
-          if (pl?.kind === 'day') update((dr) => swapDays(dr.schedule, pl.id, day.id), 'Swap days');
+          if (pl?.kind === 'day') update((dr) => swapDays(dr.schedule, pl.id, day.id, dr), 'Swap days');
           if (pl?.kind === 'task') update((dr) => { const t = dr.tasks.find((x) => x.id === pl.id); if (t) t.due = date; }, 'Set task due date');
         }}>
         <div className="cal-head" draggable={!!day.items.length} onDragStart={(e) => setDrag(e, { kind: 'day', id: day.id })}>

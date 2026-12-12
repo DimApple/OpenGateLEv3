@@ -116,13 +116,19 @@ export function expensesCsv(p: Project): string {
   ]);
 }
 
-export function gearCsv(p: Project): string {
+export function gearCsv(p: Project, withCost = true): string {
   const t = gearTotals(p);
-  return csv([
-    ['Item', 'Category', 'Qty', 'Own / rent', 'Rate', 'Per', 'Days', 'Cost', 'Notes'],
-    ...(p.gear ?? []).map((g) => [g.name, GEAR_CATEGORIES.find((c) => c.id === g.category)?.label ?? g.category, String(g.qty), SOURCE_LABEL[g.source], String(g.rate), g.source === 'buy' ? 'purchase' : g.rateUnit, String(t.days.get(g.id) ?? 0),
-      g.source === 'rent' || g.source === 'buy' ? String(gearCost(g, t.days.get(g.id) ?? 0, p.budget.rentalWeekDays ?? 3)) : '0', g.notes ?? '']),
-  ]);
+  const rows: string[][] = [
+    ['Item', 'Category', 'Qty', 'Own / rent', ...(withCost ? ['Rate', 'Per'] : []), 'Days', ...(withCost ? ['Cost'] : []), 'Notes'],
+    ...(p.gear ?? []).map((g) => [
+      g.name, GEAR_CATEGORIES.find((c) => c.id === g.category)?.label ?? g.category, String(g.qty), SOURCE_LABEL[g.source],
+      ...(withCost ? [String(g.rate), g.source === 'buy' ? 'purchase' : g.rateUnit] : []),
+      String(t.days.get(g.id) ?? 0),
+      ...(withCost ? [g.source === 'rent' || g.source === 'buy' ? String(gearCost(g, t.days.get(g.id) ?? 0, p.budget.rentalWeekDays ?? 3)) : '0'] : []),
+      g.notes ?? '',
+    ]),
+  ];
+  return csv(rows);
 }
 
 // ── Festivals ──

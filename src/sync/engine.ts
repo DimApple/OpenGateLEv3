@@ -71,7 +71,8 @@ export class ProjectSync {
   private persistTimers = {} as Record<Channel, ReturnType<typeof setTimeout>>;
   private mediaTimer: ReturnType<typeof setTimeout> | undefined;
   private uploaded = new Set<string>();
-  private failedMedia = new Set<string>();
+  private failedMedia = new Map<string, number>();
+  private skipPersistOnStop = false;
   private peerOf = new Map<string, number>();
   private unsub: (() => void)[] = [];
   private stopped = false;
@@ -102,24 +103,33 @@ export class ProjectSync {
     this.transport = transport ?? new WebSocketTransport(share.relay, share.room, share.token);
   }
 
+  private active(): boolean {
+    return !this.stopped && useStore.getState().project?.id === this.projectId;
+  }
+
   // ---------- lifecycle ----------
 
   async start(): Promise<void> {
     this.key = await importKey(this.share.key);
+    if (!this.active()) return;
     if (this.share.admin && !this.share.budgetKey) {
       // Projects shared before budgets existed: the owner makes the budget key now.
       const budgetKey = await newKey();
+      if (!this.active()) return;
       this.share = { ...this.share, budgetKey };
       useStore.getState().update((d) => { if (d.share) d.share.budgetKey = budgetKey; }, null);
     }
     this.budgetKey = this.share.budgetKey ? await importKey(this.share.budgetKey) : null;
+    if (!this.active()) return;
     useSync.setState({ status: 'connecting', error: undefined, peers: [], write: this.share.admin ? ['*'] : this.share.write, admin: this.share.admin, pending: 0, budget: !!this.budgetKey, hidden: this.share.hide ?? [] });
 
     // 1. Local copy of the shared state (works offline).
     const rows = await db.sync.where('projectId').equals(this.projectId).toArray();
+    if (!this.active()) return;
     // Rows from the room's other format (after an update to per-tab channels) are no longer used.
     const stale = rows.filter((r) => !this.chs.includes(r.key.split(':').pop()!)).map((r) => r.key);
     if (stale.length) await db.sync.bulkDelete(stale);
+    if (!this.active()) return;
     for (const r of rows) {
       const ch = r.key.split(':').pop() as Channel;
       if (!this.docs[ch] || !this.on(ch)) continue;
@@ -133,8 +143,10 @@ export class ProjectSync {
       for (const ch of this.chs) if (this.on(ch) && !loaded.has(ch)) this.unsynced.add(ch);
     }
     const uploaded = await db.meta.get(`${this.projectId}:uploaded`);
+    if (!this.active()) return;
     if (Array.isArray(uploaded?.value)) uploaded!.value.forEach((x) => this.uploaded.add(x as string));
     const review = await db.meta.get(`${this.projectId}:review`);
+    if (!this.active()) return;
     useReview.setState({ changes: Array.isArray(review?.value) ? (review!.value as ReviewChange[]) : [] });
 
     // Listen before writing anything below, so edits made while sync wasn't running
@@ -144,21 +156,30 @@ export class ProjectSync {
       this.maps[ch].observe((ev, txn) => this.onMapChange(ch, ev, txn));
     }
 
-    const p = useStore.getState().project!;
+    const p = useStore.getState().project;
+    if (!p || p.id !== this.projectId) return;
     if (!this.hadState && this.share.fresh) {
       // The owner just started sharing: the project becomes the room's starting point.
       this.fillFromProject(p, INIT);
       for (const ch of this.chs) this.seq[ch] = 0;
     } else if (this.hadState) {
+      // If loadProject() just migrated pre-format-8 plans into sets + shot diagrams, push those migrated fields
+      // before pullAll() so stale pre-migration Yjs plans don't overwrite the migrated shot diagrams.
+      const desCh = channelOf('sets', this.format);
+      const yHasSets = this.maps[desCh] && [...this.maps[desCh].keys()].some((k) => k.startsWith('sets/'));
+      if (p.sets?.length && !yHasSets && canWrite(desCh)) {
+        this.pushChanges(p, true);
+      }
       // Bring the store up to date with the shared state, then send any edits made meanwhile.
       this.pullAll();
+      if (!this.active()) return;
       this.pushChanges(useStore.getState().project!, true);
     }
     this.lastProject = useStore.getState().project;
 
     // 2. Wire up: store → Yjs (Yjs → queue/persist and Yjs → store are already listening).
     this.unsub.push(useStore.subscribe((s) => {
-      if (this.applying || !s.project || s.project === this.lastProject) return;
+      if (this.applying || !this.active() || !s.project || s.project === this.lastProject) return;
       this.pushChanges(s.project);
       this.lastProject = s.project;
       this.scheduleMedia();
@@ -177,15 +198,19 @@ export class ProjectSync {
 
     // 4. Owner's first upload: one snapshot per section.
     if (this.share.fresh) await this.uploadSnapshots();
+    if (!this.active()) return;
     // Owner moving the room to per-tab channels: now that they're uploaded, switch the room over
     // (the relay reconnects everyone, and collaborators download the new channels).
     if (this.share.migrating && this.share.admin) {
       const res = await this.transport.http('POST', 'format', { format: this.format });
+      if (!this.active()) return;
       if (res.ok) useStore.getState().update((d) => { if (d.share) delete d.share.migrating; }, null);
     }
 
     // 5. Connect.
     this.transport.onOpen = () => {
+      if (!this.active()) return;
+      this.failedMedia.clear();
       const since: Record<string, number> = {};
       for (const ch of this.chs) if (this.on(ch)) since[ch] = this.seq[ch];
       this.transport.send({ t: 'sub', since } as RelayMessage);
@@ -226,10 +251,16 @@ export class ProjectSync {
 
   stop() {
     this.stopped = true;
+    clearTimeout(this.mediaTimer);
+    if (this.scriptBatch) { clearTimeout(this.scriptBatch.timer); this.scriptBatch = null; }
     this.unsub.forEach((u) => u());
+    this.unsub = [];
     this.transport.close();
-    for (const ch of this.chs) { clearTimeout(this.persistTimers[ch]); void this.persist(ch); }
-    void this.persistMeta();
+    for (const ch of this.chs) {
+      clearTimeout(this.persistTimers[ch]);
+      if (!this.skipPersistOnStop) void this.persist(ch);
+    }
+    if (!this.skipPersistOnStop) void this.persistMeta();
     if (this.scriptBound) session.setCollab(null);
     this.awareness.destroy();
     useSync.setState({ status: 'off', peers: [], write: null, admin: false, pending: 0, budget: true });
@@ -262,7 +293,8 @@ export class ProjectSync {
     const prev = this.lastProject as unknown as Record<string, unknown> | null;
     const cur = p as unknown as Record<string, unknown>;
     const byCh = new Map<Channel, string[]>();
-    for (const field of Object.keys(cur)) {
+    const allFields = new Set([...Object.keys(cur), ...Object.keys(prev ?? {}), ...this.last.keys()]);
+    for (const field of allFields) {
       if (LOCAL_ONLY.has(field)) continue;
       if (!all && prev && prev[field] === cur[field]) continue;
       const ch = channelOf(field);
@@ -285,8 +317,8 @@ export class ProjectSync {
             last.set(k, { ref: v, json });
           }
           for (const k of [...last.keys()]) if (!entries.has(k)) { if (map.has(k)) map.delete(k); last.delete(k); }
-          // Keys in the room for this field that we don't have (e.g. after an offline delete).
-          if (all) for (const k of [...map.keys()]) if (fieldOf(k) === f && !entries.has(k)) map.delete(k);
+          // Keys in the room for this field that we don't have (e.g. after an offline or optional-field delete).
+          if (all || cur[f] === undefined) for (const k of [...map.keys()]) if (fieldOf(k) === f && !entries.has(k)) map.delete(k);
           this.last.set(f, last);
         }
       }, LOCAL);
@@ -304,11 +336,16 @@ export class ProjectSync {
   }
 
   private async sendUpdate(ch: Channel, item: { id: string; u: Uint8Array }) {
-    if (!this.ready || !this.on(ch)) return;
+    if (!this.ready || !this.active() || !this.on(ch)) return;
     const d = await encryptToString(this.keyFor(ch), seal(this.authorStamp(), item.u));
+    if (!this.active()) return;
     if (d.length > MAX_WS) {
       const res = await this.transport.http('POST', `up/${ch}`, d);
-      if (res.ok) { const { s } = await res.json(); this.ack(ch, item.id, s); }
+      if (res.ok && this.active()) {
+        const { s } = await res.json();
+        // Queue ack behind in-flight WS log frames so concurrent collaborator updates aren't skipped.
+        this.queue = this.queue.then(() => { if (this.active()) this.ack(ch, item.id, s); }).catch(() => {});
+      }
       return;
     }
     this.transport.send({ t: 'up', ch, id: item.id, d });
@@ -328,15 +365,17 @@ export class ProjectSync {
   // ---------- room → local ----------
 
   private async handle(m: RelayMessage) {
+    if (!this.active()) return;
     const ch = m.ch as Channel;
     // Anything for a channel we can't read (shouldn't arrive; the relay filters it) is ignored.
     if ((m.t === 'snap' || m.t === 'log') && (!this.docs[ch] || !this.on(ch))) return;
     switch (m.t) {
       case 'snap': {
         const res = await this.transport.http('GET', `snap/${ch}`);
-        if (!res.ok) break;
+        if (!res.ok || !this.active()) break;
         const { upTo, d } = await res.json();
         const { payload } = unseal(await decryptString(this.keyFor(ch), d));
+        if (!this.active()) break;
         this.applyRemote(ch, payload, null);
         this.seq[ch] = Math.max(this.seq[ch], upTo);
         this.schedulePersist(ch);
@@ -344,9 +383,11 @@ export class ProjectSync {
       }
       case 'log': {
         for (const [s, d] of m.e ?? []) {
+          if (!this.active()) return;
           if (s <= this.seq[ch]) continue;
           try {
             const { author, payload } = unseal(await decryptString(this.keyFor(ch), d));
+            if (!this.active()) return;
             // Others' edits are reviewable once we're caught up with what existed before we joined.
             this.applyRemote(ch, payload, this.ready || this.hadState ? author : null);
           } catch (e) { console.warn('Could not read an update (wrong key?)', e); }
@@ -371,10 +412,13 @@ export class ProjectSync {
         this.hadState = true;
         // The owner moved this room to per-tab channels: start over on the new format.
         if (m.format === 2 && this.format === 1 && !this.share.admin) {
+          this.skipPersistOnStop = true;
           this.stopped = true;
           await db.sync.where('projectId').equals(this.projectId).delete();
-          useStore.getState().update((d) => { if (d.share) d.share.format = 2; }, null);
-          toast('This shared project was updated for per-tab access — downloading it again.');
+          if (useStore.getState().project?.id === this.projectId) {
+            useStore.getState().update((d) => { if (d.share) d.share.format = 2; }, null);
+            toast('This shared project was updated for per-tab access — downloading it again.');
+          }
           return;
         }
         if (m.perms) {
@@ -401,6 +445,7 @@ export class ProjectSync {
         if (!m.d) break;
         try {
           const { author, payload } = unseal(await decryptString(this.key, m.d));
+          if (!this.active()) break;
           if (m.c) this.peerOf.set(m.c, author.c);
           applyAwarenessUpdate(this.awareness, payload, 'remote');
           if (m.hello) void this.sendPresence(false);
@@ -463,7 +508,7 @@ export class ProjectSync {
 
   /** Yjs data map changed: rebuild the affected project fields in the store. */
   private onMapChange(ch: Channel, ev: Y.YMapEvent<unknown>, txn: Y.Transaction) {
-    if (txn.origin !== REMOTE) return;
+    if (txn.origin !== REMOTE || !this.active()) return;
     const fields = new Set<string>();
     // Unsent edits of ours in this section when theirs arrived → flag it for a closer look.
     const conflict = this.pending[ch].length > 0;
@@ -482,25 +527,34 @@ export class ProjectSync {
   }
 
   private pullFields(ch: Channel, fields: string[]) {
+    if (!this.active()) return;
     const map = this.maps[ch];
     const keys = [...map.keys()];
     const get = (k: string) => map.get(k);
     const values: Record<string, unknown> = {};
+    const removed: string[] = [];
     for (const f of fields) {
       const v = decodeField(f, get, keys);
       if (v !== undefined) values[f] = v;
+      else removed.push(f);
     }
-    if (!Object.keys(values).length) return;
+    if (!Object.keys(values).length && !removed.length) return;
     this.applying = true;
     try {
-      useStore.getState().update((d) => { Object.assign(d as unknown as Record<string, unknown>, values); }, null);
+      useStore.getState().update((d) => {
+        const rec = d as unknown as Record<string, unknown>;
+        Object.assign(rec, values);
+        for (const f of removed) delete rec[f];
+      }, null);
     } finally { this.applying = false; }
-    const p = useStore.getState().project as unknown as Record<string, unknown>;
+    const p = useStore.getState().project as unknown as Record<string, unknown> | null;
+    if (!p || p.id !== this.projectId) return;
     for (const f of Object.keys(values)) {
       const last = new Map<string, Last>();
       for (const [k, v] of encodeField(f, p[f])) last.set(k, { ref: v });
       this.last.set(f, last);
     }
+    for (const f of removed) this.last.set(f, new Map());
     this.lastProject = useStore.getState().project;
     this.scheduleMedia();
   }
@@ -594,9 +648,10 @@ export class ProjectSync {
   }
 
   private async sendPresence(hello: boolean, ids: number[] = [this.docs.script.clientID]) {
-    if (!this.transport.open) return;
+    if (!this.transport.open || !this.active()) return;
     const upd = encodeAwarenessUpdate(this.awareness, ids);
     const d = await encryptToString(this.key, seal(this.authorStamp(), upd));
+    if (!this.active()) return;
     this.transport.send({ t: 'pres', d, hello } as RelayMessage);
   }
 
@@ -618,34 +673,46 @@ export class ProjectSync {
   }
 
   private async syncMedia() {
-    if (!this.ready || this.stopped) return;
+    if (!this.ready || !this.active()) return;
     const p = useStore.getState().project;
-    if (!p) return;
+    if (!p || p.id !== this.projectId) return;
     const writer = useSync.getState().admin || (useSync.getState().write ?? []).length > 0;
     // Receipts, license files and paperwork belong to the budget: encrypted with its key, and only for people who have it.
     const receipts = new Set(budgetMediaIds(p));
+    let retryDelay: number | null = null;
     for (const id of mediaIds(p)) {
-      if (this.failedMedia.has(id)) continue;
+      if (!this.active()) return;
+      const fails = this.failedMedia.get(id) ?? 0;
+      if (fails >= 5) continue;
       const isReceipt = receipts.has(id);
       if (isReceipt && !this.budgetKey) continue;
       const mkey = isReceipt ? this.budgetKey! : this.key;
-      const local = await getMedia(id);
-      if (local && !this.uploaded.has(id) && (isReceipt ? canWrite('budget') : writer)) {
-        const enc = await encrypt(mkey, new Uint8Array(await local.arrayBuffer()));
-        const typed = seal({ n: local.type || 'image/png', c: 0, t: Date.now() }, enc);
-        const res = await this.transport.http('PUT', `media/${id}`, typed);
-        if (res.ok) this.uploaded.add(id); else this.failedMedia.add(id);
-      } else if (!local) {
-        const res = await this.transport.http('GET', `media/${id}`);
-        if (!res.ok) { this.failedMedia.add(id); continue; }
-        const { author, payload } = unseal(new Uint8Array(await res.arrayBuffer()));
-        // License files from v0.3.0 were uploaded with the main key; fall back to it.
-        let bytes: Uint8Array;
-        try { bytes = await decrypt(mkey, payload); } catch (e) { if (!isReceipt) throw e; bytes = await decrypt(this.key, payload); }
-        await putMedia(this.projectId, new Blob([bytes], { type: author.n }), id);
-        this.uploaded.add(id);
+      try {
+        const local = await getMedia(id);
+        if (local && !this.uploaded.has(id) && (isReceipt ? canWrite('budget') : writer)) {
+          const enc = await encrypt(mkey, new Uint8Array(await local.arrayBuffer()));
+          const typed = seal({ n: local.type || 'image/png', c: 0, t: Date.now() }, enc);
+          const res = await this.transport.http('PUT', `media/${id}`, typed);
+          if (res.ok) { this.uploaded.add(id); this.failedMedia.delete(id); }
+          else { this.failedMedia.set(id, fails + 1); retryDelay = Math.min(retryDelay ?? Infinity, 3000 * (fails + 1)); }
+        } else if (!local) {
+          const res = await this.transport.http('GET', `media/${id}`);
+          if (!res.ok) { this.failedMedia.set(id, fails + 1); retryDelay = Math.min(retryDelay ?? Infinity, 3000 * (fails + 1)); continue; }
+          const { author, payload } = unseal(new Uint8Array(await res.arrayBuffer()));
+          // License files from v0.3.0 were uploaded with the main key; fall back to it.
+          let bytes: Uint8Array;
+          try { bytes = await decrypt(mkey, payload); } catch (e) { if (!isReceipt) throw e; bytes = await decrypt(this.key, payload); }
+          await putMedia(this.projectId, new Blob([bytes], { type: author.n }), id);
+          this.uploaded.add(id);
+          this.failedMedia.delete(id);
+        }
+      } catch (e) {
+        console.warn('Media sync failed for', id, e);
+        this.failedMedia.set(id, fails + 1);
+        retryDelay = Math.min(retryDelay ?? Infinity, 3000 * (fails + 1));
       }
     }
+    if (retryDelay != null && this.active()) this.scheduleMedia(retryDelay);
     void this.persistMeta();
   }
 
@@ -672,10 +739,13 @@ export class ProjectSync {
   }
 
   private async uploadSnapshots() {
+    const force = this.share.migrating ? '&force=1' : '';
     for (const ch of this.chs) {
+      if (!this.active()) return;
       if (!this.on(ch)) continue;
       const d = await encryptToString(this.keyFor(ch), seal(this.authorStamp(), Y.encodeStateAsUpdate(this.docs[ch])));
-      const res = await this.transport.http('PUT', `snap/${ch}?upTo=${Math.max(0, this.seq[ch])}`, d);
+      if (!this.active()) return;
+      const res = await this.transport.http('PUT', `snap/${ch}?upTo=${Math.max(0, this.seq[ch])}${force}`, d);
       if (!res.ok) throw new Error(`Couldn't upload the project to the relay (${res.status}).`);
       this.seq[ch] = Math.max(0, this.seq[ch]);
       this.applied[ch] = 0;

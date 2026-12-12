@@ -267,6 +267,8 @@ export function ShotDesignerTab() {
   };
   // Walls and shut doors stop light and the camera's view; windows and open doors let it through.
   const { walls, openings } = useMemo(() => lightStops([...backdrop, ...own]), [backdrop, own]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Structural walls only (exclude closed doors so windows/doors/walls don't snap into closed doors).
+  const structWalls = useMemo(() => walls.filter((w) => w.kind === 'wall'), [walls]);
 
   /** Adds walls drawn with the room or wall tool (corners on the walls' centre lines). */
   const addWalls = (corners: Pt[], closed: boolean) => {
@@ -278,7 +280,7 @@ export function ShotDesignerTab() {
   };
   /** Where a click lands when drawing walls: on a nearby wall corner, else on the half-foot grid, kept straight when nearly so. */
   const drawPoint = (raw: Pt, free: boolean, from?: Pt): Pt => {
-    const corner = free ? null : nearestCorner(raw, walls, Math.max(0.5, 10 * u)) ?? (draw?.pts?.length ? nearestCorner(raw, draw.pts.map((q) => ({ x: q.x, y: q.y, w: 0.5, h: 0.5, rot: 0 })), Math.max(0.5, 10 * u)) : null);
+    const corner = free ? null : nearestCorner(raw, structWalls, Math.max(0.5, 10 * u)) ?? (draw?.pts?.length ? nearestCorner(raw, draw.pts.map((q) => ({ x: q.x, y: q.y, w: 0.5, h: 0.5, rot: 0 })), Math.max(0.5, 10 * u)) : null);
     if (corner) return corner;
     let q = free ? raw : { x: Math.round(raw.x * 2) / 2, y: Math.round(raw.y * 2) / 2 };
     if (from && !free) {
@@ -377,7 +379,10 @@ export function ShotDesignerTab() {
 
   // ---- shots ----
   const sourcesFor = () => [
-    ...sceneShots.filter((s) => diagramOf(p, s.id, plan)?.diagram.elements.length || diagramOf(p, s.id, plan)?.diagram.moved).map((s) => ({ id: s.id, label: `Copy of ${s.shotNumber}`, note: 'Same cameras, lights, actors and furniture. Move what changes.' })),
+    ...sceneShots.filter((s) => {
+      const dg = diagramOf(p, s.id, plan)?.diagram;
+      return !!(dg?.elements.length || dg?.moved || dg?.doors);
+    }).map((s) => ({ id: s.id, label: `Copy of ${s.shotNumber}`, note: 'Same cameras, lights, actors and furniture. Move what changes.' })),
     ...(plan?.elements.length ? [{ id: 'scene', label: 'Copy of the scene drawing', note: 'The drawing this scene had before shots had their own.' }] : []),
     { id: 'empty', label: 'Empty', note: 'Just the set.' },
   ];
@@ -406,7 +411,11 @@ export function ShotDesignerTab() {
     const copy = copyDiagram(sourceDiagram(dr, pl, from), shot.id);
     const dg = ensureDiagram(dr, pl, shot.id);
     dg.elements = copy.elements;
-    if (copy.moved) dg.moved = copy.moved;
+    if (copy.moved) dg.moved = copy.moved; else delete dg.moved;
+    if (copy.doors) dg.doors = copy.doors; else delete dg.doors;
+    const cam = copy.elements.find((e) => e.kind === 'camera');
+    const sh = dr.shots.find((x) => x.id === shot.id);
+    if (cam && sh && !sh.lens) { sh.lens = `${cam.focal}mm`; sh.shotType = sh.shotType || shotTypeFor(cam.focal ?? 35); }
   }, `Start ${shot.shotNumber} from another shot`);
 
   // ---- floor plan ----
@@ -433,15 +442,27 @@ export function ShotDesignerTab() {
     toast(`Floor plan to scale: that line is ${n} ${distance}.`);
   };
 
+  // Remember the pre-drag element or floor-plan coordinates so finishing a drag records one clean undo step.
+  const dragUndoRef = useRef<{
+    kind: 'el' | 'furniture' | 'bg';
+    id?: string;
+    label: string;
+    before: Record<string, unknown>;
+    hadMoved?: boolean;
+  } | null>(null);
+
   // ---- pointer handling ----
   const onDown = (e: React.PointerEvent, target?: { id: string; kind: 'move' | 'rotate' | 'key' | 'length' | 'depth' | 'size'; key?: number }) => {
     notePointer(e);
     if (isPalm(e)) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 2) {
+      clearTimeout(press.current);
+      try { svg.current?.setPointerCapture(e.pointerId); } catch { /* gone */ }
       const [a, b] = [...pointers.current.values()];
       pinch.current = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, w0: view.w };
       setDrag(null);
+      dragUndoRef.current = null;
       return;
     }
     e.stopPropagation();
@@ -472,15 +493,24 @@ export function ShotDesignerTab() {
       clearTimeout(press.current);
       if (e.pointerType !== 'mouse' && target.kind === 'move') {
         const at = { x: e.clientX, y: e.clientY };
-        press.current = setTimeout(() => { setDrag(null); itemMenu(el, at); }, 500);
+        press.current = setTimeout(() => { setDrag(null); dragUndoRef.current = null; itemMenu(el, at); }, 500);
       }
       const k = target.key != null ? el.path?.[target.key] : undefined;
+      const undoLabel = target.kind === 'rotate' ? 'Rotate' : target.kind === 'length' || target.kind === 'depth' || target.kind === 'size' ? 'Resize' : target.kind === 'key' ? 'Move path' : 'Move';
+      const isOwnEl = own.some((x) => x.id === el.id);
+      dragUndoRef.current = isOwnEl
+        ? { kind: 'el', id: el.id, label: undoLabel, before: { x: el.x, y: el.y, rot: el.rot, w: el.w, h: el.h, ...(el.path ? { path: el.path.map((q) => ({ ...q })) } : {}) } }
+        : { kind: 'furniture', id: el.id, label: undoLabel, before: { x: el.x, y: el.y, rot: el.rot }, hadMoved: !!found?.diagram.moved?.[el.id] };
       setDrag({ kind: target.kind, id: el.id, key: target.key, start: pt, orig: { x: k?.x ?? el.x, y: k?.y ?? el.y, rot: el.rot, w: el.w, h: el.h }, moved: false });
       return;
     }
     if (target) { setSel(target.id); return; }
     setSel(null);
-    if (movingBg && !ro) { setDrag({ kind: 'bg', start: pt, orig: { x: bgX, y: bgY, rot: 0 }, moved: false }); return; }
+    if (movingBg && !ro) {
+      dragUndoRef.current = { kind: 'bg', label: 'Move floor plan', before: { x: bgX, y: bgY } };
+      setDrag({ kind: 'bg', start: pt, orig: { x: bgX, y: bgY, rot: 0 }, moved: false });
+      return;
+    }
     setDrag({ kind: 'pan', start: { x: e.clientX, y: e.clientY }, orig: { x: view.x, y: view.y, rot: 0 }, moved: false });
   };
   const onMove = (e: React.PointerEvent) => {
@@ -510,7 +540,7 @@ export function ShotDesignerTab() {
     if (drag.kind === 'bg') {
       const x = Math.round((drag.orig.x + pt.x - drag.start.x) * 20) / 20, y = Math.round((drag.orig.y + pt.y - drag.start.y) * 20) / 20;
       if (!drag.moved) setDrag({ ...drag, moved: true });
-      write((dr, pl) => { const s = ensureSet(dr, pl); s.bgX = x; s.bgY = y; }, drag.moved ? null : 'Move floor plan');
+      write((dr, pl) => { const s = ensureSet(dr, pl); s.bgX = x; s.bgY = y; }, null);
       return;
     }
     if (!drag.moved && Math.hypot(pt.x - drag.start.x, pt.y - drag.start.y) < 0.15) return;
@@ -521,7 +551,7 @@ export function ShotDesignerTab() {
     if (!el) return;
     if (drag.kind === 'move') {
       const to = { x: snap(drag.orig.x + pt.x - drag.start.x), y: snap(drag.orig.y + pt.y - drag.start.y) };
-      const others = walls.filter((w) => w.id !== el.id);
+      const others = structWalls.filter((w) => w.id !== el.id);
       // Walls join up at corners; doors and windows go into the wall they're dragged onto (Shift: neither).
       if (!e.shiftKey && el.kind === 'wall') { setEl(el.id, snapWallMove({ ...el, ...to }, others, Math.max(0.5, 10 * u))); return; }
       if (!e.shiftKey && (el.kind === 'door' || el.kind === 'window')) {
@@ -535,7 +565,7 @@ export function ShotDesignerTab() {
       const ang = (drag.orig.rot * Math.PI) / 180, cos = Math.cos(ang), sin = Math.sin(ang);
       const edge = drag.kind === 'length' ? { x: drag.orig.x + cos * (drag.orig.w ?? 3) / 2, y: drag.orig.y + sin * (drag.orig.w ?? 3) / 2 } : { x: drag.orig.x - sin * (drag.orig.h ?? 0.5) / 2, y: drag.orig.y + cos * (drag.orig.h ?? 0.5) / 2 };
       const sized = resizeTo(drag.orig, drag.kind, { x: edge.x + pt.x - drag.start.x, y: edge.y + pt.y - drag.start.y }, snap);
-      setEl(el.id, el.kind === 'wall' && drag.kind === 'length' && !e.shiftKey ? snapWallLength({ ...el, ...drag.orig }, sized, walls.filter((w) => w.id !== el.id), Math.max(0.5, 10 * u)) : sized);
+      setEl(el.id, el.kind === 'wall' && drag.kind === 'length' && !e.shiftKey ? snapWallLength({ ...el, ...drag.orig }, sized, structWalls.filter((w) => w.id !== el.id), Math.max(0.5, 10 * u)) : sized);
       return;
     }
     if (drag.kind === 'size') { const w = Math.max(0.5, Math.min(10, 2 * Math.hypot(pt.x - el.x, pt.y - el.y))); setEl(el.id, { w: e.shiftKey ? Math.round(w * 100) / 100 : Math.round(w * 4) / 4 }); return; }
@@ -558,6 +588,36 @@ export function ShotDesignerTab() {
       const corners = roomWalls(draw.a, draw.hover).length ? [draw.a, { x: draw.hover.x, y: draw.a.y }, draw.hover, { x: draw.a.x, y: draw.hover.y }] : [];
       if (corners.length) addWalls(corners, true);
       setDraw(null);
+    }
+    // Commit one coalesced undo entry spanning the entire drag (pre-drag -> post-drag).
+    const du = dragUndoRef.current;
+    dragUndoRef.current = null;
+    if (drag?.moved && du) {
+      if (du.kind === 'bg') {
+        const after = { x: bgX, y: bgY };
+        if (after.x !== du.before.x || after.y !== du.before.y) {
+          write((dr, pl) => { const s = ensureSet(dr, pl); s.bgX = du.before.x as number; s.bgY = du.before.y as number; }, null);
+          write((dr, pl) => { const s = ensureSet(dr, pl); s.bgX = after.x; s.bgY = after.y; }, du.label);
+        }
+      } else if (du.kind === 'el' && du.id) {
+        const curEl = own.find((x) => x.id === du.id);
+        if (curEl) {
+          const after: Partial<PlanElement> = { x: curEl.x, y: curEl.y, rot: curEl.rot, w: curEl.w, h: curEl.h, ...(curEl.path ? { path: curEl.path.map((q) => ({ ...q })) } : {}) };
+          setEl(du.id, du.before as Partial<PlanElement>, null);
+          setEl(du.id, after, du.label);
+        }
+      } else if (du.kind === 'furniture' && du.id && shot) {
+        const curMoved = found?.diagram.moved?.[du.id];
+        if (curMoved) {
+          const after = { ...curMoved };
+          write((dr, pl) => {
+            const dg = ensureDiagram(dr, pl, shot.id);
+            if (!du.hadMoved) { if (dg.moved) delete dg.moved[du.id!]; }
+            else { dg.moved ??= {}; dg.moved[du.id!] = { x: du.before.x as number, y: du.before.y as number, rot: du.before.rot as number }; }
+          }, null);
+          write((dr, pl) => { const dg = ensureDiagram(dr, pl, shot.id); dg.moved ??= {}; dg.moved[du.id!] = after; }, du.label);
+        }
+      }
     }
     clearTimeout(press.current);
     pointers.current.delete(e.pointerId);
@@ -601,6 +661,8 @@ export function ShotDesignerTab() {
 
   // The plan's shape follows the canvas (tall on a phone held upright, wide on a desktop).
   const [aspect, setAspect] = useState(0.7);
+  const fitRef = useRef(fit);
+  fitRef.current = fit;
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
@@ -609,7 +671,7 @@ export function ShotDesignerTab() {
       if (width > 0) setPxWide(width);
       if (width > 0 && height > 0) {
         const a = Math.max(0.4, Math.min(2.2, height / width));
-        if (Math.abs(a - aspectRef.current) > 0.05) { aspectRef.current = a; setAspect(a); fit(undefined, a); }
+        if (Math.abs(a - aspectRef.current) > 0.05) { aspectRef.current = a; setAspect(a); fitRef.current(undefined, a); }
       }
     });
     obs.observe(el);

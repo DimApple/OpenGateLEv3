@@ -19,7 +19,10 @@ export async function deleteMedia(ids: string[]): Promise<void> {
   await db.media.bulkDelete(ids);
 }
 
-export const MEDIA_EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'application/pdf': 'pdf' };
+export const MEDIA_EXT: Record<string, string> = {
+  'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg',
+  'application/pdf': 'pdf', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'audio/mpeg': 'mp3', 'audio/wav': 'wav',
+};
 export const EXT_TYPE: Record<string, string> = Object.fromEntries(Object.entries(MEDIA_EXT).map(([t, e]) => [e, t]));
 
 // Small in-memory version counter so every thumbnail of a blob refreshes when it's rewritten.
@@ -45,7 +48,8 @@ export function useMediaUrl(id: string | undefined): string | null {
     let alive = true;
     let made: string | null = null;
     void getMedia(id).then((b) => {
-      if (!alive || !b) return;
+      if (!alive) return;
+      if (!b) { setUrl(null); return; }
       made = URL.createObjectURL(b);
       setUrl(made);
     });

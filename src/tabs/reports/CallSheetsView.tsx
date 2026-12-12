@@ -173,11 +173,18 @@ function CallSheetPage({ day, number, onGoToDay }: { day: ShootDay; number: numb
       const pr = useStore.getState().project!;
       const src = ensureLayout(pr, day, pr.callSheets[day.id] ?? autofillCallSheet(pr, getDerived(), day));
       for (const { day: other } of otherDays) {
-        const base = pr.callSheets[other.id] ?? autofillCallSheet(pr, getDerived(), other);
+        const base = ensureLayout(pr, other, pr.callSheets[other.id] ?? autofillCallSheet(pr, getDerived(), other));
+        const used = new Set<string>();
         dr.callSheets[other.id] = JSON.parse(JSON.stringify({
           ...base, logoId: src.logoId, productionTitle: src.productionTitle, companyInfo: src.companyInfo, keyContacts: src.keyContacts,
           infoRows: src.infoRows?.map((x) => ({ ...x, value: x.bind ? '' : x.value })),
-          sections: src.sections?.map((s) => ({ ...s, text: s.kind === 'notes' ? base.sections?.find((b) => b.id === s.id)?.text ?? '' : s.text })),
+          sections: src.sections?.map((s) => {
+            if (s.kind !== 'notes') return s;
+            const prev = base.sections?.find((b) => !used.has(b.id) && b.kind === 'notes' && (b.id === s.id || b.title.trim().toLowerCase() === s.title.trim().toLowerCase()))
+              ?? base.sections?.find((b) => !used.has(b.id) && b.kind === 'notes');
+            if (prev) used.add(prev.id);
+            return { ...s, text: prev?.text ?? '', text2: prev?.text2 ?? '' };
+          }),
         }));
       }
     }, 'Copy layout to all days');

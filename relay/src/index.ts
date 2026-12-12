@@ -198,8 +198,9 @@ export class Room extends DurableObject<Env> {
       }
       if (req.method === 'PUT') {
         if (!canWrite(perms, arg)) return fail(403, 'read only');
-        const upTo = Math.min(Number(url.searchParams.get('upTo') ?? 0), this.latest(arg));
-        if (upTo < this.snapUpTo(arg)) return json({ ok: true, skipped: true });
+        const force = perms.admin && url.searchParams.get('force') === '1';
+        const upTo = force ? this.latest(arg) : Math.min(Number(url.searchParams.get('upTo') ?? 0), this.latest(arg));
+        if (!force && upTo < this.snapUpTo(arg)) return json({ ok: true, skipped: true });
         const d = await req.text();
         this.sql.exec('DELETE FROM snap WHERE ch = ?', arg);
         for (let i = 0, off = 0; off < d.length || i === 0; i++, off += CHUNK) this.sql.exec('INSERT INTO snap (ch, i, upTo, d) VALUES (?, ?, ?, ?)', arg, i, upTo, d.slice(off, off + CHUNK));
@@ -274,7 +275,7 @@ export class Room extends DurableObject<Env> {
       return;
     }
     if (m.t === 'pres' && m.d) {
-      const msg = JSON.stringify({ t: 'pres', c: a.c, d: m.d });
+      const msg = JSON.stringify({ t: 'pres', c: a.c, d: m.d, ...(m.hello ? { hello: true } : {}) });
       for (const other of this.ctx.getWebSockets()) if (other !== ws) { try { other.send(msg); } catch { /* closed */ } }
     }
   }

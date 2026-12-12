@@ -186,8 +186,12 @@ export async function flushSave(): Promise<void> {
   if (project && !useTabLock.getState().readOnly) await enqueueSave(project);
 }
 
-// Before handing the project to another tab, save this tab's copy.
-onHandOver(flushSave);
+// Before handing the project to another tab, flush script typing and save this tab's copy.
+onHandOver(async () => {
+  const { session } = await import('../script/session');
+  session.flush();
+  await flushSave();
+});
 
 /** "Use it here": take the project over from the other tab and load what it saved. */
 export async function editProjectHere(): Promise<void> {

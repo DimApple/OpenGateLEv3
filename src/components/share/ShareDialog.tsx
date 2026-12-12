@@ -145,7 +145,7 @@ export function ShareDialog({ onClose }: { onClose: () => void }) {
                     if (perTab) {
                       const l = linkFromAccess(tabAccess);
                       const b = tabAccess.budget === 'edit' ? 'edit' : tabAccess.budget === 'view' ? 'view' : 'none';
-                      ({ url } = await createLink(label.trim() || 'Custom access', l.write.filter((c) => c !== 'budget'), b, l.hide.filter((c) => c !== 'budget')));
+                      ({ url } = await createLink(label.trim() || 'Custom access', l.write.filter((c) => c !== 'budget'), b, l.hide));
                     } else ({ url } = await createLink(label.trim() || (access === 'view' ? 'View-only link' : access === 'edit' ? 'Editor link' : 'Section link'), write, budget));
                     setMade({ url, label: label.trim() });
                     setLabel('');

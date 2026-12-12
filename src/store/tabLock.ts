@@ -40,11 +40,13 @@ async function onMessage(m: Msg) {
   if (m.id !== projectId) return;
   if (m.t === 'who' && !readOnly) post({ t: 'mine', id: m.id });
   if (m.t === 'take' && !readOnly) {
-    // Another tab wants to edit: save, let go, and go read-only here.
-    await beforeHandOver();
-    release?.(); release = null;
-    useTabLock.setState({ readOnly: true });
-    post({ t: 'released', id: m.id });
+    // Another tab wants to edit: save, let go, and go read-only here (even if saving fails).
+    try { await beforeHandOver(); } catch (e) { console.warn('Handover save failed', e); }
+    finally {
+      release?.(); release = null;
+      useTabLock.setState({ readOnly: true });
+      post({ t: 'released', id: m.id });
+    }
   }
 }
 
@@ -54,8 +56,12 @@ function hold(id: string, opts: LockOptions): Promise<boolean> {
   return new Promise((done) => {
     void lm.request(NAME(id), opts, (lock) => {
       if (!lock) { done(false); return undefined; }
+      if (useTabLock.getState().projectId !== id) { done(false); return undefined; }
       done(true);
-      return new Promise<void>((r) => { release = r; });
+      return new Promise<void>((r) => {
+        release?.();
+        release = r;
+      });
     }).catch(() => done(false));
   });
 }

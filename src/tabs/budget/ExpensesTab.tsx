@@ -7,7 +7,7 @@ import { todayISO } from '../../model/dates';
 import { GROUPS, accountLabel } from '../../budget/accounts';
 import { money } from '../../budget/calc';
 import { parseCsv, guessMapping, rowsToExpenses, type CsvMapping } from '../../budget/expenses';
-import { putMedia, getMedia, deleteMedia } from '../../store/media';
+import { putMedia, getMedia } from '../../store/media';
 import { canWrite, useSync } from '../../sync/state';
 import { expensesCsv } from '../../io/exports';
 import { download, safeName } from '../../io/files';
@@ -80,8 +80,8 @@ function ExpensesScreen() {
   };
   const remove = async (e: BudgetExpense) => {
     if (!(await askConfirm(`Delete this expense${e.vendor ? ` (${e.vendor})` : ''}?`, { confirmLabel: 'Delete', danger: true }))) return;
+    // Keep the receipt blob in IndexedDB so Undo restores the expense with its receipt intact.
     update((dr) => { dr.budget.expenses = dr.budget.expenses.filter((x) => x.id !== e.id); }, 'Delete expense');
-    if (e.receiptId) void deleteMedia([e.receiptId]);
   };
   const startImport = async (f?: File) => {
     if (!f) return;

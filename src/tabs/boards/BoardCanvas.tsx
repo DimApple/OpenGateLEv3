@@ -111,6 +111,7 @@ export function BoardCanvas({ board, selected, onSelect, onLinkDrop, tool, setTo
     const typing = (e: KeyboardEvent) => !!(e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable="true"]');
     const down = (e: KeyboardEvent) => {
       if (e.key === ' ' && !typing(e)) { setSpace(true); e.preventDefault(); }
+      if (e.key === 'Escape' && editing) { setEditing(null); return; }
       if (typing(e) || editing) return;
       const mod = e.metaKey || e.ctrlKey;
       if ((e.key === 'Delete' || e.key === 'Backspace') && selected.length) { e.preventDefault(); removeItems(board.id, selected); onSelect([]); }
@@ -402,7 +403,7 @@ export function BoardCanvas({ board, selected, onSelect, onLinkDrop, tool, setTo
       const it = board.items.find((i) => i.id === itemEl.dataset.itemId);
       if (it?.type === 'card' && it.ref) { openRef(it.ref); return; }
       if (it?.type === 'connector') { setEditing(it.id); return; }
-      if (it && (it.type === 'note' || it.type === 'text' || it.type === 'frame' || it.type === 'swatch' || it.type === 'shape')) setEditing(it.id);
+      if (it && (it.type === 'note' || it.type === 'text' || it.type === 'frame' || it.type === 'swatch')) setEditing(it.id);
       else if (it) onSelect([it.id]); // details panel opens for images / links
       return;
     }

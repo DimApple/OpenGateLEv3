@@ -5,6 +5,7 @@ import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import { lazy, Suspense } from 'react';
 import { Modal } from '../components/common';
 import { download } from '../io/files';
+import { uiZoom } from '../prefs';
 import type { OfficeFile } from './format';
 import { clampPage, pdfTextMatches, thumbnailPages } from './pdfReaderUtils';
 
@@ -78,9 +79,10 @@ function PageCanvas({ doc, page, scale, rotation, thumbnail = false, query = '',
         if (start < end && node?.nodeType === Node.TEXT_NODE && end <= (node.textContent?.length ?? 0)) {
           const range = document.createRange(); range.setStart(node, start); range.setEnd(node, end);
           for (const rect of Array.from(range.getClientRects())) {
+            const z = uiZoom();
             const mark = document.createElement('span');
             mark.className = index === activeMatch ? 'office-pdf-hit active' : 'office-pdf-hit';
-            Object.assign(mark.style, { left: `${rect.left-origin.left}px`, top: `${rect.top-origin.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+            Object.assign(mark.style, { left: `${(rect.left-origin.left)/z}px`, top: `${(rect.top-origin.top)/z}px`, width: `${rect.width/z}px`, height: `${rect.height/z}px` });
             overlay.append(mark); if (index === activeMatch && !current) current = mark;
           }
         }

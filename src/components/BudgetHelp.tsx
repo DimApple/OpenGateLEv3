@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { useDerived, useProject, useStore } from '../store/project';
+import { flushSave, useDerived, useProject, useStore } from '../store/project';
+import { flushFileSave, clearFileState } from '../io/fileSave';
 import { canWrite, useSync } from '../sync/state';
 import { money, totals } from '../budget/calc';
 import { budgetView } from '../budget/pipeline';
@@ -109,10 +110,14 @@ export function CutList({ over }: { over: number }) {
 
 /** Opens a fresh copy of the sample production (this project is saved as it is). */
 export async function openSampleProduction() {
+  session.flush();
+  await flushSave().catch(() => {});
+  await flushFileSave().catch(() => {});
   const { buildSampleProduction } = await import('../model/sampleProduction');
   const { addSampleMedia } = await import('../model/sampleMedia');
   const sp = await addSampleMedia(buildSampleProduction());
   session.reset();
+  clearFileState();
   useStore.getState().open(sp);
   useStore.setState({ saveState: 'dirty' });
 }

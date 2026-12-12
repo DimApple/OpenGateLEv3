@@ -161,7 +161,12 @@ export function scenarioLines(b: Budget, lines: BudgetLine[], scenarioId?: strin
   for (const l of lines) {
     const o = sc.overrides[l.id];
     if (o?.removed) continue;
-    let next = o ? { ...l, ...(o.qty != null ? { qty: o.qty } : {}), ...(o.x != null ? { x: o.x } : {}), ...(o.rate != null ? { rate: o.rate } : {}) } : l;
+    let next = o ? {
+      ...l,
+      ...(o.qty != null ? { qty: o.qty, qtyExpr: undefined } : {}),
+      ...(o.x != null ? { x: o.x, xExpr: undefined } : {}),
+      ...(o.rate != null ? { rate: o.rate, items: undefined } : {}),
+    } : l;
     // A different shoot length moves every per-day line that follows the schedule.
     if (sc.shootDays != null && o?.qty == null && next.link?.auto && (next.link.kind === 'shootDays' || next.link.kind === 'crew')) {
       next = { ...next, qty: sc.shootDays + (Number(next.prepDays) || 0) + (Number(next.wrapDays) || 0) };

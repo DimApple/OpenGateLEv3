@@ -225,17 +225,26 @@ export function moveBanner(s: Draft<Schedule>, bannerId: string, dayId: string, 
   const target = s.days.find((d) => d.id === dayId);
   if (!banner || !fromDay || !target) return;
   fromDay.items.splice(fromIdx, 1);
-  let at = index ?? target.items.length;
-  if (fromDay === target && fromIdx < at) at--;
+  const at = index !== undefined ? (fromDay === target && fromIdx < index ? index - 1 : index) : target.items.length;
   target.items.splice(Math.max(0, Math.min(at, target.items.length)), 0, banner);
 }
 
-/** Swaps the content (strips, times, notes) of two days; dates stay put. */
-export function swapDays(s: Draft<Schedule>, a: string, b: string) {
+/** Swaps the content (strips, times, notes, and optionally call sheets / daily reports) of two days; dates stay put. */
+export function swapDays(s: Draft<Schedule>, a: string, b: string, project?: Draft<Pick<Project, 'callSheets' | 'dailyReports'>>) {
   const da = s.days.find((d) => d.id === a);
   const db = s.days.find((d) => d.id === b);
   if (!da || !db || da === db) return;
   [da.items, db.items] = [db.items, da.items];
   [da.times, db.times] = [db.times, da.times];
   [da.notes, db.notes] = [db.notes, da.notes];
+  if (project) {
+    const csA = project.callSheets[a], csB = project.callSheets[b];
+    if (csB) project.callSheets[a] = csB; else delete project.callSheets[a];
+    if (csA) project.callSheets[b] = csA; else delete project.callSheets[b];
+    if (project.dailyReports) {
+      const rA = project.dailyReports[a], rB = project.dailyReports[b];
+      if (rB) project.dailyReports[a] = rB; else delete project.dailyReports[a];
+      if (rA) project.dailyReports[b] = rA; else delete project.dailyReports[b];
+    }
+  }
 }

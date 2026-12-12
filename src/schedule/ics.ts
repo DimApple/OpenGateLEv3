@@ -26,7 +26,7 @@ export function buildICS(p: Project, d: Derived): string {
     lines.push('BEGIN:VEVENT', `UID:${uid}@slateline`, `DTSTAMP:${stamp}`);
     if (start != null) {
       lines.push(`DTSTART:${ymd(date)}T${hm(start)}`);
-      const e = end != null && end > start ? end : start + 60;
+      const e = end != null ? (end > start ? end : end + 1440) : start + 60;
       lines.push(`DTEND:${e >= 1440 ? ymd(addDays(date, 1)) + 'T' + hm(e - 1440) : ymd(date) + 'T' + hm(e)}`);
     } else {
       lines.push(`DTSTART;VALUE=DATE:${ymd(date)}`, `DTEND;VALUE=DATE:${ymd(addDays(date, 1))}`);

@@ -316,15 +316,20 @@ export function App() {
     if (project) localStorageSet('last', project.id);
   }, [project?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const leviShellRef = useRef(leviShell);
+  leviShellRef.current = leviShell;
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
-      if (leviShell && mod && e.shiftKey && e.key.toLowerCase() === 'f') {
+      if (leviShellRef.current && mod && e.shiftKey && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         setFocus((current) => !current);
         return;
       }
       if (mod && e.key.toLowerCase() === 's') {
+        // Let Office PDF editors handle their own Ctrl/Cmd+S without triggering the project file picker.
+        if (e.defaultPrevented || document.querySelector('.office-pdf')) return;
         e.preventDefault();
         // ⌘S saves to the project's file (asking where the first time); ⇧⌘S is Save As.
         void saveToFile(e.shiftKey);

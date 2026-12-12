@@ -107,6 +107,9 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
     out.push(`<g transform="rotate(${p.rot} ${p.x} ${p.y})"><rect x="${p.x - 0.9}" y="${p.y - 0.6}" width="1.3" height="1.2" rx="0.15" fill="${mine ? INK : DIM}"/><polygon points="${p.x + 0.4},${p.y - 0.35} ${p.x + 0.9},${p.y - 0.55} ${p.x + 0.9},${p.y + 0.55} ${p.x + 0.4},${p.y + 0.35}" fill="${col}"/></g>`);
     spotLabel(e, mine ? ACCENT : DIM, mine ? LS * 1.05 : LS * 0.9);
   }
+  for (const e of els.filter((x) => x.kind === 'text' && x.label.trim())) {
+    out.push(`<text x="${e.x}" y="${e.y}" font-family="Helvetica, Arial, sans-serif" font-size="${LS}" fill="${INK}" text-anchor="middle" paint-order="stroke" stroke="#ffffff" stroke-width="0.2">${esc(e.label)}</text>`);
+  }
   // Scale bar
   // Plans are in feet; in metres the bar is 2 m long.
   const bar = scaleBar(distance);

@@ -54,7 +54,7 @@ export default function PdfAnnotationEditor({file,doc,initialPage,onClose,onSave
     return () => window.removeEventListener('opengate:before-navigate', beforeNavigate);
   }, [busy, dirty]);
   const rect=()=>{const c=surface.current?.querySelector('canvas');return c&&c.style.visibility!=='hidden'?c.getBoundingClientRect():undefined;};
-  const toPdf=(x:number,y:number):Point=>{const r=rect();if(!r||!viewport)throw new Error('Page is not ready.');const p=viewport.convertToPdfPoint(Math.max(0,Math.min(viewport.width,x-r.left)),Math.max(0,Math.min(viewport.height,y-r.top)));return [p[0],p[1]];};
+  const toPdf=(x:number,y:number):Point=>{const r=rect();if(!r||!viewport)throw new Error('Page is not ready.');const sx=viewport.width/(r.width||viewport.width),sy=viewport.height/(r.height||viewport.height);const p=viewport.convertToPdfPoint(Math.max(0,Math.min(viewport.width,(x-r.left)*sx)),Math.max(0,Math.min(viewport.height,(y-r.top)*sy)));return [p[0],p[1]];};
   const toView=(p:Point):Point=>{const v=viewport?.convertToViewportPoint(...p)??[0,0];return [v[0],v[1]];};
   const fit=(point:Point,size:NoteSize):{point:Point;size:NoteSize}=>{const bounds=viewport?.viewBox;if(!bounds)return {point,size};const w=Math.min(Math.max(90,size[0]),bounds[2]-bounds[0]),h=Math.min(Math.max(60,size[1]),bounds[3]-bounds[1]);return {size:[w,h],point:[Math.max(bounds[0],Math.min(bounds[2]-w,point[0])),Math.max(bounds[1]+h,Math.min(bounds[3],point[1]))]};};
   const changeNote=(index:number|undefined,saved:SavedNote|undefined,point:Point,size:NoteSize,contents:string)=>{

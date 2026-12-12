@@ -11,6 +11,8 @@ import { newId } from '../model/ids';
 import type { DerivedScene, Shot, StoryboardSettings } from '../model/types';
 import { insertFrame, reorderFrame, storyboardPanels, PANEL_SHOT_TYPES, shotTypeCodes, type Panel } from '../script/storyboard';
 import { addSceneToScript } from '../script/scenes';
+import { removeShotMarks } from '../script/tagging';
+import { syncPlanGear } from '../budget/gear';
 import { putMedia, useMediaUrl } from '../store/media';
 import { FramingControls, GuideOverlay } from './storyboard/FramingControls';
 import { formatOf, ghostAlpha } from './storyboard/formats';
@@ -284,10 +286,15 @@ function PanelView({ panel, showRef, compact, onOpen, onImage, onPlan, onMove, c
 
   const remove = () => {
     const onlyFrame = !frame || p.storyboard.filter((f) => f.shotId === shot.id).length <= 1;
+    if (onlyFrame) removeShotMarks(shot.id);
     update((dr) => {
       if (frame) dr.storyboard = dr.storyboard.filter((f) => f.id !== frame.id);
-      // A panel that was the shot's only frame takes the shot with it (same record in the Shot List).
-      if (onlyFrame) dr.shots = dr.shots.filter((s) => s.id !== shot.id);
+      // A panel that was the shot's only frame takes the shot (and its OpenPlot diagram) with it.
+      if (onlyFrame) {
+        dr.shots = dr.shots.filter((s) => s.id !== shot.id);
+        for (const pl of dr.plans ?? []) if (pl.shots) delete pl.shots[shot.id];
+        syncPlanGear(dr);
+      }
     }, 'Delete panel');
     deletedToast(onlyFrame ? `panel and shot ${shot.shotNumber || ''}`.trim() : 'frame');
   };

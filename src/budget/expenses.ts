@@ -62,16 +62,27 @@ export function normDate(raw: string): string {
     return `${y}-${String(a).padStart(2, '0')}-${String(b).padStart(2, '0')}`;
   }
   const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** "$1,234.50", "(45.00)", "-12" → a number (NaN when it isn't one). */
+/** "$1,234.50", "(45.00)", "45,00", "1.234,50", "-12" → a number (NaN when it isn't one). */
 export function parseAmount(raw: string): number {
   const s = (raw ?? '').trim();
   if (!s) return NaN;
   const neg = /^\(.*\)$/.test(s) || /^-/.test(s) || /-$/.test(s);
-  const n = Number(s.replace(/[^0-9.]/g, ''));
-  return neg ? -n : n;
+  let cleaned = s.replace(/[^0-9.,]/g, '');
+  if (!/[0-9]/.test(cleaned)) return NaN;
+  const lastComma = cleaned.lastIndexOf(',');
+  const lastDot = cleaned.lastIndexOf('.');
+  if (lastComma > lastDot && cleaned.length - lastComma - 1 <= 2 && cleaned.indexOf(',') === lastComma) {
+    // European decimal comma (e.g. "45,00" or "1.234,50"): dots are thousands separators.
+    cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+  } else {
+    cleaned = cleaned.replace(/,/g, '');
+  }
+  const n = Number(cleaned);
+  return Number.isNaN(n) ? NaN : neg ? -n : n;
 }
 
 /**

@@ -23,6 +23,7 @@ import { MoreMenu } from '../components/More';
 import { LongPress } from '../components/ActionSheet';
 import { shotListCsv, shotListXlsx } from '../io/reports';
 import { stripColor } from '../schedule/engine';
+import { syncPlanGear } from '../budget/gear';
 import { ShotPdfDialog } from './ShotPdfDialog';
 
 export function blankShot(sceneId: string | null, order: number, shotNumber: string): Shot {
@@ -152,8 +153,13 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, o
 
   const remove = (id: string) => {
     removeShotMarks(id);
-    // Its storyboard frames go too (same shot in the Storyboard).
-    update((dr) => { dr.shots = dr.shots.filter((s) => s.id !== id); dr.storyboard = dr.storyboard.filter((f) => f.shotId !== id); }, 'Delete shot');
+    // Its storyboard frames and OpenPlot shot diagram go too (and Gear Manifest updates).
+    update((dr) => {
+      dr.shots = dr.shots.filter((s) => s.id !== id);
+      dr.storyboard = dr.storyboard.filter((f) => f.shotId !== id);
+      for (const pl of dr.plans ?? []) if (pl.shots) delete pl.shots[id];
+      syncPlanGear(dr);
+    }, 'Delete shot');
     deletedToast('shot');
   };
 

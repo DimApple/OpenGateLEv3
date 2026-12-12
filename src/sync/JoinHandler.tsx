@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { db, listProjects, loadProject, saveProject } from '../store/db';
 import { useStore, flushSave } from '../store/project';
+import { flushFileSave } from '../io/fileSave';
 import { session } from '../script/session';
 import { newProject } from '../model/defaults';
 import { toast } from '../components/common';
@@ -16,6 +17,7 @@ export function JoinHandler() {
       history.replaceState(null, '', location.pathname + location.search);
       session.flush();
       await flushSave().catch(() => {});
+      await flushFileSave().catch(() => {});
       const share: ShareInfo = { relay: inv.relay, room: inv.room, key: inv.key, ...(inv.budgetKey ? { budgetKey: inv.budgetKey } : {}), token: inv.token, admin: false, write: inv.write, ...(inv.format === 2 ? { format: 2 as const } : {}), joinedAt: new Date().toISOString() };
 
       // Already have it here? (same room — or the same project, e.g. the owner opening their own link)

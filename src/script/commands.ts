@@ -65,7 +65,7 @@ export function setElementType(type: ElementType): Command {
     if (!node || node.type.name === type || node.type.name === 'pageBreak') return false;
     if (dispatch) {
       const attrs = type === 'sceneHeading' ? { sceneId: newId(), number: null } : null;
-      dispatch(state.tr.setNodeMarkup(pos, schema.nodes[type], attrs).scrollIntoView());
+      dispatch(state.tr.setNodeMarkup(pos, schema.nodes[type], attrs).setMeta('explicitElementType', true).scrollIntoView());
     }
     return true;
   };
@@ -133,21 +133,21 @@ const pageBreakBoundary = new Plugin({
   },
 });
 
-/** Keeps every scene heading's sceneId present and unique; turns "INT. " action lines (and the character line being typed) into headings. */
+/** Keeps every scene heading's sceneId present and unique; turns "INT. " typed on an action or character line into a heading. */
 const integrity = new Plugin({
   appendTransaction(trs, _old, state) {
     if (!trs.some((t) => t.docChanged)) return null;
     // Collaborators' merged edits are already fixed on their side; don't echo fixes back.
     if (trs.every((t) => !t.docChanged || isYChange(t))) return null;
+    const explicitTypeChange = trs.some((t) => t.getMeta('explicitElementType'));
     let tr: Transaction | null = null;
     const seen = new Set<string>();
     const sel = state.selection.$from;
     const here = sel.depth ? sel.before(1) : -1;
     state.doc.forEach((node: PMNode, offset: number) => {
       const t = node.type.name;
-      // A character line you're typing a heading into (Enter after dialogue lands on a character line):
-      // only the line under the cursor, so no existing line ever changes by itself.
-      if ((t === 'action' || (t === 'character' && offset === here)) && AUTO_HEADING.test(node.textContent)) {
+      // Only auto-convert the line under the cursor when typing (not when explicitly changing element type via Tab/shortcuts).
+      if (!explicitTypeChange && offset === here && (t === 'action' || t === 'character') && AUTO_HEADING.test(node.textContent)) {
         tr = tr ?? state.tr;
         tr.setNodeMarkup(offset, schema.nodes.sceneHeading, { sceneId: newId(), number: null });
         return;

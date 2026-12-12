@@ -25,11 +25,15 @@ export const SOURCE_LABEL: Record<GearItem['source'], string> = { own: 'Own it',
  * Gear the plans call for, keyed so the manifest can keep your choices (own / rent, rates) between edits.
  * Each shot has its own diagram; a scene needs as many of a light type as its busiest shot uses.
  */
-export function planGear(p: Pick<Project, 'plans'>): { key: string; name: string; category: GearCategory; qty: number; sceneIds: string[] }[] {
+export function planGear(p: Pick<Project, 'plans'> & Partial<Pick<Project, 'shots'>>): { key: string; name: string; category: GearCategory; qty: number; sceneIds: string[] }[] {
   const out = new Map<string, { key: string; name: string; category: GearCategory; qty: number; sceneIds: string[] }>();
+  const validShots = p.shots ? new Set(p.shots.map((s) => s.id)) : null;
   for (const plan of p.plans ?? []) {
     const perScene = new Map<string, number>();
-    for (const layer of [plan.elements, ...Object.values(plan.shots ?? {}).map((s) => s.elements)]) {
+    const shotLayers = Object.entries(plan.shots ?? {})
+      .filter(([sid]) => !validShots || validShots.has(sid))
+      .map(([, s]) => s.elements);
+    for (const layer of [plan.elements, ...shotLayers]) {
       const perLayer = new Map<string, number>();
       for (const e of layer ?? []) {
         if (e.kind !== 'camera' && e.kind !== 'light') continue;
