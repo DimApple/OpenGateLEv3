@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.22
+
 - **Budget & Expenses fixes:**
   - Typing a decimal number like `1.5` in a budget quantity or multiplier box no longer freezes the app or resets the cursor mid-entry.
   - Editing a budget scenario (version) no longer alters the main budget when a line uses a formula, scenario numbers now override formulas and sub-item sums as expected, and scenario formula math (`SHOOT_DAYS`, `SHOOT_WEEKS`, `PREP_WEEKS`, etc.) uses the full budget facts instead of partial ones.
