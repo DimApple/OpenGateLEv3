@@ -56,7 +56,6 @@ import { ShareBar } from './components/share/ShareBar';
 import { AccessBanner } from './components/share/AccessBanner';
 import { startSync, stopSync, currentSync } from './sync/engine';
 import { saveToFile, loadFileState, useFile, flushFileSave, reconnectFile, fileAccessSupported } from './io/fileSave';
-import { startDriveAutoBackup } from './io/drive';
 
 const DocsTab = lazy(() => import('./tabs/DocsTab').then((m) => ({ default: m.DocsTab })));
 const BudgetTab = lazy(() => import('./tabs/budget/BudgetTab').then((m) => ({ default: m.BudgetTab })));
@@ -317,7 +316,6 @@ export function App() {
     if (project) localStorageSet('last', project.id);
   }, [project?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => startDriveAutoBackup(), []); // Google Drive backups, when connected
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
