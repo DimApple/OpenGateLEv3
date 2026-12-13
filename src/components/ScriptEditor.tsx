@@ -139,6 +139,10 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
   cbs.current = { onState, onClickElement, onClickShot };
 
   useEffect(() => {
+    const setSuggestSync = (next: Suggest | null) => {
+      suggestRef.current = next;
+      setSuggest(next);
+    };
     const state = session.ensure();
     session.beforeMount();
     const view = new EditorView(host.current!, {
@@ -146,6 +150,9 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
       // View-only links and inactive browser tabs can read and select the script but not type in it.
       editable: () => !locked && canWrite('script'),
       dispatchTransaction: (tr) => session.dispatch(tr),
+      handleDOMEvents: {
+        blur: () => { setSuggestSync(null); return false; },
+      },
       handleClickOn: (_v, _pos, _node, _np, event) => {
         const t = event.target as HTMLElement;
         const tag = t.closest('[data-element-id]') as HTMLElement | null;
@@ -164,34 +171,46 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
         if (st.doc.resolve(s.to).parent.type.name === 'sceneHeading' && !HEADING_PREFIXES.includes(v) && !TIMES.includes(v)) v = v + ' - ';
         return st.tr.insertText(v, s.from, s.to);
       });
-      setSuggest(null);
+      setSuggestSync(null);
     };
     session.setAutocomplete(view, {
       onKey: (key) => {
         const s = suggestRef.current;
         if (!s) return false;
-        if (key === 'Escape') { setSuggest(null); return true; }
-        if (key === 'ArrowDown') { setSuggest({ ...s, index: (s.index + 1) % s.items.length }); return true; }
-        if (key === 'ArrowUp') { setSuggest({ ...s, index: (s.index - 1 + s.items.length) % s.items.length }); return true; }
+        const sel = view.state.selection;
+        if (!sel.empty || sel.from !== s.to || s.from < 0 || s.to > view.state.doc.content.size) {
+          setSuggestSync(null);
+          return false;
+        }
+        if (key === 'Escape') { setSuggestSync(null); return true; }
+        if (key === 'ArrowDown') { setSuggestSync({ ...s, index: (s.index + 1) % s.items.length }); return true; }
+        if (key === 'ArrowUp') { setSuggestSync({ ...s, index: (s.index - 1 + s.items.length) % s.items.length }); return true; }
         if (key === 'Enter' || key === 'Tab') {
           // Picking exactly what's already typed: close the list and let Enter/Tab do their usual job.
-          if (s.items[s.index] === view.state.doc.textBetween(s.from, s.to).toUpperCase().trim()) { setSuggest(null); return false; }
+          if (s.items[s.index] === view.state.doc.textBetween(s.from, s.to).toUpperCase().trim()) { setSuggestSync(null); return false; }
           accept(s, s.items[s.index]); return true;
         }
         return false;
       },
     });
     (view as unknown as { _accept: typeof accept })._accept = accept;
+    let lastDoc = state.doc;
+    let lastSel = state.selection;
     const unsub = session.subscribe((s) => {
       cbs.current.onState?.(s);
+      if (s.doc === lastDoc && s.selection.eq(lastSel)) return;
+      lastDoc = s.doc;
+      lastSel = s.selection;
       if (view.hasFocus()) {
         const next = computeSuggest(s, view);
         const prev = suggestRef.current;
         if (next && prev && prev.from === next.from && prev.to === next.to && prev.items.length === next.items.length && prev.items.every((it, idx) => it === next.items[idx])) {
-          setSuggest({ ...next, index: prev.index });
+          setSuggestSync({ ...next, index: prev.index });
         } else {
-          setSuggest(next);
+          setSuggestSync(next);
         }
+      } else if (suggestRef.current) {
+        setSuggestSync(null);
       }
     });
     cbs.current.onState?.(state);

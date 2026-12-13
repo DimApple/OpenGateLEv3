@@ -72,18 +72,27 @@ export function setElementType(type: ElementType): Command {
 }
 
 const enter: Command = (state, dispatch) => {
-  const { node, $from } = currentBlock(state);
+  const { node, pos, $from } = currentBlock(state);
   if (!node || node.type.name === 'pageBreak') return false;
+  const { $to } = state.selection;
+  if (!$from.sameParent($to)) return false;
   const type = node.type.name as ElementType;
-  const empty = node.content.size === 0;
+  const empty = node.textContent.trim().length === 0;
   if (empty && (type === 'dialogue' || type === 'parenthetical' || type === 'character' || type === 'transition')) {
-    return setElementType('action')(state, dispatch);
+    if (dispatch) {
+      let tr = state.tr.setNodeMarkup(pos, schema.nodes.action, null).setMeta('explicitElementType', true);
+      if (node.content.size > 0) tr = tr.delete(pos + 1, pos + 1 + node.content.size);
+      dispatch(tr.scrollIntoView());
+    }
+    return true;
   }
-  if (!state.selection.empty) return false;
-  const atEnd = $from.parentOffset === node.content.size;
+  const trailing = node.textContent.slice($to.parentOffset);
+  const atEnd = trailing.trim().length === 0;
   const nextType = atEnd ? ENTER_NEXT[type] ?? 'action' : type === 'sceneHeading' ? 'action' : type;
   if (dispatch) {
     const tr = state.tr;
+    const delTo = atEnd ? $from.end() : $to.pos;
+    if (delTo > $from.pos) tr.delete($from.pos, delTo);
     const attrs = nextType === 'sceneHeading' ? { sceneId: newId() } : undefined;
     tr.split($from.pos, 1, [{ type: schema.nodes[nextType], attrs }]);
     dispatch(tr.scrollIntoView());
@@ -272,6 +281,7 @@ export function buildPlugins(ac: AutocompleteHooks, collab?: CollabOptions): Plu
     }),
     keymap({
       Enter: (s, d) => ac.onKey('Enter') || enter(s, d),
+      'Shift-Enter': (s, d) => ac.onKey('Enter') || enter(s, d),
       Tab: (s, d) => ac.onKey('Tab') || tab(s, d),
       'Shift-Tab': shiftTab,
       Backspace: backspaceEmpty,
