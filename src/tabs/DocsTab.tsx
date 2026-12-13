@@ -65,13 +65,13 @@ export function DocsTab({templateMode=false,onLibraryMode}:{templateMode?:boolea
     update((dr) => { dr.docs.push(d); }, 'New document');
     setDocId(d.id);
   };
-  if (doc && !templateMode) return <div className="office-document-editor"><div className="toolbar"><button onClick={() => setDocId(null)}>Back to documents</button></div><DocEditor key={doc.id} doc={doc} readOnly={readOnly} onChange={patch=>update(d=>{const x=d.docs.find(y=>y.id===doc.id);if(x)Object.assign(x,patch);},null)} onDelete={()=>{if(!readOnly&&window.confirm('Delete this document?')){update(d=>{d.docs=d.docs.filter(x=>x.id!==doc.id);},'Delete document');setDocId(null);}}} /></div>;
-  return <Suspense fallback={<p>Loading documents…</p>}><DocumentLibrary key={p.id} projectId={p.id} readOnly={readOnly} documents={p.docs} onOpenDocument={id=>{onLibraryMode?.(false);setDocId(id);}} onNewDocument={create} templateMode={templateMode} onLibraryMode={v=>{setDocId(null);onLibraryMode?.(v);}} onCreateTemplate={(t:Template)=>{if(readOnly)return;const d=createTemplateDocument(t);update(dr=>{dr.docs.push(d);},'Create document from template');onLibraryMode?.(false);setDocId(d.id);}}
+  if (doc && !templateMode) return <div className="office-document-editor"><DocEditor key={doc.id} doc={doc} readOnly={readOnly} onBack={() => setDocId(null)} onChange={patch=>update(d=>{const x=d.docs.find(y=>y.id===doc.id);if(x)Object.assign(x,patch);},null)} onDelete={()=>{if(!readOnly&&window.confirm('Delete this document?')){update(d=>{d.docs=d.docs.filter(x=>x.id!==doc.id);},'Delete document');setDocId(null);}}} /></div>;
+  return <Suspense fallback={<p className="pad muted">Loading documents…</p>}><DocumentLibrary key={p.id} projectId={p.id} readOnly={readOnly} documents={p.docs} onOpenDocument={id=>{onLibraryMode?.(false);setDocId(id);}} onNewDocument={create} templateMode={templateMode} onLibraryMode={v=>{setDocId(null);onLibraryMode?.(v);}} onCreateTemplate={(t:Template)=>{if(readOnly)return;const d=createTemplateDocument(t);update(dr=>{dr.docs.push(d);},'Create document from template');onLibraryMode?.(false);setDocId(d.id);}}
     onRenameDocument={(id, title) => { if (!readOnly) update(dr => { const d = dr.docs.find(x => x.id === id); if (d) { d.title = title; d.updatedAt = new Date().toISOString(); } }, 'Rename document'); }}
     onDeleteDocument={id => { if (!readOnly) update(dr => { dr.docs = dr.docs.filter(x => x.id !== id); }, 'Delete document'); }} /></Suspense>;
 }
 
-export function DocEditor({doc,readOnly=false,onChange,onDelete}:{doc:DocFile;readOnly?:boolean;onChange:(patch:Partial<DocFile>)=>void;onDelete:()=>void}) {
+export function DocEditor({doc,readOnly=false,onBack,onChange,onDelete}:{doc:DocFile;readOnly?:boolean;onBack?:()=>void;onChange:(patch:Partial<DocFile>)=>void;onDelete:()=>void}) {
   const id=doc.id;
   const callbacks=useRef({onChange,readOnly}); callbacks.current={onChange,readOnly};
   const host = useRef<HTMLDivElement>(null);
@@ -127,18 +127,21 @@ export function DocEditor({doc,readOnly=false,onChange,onDelete}:{doc:DocFile;re
 
   return (
     <section className="main">
-      <div className="toolbar">
+      <div className="toolbar of2-doc-bar">
+        {onBack && <button className="workspace-back" onClick={onBack}>← Back to documents</button>}
         <input className="doc-title" value={doc.title} readOnly={readOnly} onChange={e=>onChange({title:e.target.value,updatedAt:new Date().toISOString()})} />
-        <button onMouseDown={(e) => { e.preventDefault(); cmd(toggleMark(s.marks.strong))(); }} title="Bold (⌘B)"><b>B</b></button>
-        <button onMouseDown={(e) => { e.preventDefault(); cmd(toggleMark(s.marks.em))(); }} title="Italic (⌘I)"><i>I</i></button>
-        <button onMouseDown={(e) => { e.preventDefault(); cmd(toggleMark(s.marks.underline))(); }} title="Underline (⌘U)"><u>U</u></button>
-        <button onMouseDown={(e) => { e.preventDefault(); cmd(setBlockType(s.nodes.heading, { level: 1 }))(); }} title="Heading 1 (or type # )">H1</button>
-        <button onMouseDown={(e) => { e.preventDefault(); cmd(setBlockType(s.nodes.heading, { level: 2 }))(); }} title="Heading 2 (or type ## )">H2</button>
-        <button onMouseDown={(e) => { e.preventDefault(); cmd(setBlockType(s.nodes.paragraph))(); }}>¶</button>
-        <button onMouseDown={(e) => { e.preventDefault(); cmd(wrapInList(s.nodes.bullet_list))(); }} title="Bullets (or type - )">• List</button>
-        <button onMouseDown={(e) => { e.preventDefault(); cmd(wrapInList(s.nodes.ordered_list))(); }} title="Numbered (or type 1. )">1. List</button>
+        <div className="of2-fmt-group">
+          <button onMouseDown={(e) => { e.preventDefault(); cmd(toggleMark(s.marks.strong))(); }} title="Bold (⌘B)"><b>B</b></button>
+          <button onMouseDown={(e) => { e.preventDefault(); cmd(toggleMark(s.marks.em))(); }} title="Italic (⌘I)"><i>I</i></button>
+          <button onMouseDown={(e) => { e.preventDefault(); cmd(toggleMark(s.marks.underline))(); }} title="Underline (⌘U)"><u>U</u></button>
+          <button onMouseDown={(e) => { e.preventDefault(); cmd(setBlockType(s.nodes.heading, { level: 1 }))(); }} title="Heading 1 (or type # )">H1</button>
+          <button onMouseDown={(e) => { e.preventDefault(); cmd(setBlockType(s.nodes.heading, { level: 2 }))(); }} title="Heading 2 (or type ## )">H2</button>
+          <button onMouseDown={(e) => { e.preventDefault(); cmd(setBlockType(s.nodes.paragraph))(); }}>¶</button>
+          <button onMouseDown={(e) => { e.preventDefault(); cmd(wrapInList(s.nodes.bullet_list))(); }} title="Bullets (or type - )">• List</button>
+          <button onMouseDown={(e) => { e.preventDefault(); cmd(wrapInList(s.nodes.ordered_list))(); }} title="Numbered (or type 1. )">1. List</button>
+        </div>
         <span className="spacer" />
-        <More label="Document actions">
+        <More always label="Document actions">
         <button onClick={() => void exportPdf()}>Export PDF</button>
         <button onClick={exportMd}>Export .md</button>
         <button onClick={exportHtml}>Export .html</button>

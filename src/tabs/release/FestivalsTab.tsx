@@ -82,7 +82,7 @@ function FestivalsScreen() {
 
   const next = totals.upcoming[0];
   return (
-    <div className="festivals-tab pad scroll" onDoubleClick={(e) => { if (!ro && (e.target as HTMLElement).classList.contains('festival-list')) add(newFestival()); }}>
+    <div className="festivals-tab rl2 pad scroll" onDoubleClick={(e) => { if (!ro && (e.target as HTMLElement).classList.contains('festival-list')) add(newFestival()); }}>
       <div className="toolbar flat wrap">
         <h3>Festivals</h3>
         {!ro && <button className="primary" onClick={() => add(newFestival())}>＋ Festival</button>}

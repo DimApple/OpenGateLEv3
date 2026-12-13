@@ -63,6 +63,7 @@
 .ui2-shell .menu, .ui2-shell .more-menu:not(.as-sheet) { border-color: var(--border); background: var(--panel); }
 .ui2-shell .modal { border-color: var(--border); }
 .ui2-shell .side { background: var(--panel); border-color: var(--hairline); }
+.ui2-shell .script-editor, .ui2-shell .office-pdf-scroll { background: var(--bg); }
 
 /* ---------- Tables: hairlines, no zebra ---------- */
 .ui2-shell .table th { background: transparent; color: var(--faint); font-weight: 550; font-size: 11.5px; letter-spacing: .02em; border-color: var(--hairline); }
@@ -726,3 +727,297 @@ select.fest-tier { min-width: 9.5em; }
   .levi-shell .plan-panes-split .shot-group .table.shots td:nth-child(3) { grid-column: 2 / 4; grid-row: 2; }
   .levi-shell .plan-panes-split .shot-group .table.shots td:nth-child(n+4):nth-child(-n+10) { grid-row: auto; grid-column: auto; }
 }
+
+/* ---------- Settings (Levi redesign, 2026-12-13) ----------
+   Quiet pill-rail navigation on the left; centered readable column with hairline section headers
+   on the right. Keeps all 17 project, device and app sections intact. */
+.ui2-shell .st2.with-side { grid-template-columns: 224px minmax(0, 1fr); }
+.ui2-shell .st2 > .side { padding: 14px 10px 24px; background: var(--panel); border-right: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 14px; }
+.ui2-shell .st2 .st2-nav-group { display: flex; flex-direction: column; gap: 2px; }
+.ui2-shell .st2 .settings-group { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 4px 10px 4px; }
+.ui2-shell .st2 .side-link { border-radius: var(--control-radius); padding: 7px 10px; font-size: 13px; color: var(--muted); transition: background .12s, color .12s; }
+.ui2-shell .st2 .side-link:hover { background: var(--panel-2); color: var(--text); }
+.ui2-shell .st2 .side-link.active,
+.ui2-shell .st2 .side-link[aria-current="page"] { background: var(--accent-tint); color: var(--accent-2); font-weight: 550; }
+:root[data-theme="light"] .ui2-shell .st2 .side-link.active,
+:root[data-theme="light"] .ui2-shell .st2 .side-link[aria-current="page"] { color: var(--accent); }
+.ui2-shell .st2 > .main { padding: 24px 32px 56px; }
+.ui2-shell .st2 .st2-body { max-width: 920px; margin: 0 auto; width: 100%; }
+.ui2-shell .st2 .st2-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid var(--hairline); }
+.ui2-shell .st2 .st2-head-text { flex: 1; min-width: 220px; }
+.ui2-shell .st2 .st2-head h2 { margin: 0 0 4px; font-size: 22px; font-weight: 650; letter-spacing: -.015em; }
+.ui2-shell .st2 .st2-head p { margin: 0; }
+.ui2-shell .st2 .st2-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: none; }
+.ui2-shell .st2 .form-grid { gap: 16px 24px; }
+.ui2-shell .st2 .color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ui2-shell .st2 .color-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--hairline); }
+.ui2-shell .st2 .color-row input[type="color"] { width: 30px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid var(--border); background: transparent; cursor: pointer; }
+@media (max-width: 900px) {
+  .ui2-shell .st2.with-side { grid-template-columns: minmax(0, 1fr); }
+  .ui2-shell .st2 > .side { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 12px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--hairline); }
+  .ui2-shell .st2 .st2-nav-group { flex-direction: row; align-items: center; gap: 4px; flex: none; }
+  .ui2-shell .st2 .settings-group { padding: 0 6px 0 2px; white-space: nowrap; }
+  .ui2-shell .st2 .side-link { white-space: nowrap; }
+  .ui2-shell .st2 > .main { padding: 18px 16px 40px; }
+}
+
+/* ---------- Office (Levi redesign, 2026-12-13) ----------
+   Distinguishes PDFs (rendered page + terracotta PDF badge) from Editable Docs (cream paper
+   mini-sheet with live text preview + violet pill), spreadsheets and files; quiet sidebar and
+   single-bar document editor. Works in both project Office (.ui2-shell) and Home (.ui2-home). */
+.ui2-shell .office-nav.office-sidebar { background: var(--panel); border-right: 1px solid var(--hairline); padding: 14px 10px; gap: 16px; }
+.ui2-shell .office-nav .ui2-office-heading strong { font-size: 13px; font-weight: 650; letter-spacing: -.01em; padding-left: 6px; }
+.ui2-shell .office-nav-group { display: flex; flex-direction: column; gap: 2px; }
+.ui2-shell .office-nav-group > span { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding: 2px 8px 4px; }
+.ui2-shell .office-nav-group button { border-radius: var(--control-radius); padding: 7px 9px; border: 0; background: transparent; color: var(--muted); }
+.ui2-shell .office-nav-group button:hover { background: var(--panel-2); color: var(--text); }
+.ui2-shell .office-nav-group button[aria-current="page"] { background: var(--accent-tint); color: var(--accent-2); font-weight: 550; border: 0; }
+:root[data-theme="light"] .ui2-shell .office-nav-group button[aria-current="page"] { color: var(--accent); }
+
+:is(.ui2-shell, .ui2-home) .of2 { max-width: 1180px; margin: 0 auto; width: 100%; padding: 22px 28px 48px; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-head { align-items: flex-end; gap: 10px; padding: 0 0 14px; margin: 0 0 10px; border-bottom: 1px solid var(--hairline); background: transparent; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-title { display: flex; flex-direction: column; gap: 3px; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-title h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -.015em; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-new-group { display: inline-flex; align-items: center; gap: 6px; }
+:is(.ui2-shell, .ui2-home) .of2 .office-import-button { display: inline-flex; align-items: center; min-height: 30px; padding: 5px 11px; border-radius: var(--control-radius); background: var(--panel-2); border: 1px solid transparent; color: var(--text); font-size: 13px; cursor: pointer; }
+:is(.ui2-shell, .ui2-home) .of2 .office-import-button:hover { background: var(--panel-3); }
+:is(.ui2-shell, .ui2-home) .of2 .of2-filters { padding: 4px 0 14px; margin: 0; border-bottom: 0; background: transparent; gap: 8px; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-search { min-width: 200px; flex: 0 1 280px; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-layout-seg { display: inline-flex; background: var(--panel-2); border-radius: var(--control-radius); padding: 2px; gap: 2px; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-layout-seg button { min-height: 26px; padding: 3px 10px; background: transparent; border: 0; color: var(--muted); }
+:is(.ui2-shell, .ui2-home) .of2 .of2-layout-seg button[aria-pressed="true"] { background: var(--accent-tint); color: var(--accent-2); font-weight: 550; }
+:root[data-theme="light"] :is(.ui2-shell, .ui2-home) .of2 .of2-layout-seg button[aria-pressed="true"] { color: var(--accent); }
+:is(.ui2-shell, .ui2-home) .of2 .of2-empty { padding: 36px 20px; text-align: center; border: 1px dashed var(--border); border-radius: 12px; margin: 12px 0; }
+
+/* Document library cards: visual separation between PDFs and Editable Docs */
+:is(.ui2-shell, .ui2-home) .of2 .office-document-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 16px; padding: 6px 0 14px; }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-card { background: var(--panel); border: 1px solid var(--hairline); border-radius: 12px; padding: 10px; gap: 10px; transition: border-color .14s, background .14s; }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-card:hover { border-color: var(--accent-line); }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-preview { position: relative; height: 172px; padding: 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--hairline); }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-card[data-kind="pdf"] .office-document-preview { background: var(--bg); }
+:root[data-theme="light"] :is(.ui2-shell, .ui2-home) .of2 .office-document-card[data-kind="pdf"] .office-document-preview { background: var(--panel-2); }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-preview .office-preview-inner canvas { border-radius: 3px; box-shadow: 0 4px 14px rgba(0, 0, 0, .28); }
+:is(.ui2-shell, .ui2-home) .of2 .of2-corner-tag { position: absolute; top: 8px; right: 8px; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .06em; background: rgba(217, 91, 76, .92); color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .24); pointer-events: none; }
+
+/* Cream miniature paper sheet for editable OpenGate documents (distinct from PDFs) */
+:is(.ui2-shell, .ui2-home) .of2 .of2-doc-sheet { width: 112px; height: 146px; padding: 11px 10px; border-radius: 4px 10px 4px 4px; background: var(--cream); color: var(--cream-text); box-shadow: 0 4px 14px rgba(0, 0, 0, .22); text-align: left; display: flex; flex-direction: column; gap: 4px; overflow: hidden; border: 1px solid rgba(0, 0, 0, .08); }
+:is(.ui2-shell, .ui2-home) .of2 .of2-doc-sheet-title { font-size: 10px; font-weight: 700; line-height: 1.25; color: var(--cream-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 4px; border-bottom: 1px solid rgba(29, 26, 22, .12); }
+:is(.ui2-shell, .ui2-home) .of2 .of2-doc-sheet-line { font-size: 8.5px; line-height: 1.35; color: rgba(29, 26, 22, .72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-doc-sheet-lines { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-doc-sheet-lines span { display: block; height: 4px; border-radius: 2px; background: rgba(29, 26, 22, .14); }
+:is(.ui2-shell, .ui2-home) .of2 .of2-doc-sheet-lines span:nth-child(2) { width: 82%; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-doc-sheet-lines span:nth-child(3) { width: 60%; }
+
+/* Fallback / List-view file symbols by kind */
+:is(.ui2-shell, .ui2-home) .of2 .office-file-symbol { width: 84px; height: 110px; border-radius: 6px; font-size: 12px; font-weight: 700; letter-spacing: .07em; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); }
+:is(.ui2-shell, .ui2-home) .of2 .office-file-symbol[data-kind="pdf"] { background: rgba(217, 91, 76, .16); border-color: rgba(217, 91, 76, .42); color: #e8776a; }
+:root[data-theme="light"] :is(.ui2-shell, .ui2-home) .of2 .office-file-symbol[data-kind="pdf"] { color: #b63b2d; }
+:is(.ui2-shell, .ui2-home) .of2 .office-file-symbol[data-source="native"] { background: var(--cream); border-color: rgba(29, 26, 22, .16); color: var(--cream-text); }
+:is(.ui2-shell, .ui2-home) .of2 .office-file-symbol[data-kind="spreadsheet"] { background: rgba(34, 197, 94, .14); border-color: rgba(34, 197, 94, .35); color: #4ade80; }
+:root[data-theme="light"] :is(.ui2-shell, .ui2-home) .of2 .office-file-symbol[data-kind="spreadsheet"] { color: #15803d; }
+
+:is(.ui2-shell, .ui2-home) .of2 .of2-card-body { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-card-body .office-document-info { flex: 1; min-width: 0; gap: 4px; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-card-body .office-document-info strong { font-size: 13.5px; font-weight: 600; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.5px; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-kind-pill { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: var(--panel-2); color: var(--muted); }
+:is(.ui2-shell, .ui2-home) .of2 .of2-kind-pill[data-kind="pdf"] { background: rgba(217, 91, 76, .16); color: #e8776a; }
+:root[data-theme="light"] :is(.ui2-shell, .ui2-home) .of2 .of2-kind-pill[data-kind="pdf"] { color: #b63b2d; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-kind-pill[data-source="native"] { background: var(--accent-soft); color: var(--accent-2); }
+:root[data-theme="light"] :is(.ui2-shell, .ui2-home) .of2 .of2-kind-pill[data-source="native"] { color: var(--accent); }
+:is(.ui2-shell, .ui2-home) .of2 .of2-kind-pill[data-kind="spreadsheet"] { background: rgba(34, 197, 94, .14); color: #4ade80; }
+:root[data-theme="light"] :is(.ui2-shell, .ui2-home) .of2 .of2-kind-pill[data-kind="spreadsheet"] { color: #15803d; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-inline-form { padding-top: 8px; border-top: 1px solid var(--hairline); align-items: center; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-inline-form input { flex: 1; min-width: 120px; }
+:is(.ui2-shell, .ui2-home) .of2 .of2-foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+
+/* List view: clean Deliver-style hairline rows instead of stacked cards */
+:is(.ui2-shell, .ui2-home) .of2 .office-document-list { gap: 0; padding: 0; }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-list .office-document-card { background: transparent; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; padding: 10px 6px; flex-wrap: wrap; }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-list .office-document-card:last-child { border-bottom: 1px solid var(--hairline); }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-list .office-document-card:hover { background: var(--panel-2); border-color: var(--hairline); }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-list .office-document-preview { width: 48px; height: 40px; padding: 0; border: 0; background: transparent; }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-list .office-file-symbol { width: 44px; height: 34px; font-size: 10px; }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-list .of2-card-body { flex: 1; align-items: center; }
+:is(.ui2-shell, .ui2-home) .of2 .office-document-list .of2-inline-form { width: 100%; }
+
+/* Template Library */
+:is(.ui2-shell, .ui2-home) .office-templates .office-template-card { background: var(--panel); border: 1px solid var(--hairline); border-radius: 11px; padding: 14px; transition: border-color .14s, background .14s; }
+:is(.ui2-shell, .ui2-home) .office-templates .office-template-card:hover { background: var(--panel-2); border-color: var(--border); }
+:is(.ui2-shell, .ui2-home) .office-templates .office-template-card[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-line); }
+:is(.ui2-shell, .ui2-home) .office-templates .template-formats { display: inline-flex; width: fit-content; padding: 2px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: var(--panel-2); }
+:is(.ui2-shell, .ui2-home) .office-templates .template-formats[data-kind="pdf"] { background: rgba(217, 91, 76, .16); color: #e8776a; }
+:root[data-theme="light"] :is(.ui2-shell, .ui2-home) .office-templates .template-formats[data-kind="pdf"] { color: #b63b2d; }
+:is(.ui2-shell, .ui2-home) .office-templates .template-formats[data-kind="document"] { background: var(--accent-soft); color: var(--accent-2); }
+:root[data-theme="light"] :is(.ui2-shell, .ui2-home) .office-templates .template-formats[data-kind="document"] { color: var(--accent); }
+:is(.ui2-shell, .ui2-home) .office-templates .office-template-detail { background: var(--panel); border: 1px solid var(--hairline); border-radius: 12px; padding: 18px; position: sticky; top: 12px; align-self: start; }
+:is(.ui2-shell, .ui2-home) .office-templates .office-template-detail h2 { margin: 0; font-size: 19px; font-weight: 650; }
+:is(.ui2-shell, .ui2-home) .office-templates .of2-template-text { background: var(--cream); color: var(--cream-text); border: 1px solid rgba(0, 0, 0, .08); border-radius: 8px; padding: 14px 16px; max-height: 280px; overflow: auto; white-space: pre-wrap; font: 12.5px/1.55 Inter, system-ui, sans-serif; margin: 0; }
+
+/* Office Document Editor */
+:is(.ui2-shell, .ui2-home) .office-document-editor .of2-doc-bar { gap: 8px; padding: 8px 14px; background: var(--bg); border-bottom: 1px solid var(--hairline); flex-wrap: nowrap; overflow-x: auto; }
+:is(.ui2-shell, .ui2-home) .office-document-editor .of2-doc-bar .doc-title { font-size: 15px; font-weight: 600; background: transparent; border-color: transparent; padding: 4px 8px; min-width: 120px; flex: 1 1 160px; }
+:is(.ui2-shell, .ui2-home) .office-document-editor .of2-doc-bar .doc-title:hover { background: var(--panel-2); }
+:is(.ui2-shell, .ui2-home) .office-document-editor .of2-fmt-group { display: inline-flex; align-items: center; gap: 2px; background: var(--panel-2); padding: 2px; border-radius: var(--control-radius); flex: none; }
+:is(.ui2-shell, .ui2-home) .office-document-editor .of2-fmt-group button { min-height: 26px; padding: 2px 8px; background: transparent; border: 0; border-radius: 6px; white-space: nowrap; }
+:is(.ui2-shell, .ui2-home) .office-document-editor .of2-fmt-group button:hover { background: var(--panel-3); }
+
+/* ---------- Storyboard (Levi redesign, 2026-12-13) ----------
+   Quiet bar, day/night strip colour bars on scene headers, clean hairline cards (dark & light
+   theme native), white frame canvases as physical film material, tactile shot-type pill toggles. */
+.ui2-shell .storyboard-toolbar { background: var(--bg); border-bottom: 1px solid var(--hairline); padding: 8px 14px; gap: 8px; }
+.ui2-shell .storyboard-toolbar h3 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+.ui2-shell .ui2-board-nav { background: var(--panel); border-right: 1px solid var(--hairline); padding: 12px 8px; flex: 0 0 212px; }
+.ui2-shell .ui2-board-nav h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); font-weight: 600; padding: 2px 8px 8px; margin: 0; }
+.ui2-shell .ui2-board-nav button { border-radius: var(--control-radius); padding: 6px 8px; font-size: 12.5px; color: var(--muted); position: relative; }
+.ui2-shell .ui2-board-nav button[aria-current="page"] { background: var(--accent-tint); color: var(--accent-2); font-weight: 550; }
+:root[data-theme="light"] .ui2-shell .ui2-board-nav button[aria-current="page"] { color: var(--accent); }
+.ui2-shell .ui2-board-nav .sb-nav-num { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 4px; border-radius: 5px; background: var(--panel-2); color: var(--text); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: inset 3px 0 0 var(--strip, transparent); }
+
+.ui2-shell .sb-scroll { padding: 8px 20px 48px; background: var(--bg); }
+.ui2-shell .sb-scene { margin-bottom: 24px; padding: 0; border-radius: 12px; }
+.ui2-shell .sb-scene.drop-hover { background: var(--accent-soft); outline: 1.5px dashed var(--accent-line); outline-offset: 4px; }
+.ui2-shell .sb-scene-head { position: relative; padding: 14px 8px 10px 18px; gap: 10px; align-items: baseline; }
+.ui2-shell .sb-scene-head::before { content: ""; position: absolute; left: 4px; top: 15px; bottom: 11px; width: 4px; border-radius: 2px; background: var(--strip, var(--panel-3)); }
+.ui2-shell .sb-scene-num { font-weight: 650; font-size: 13px; min-width: 18px; font-variant-numeric: tabular-nums; }
+.ui2-shell .sb-scene-head h4 { font-family: inherit; font-weight: 600; font-size: 13px; letter-spacing: .04em; color: var(--text); margin: 0; }
+.ui2-shell .sb-scene-count { color: var(--faint); }
+.ui2-shell .sb-add-panel { background: none; color: var(--accent); font-weight: 550; padding: 3px 8px; }
+.ui2-shell .sb-add-panel:hover { background: var(--accent-soft); }
+.ui2-shell .sb-scene.is-empty .sb-scene-head::before { opacity: .45; }
+.ui2-shell .sb-scene.is-empty .sb-scene-head h4,
+.ui2-shell .sb-scene.is-empty .sb-scene-num { color: var(--faint); font-weight: 500; }
+.ui2-shell .sb-empty { background: transparent; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); padding: 22px; transition: border-color .14s, color .14s, background .14s; }
+.ui2-shell .sb-empty:hover { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+
+/* Panel cards: native dark/light theme, no boxy nesting inside cards */
+.ui2-shell .sb-panel { background: var(--panel); color: var(--text); color-scheme: dark; border: 1px solid var(--hairline); border-radius: 12px; padding: 14px; gap: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, .14); }
+:root[data-theme="light"] .ui2-shell .sb-panel { color-scheme: light; box-shadow: 0 1px 4px rgba(0, 0, 0, .06); }
+.ui2-shell .sb-panel.plan-linked,
+.ui2-shell .sb-panel.plan-selected-panel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-line); }
+.ui2-shell .sb-box { border: 0; background: transparent; gap: 6px; }
+.ui2-shell .sb-head { border: 0; padding: 0 0 4px; gap: 8px; align-items: center; }
+.ui2-shell .sb-shot { border-left: 1px solid var(--hairline); padding-left: 10px; gap: 6px; }
+.ui2-shell .sb-label { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; color: var(--faint) !important; }
+.ui2-shell .sb-panel .sb-head input,
+.ui2-shell .sb-panel .sb-head select { background: transparent; border-color: transparent; border-radius: 6px; padding: 3px 6px; font-size: 13px; }
+.ui2-shell .sb-panel .sb-head input:hover,
+.ui2-shell .sb-panel .sb-head select:hover { background: var(--panel-2); border-color: transparent; }
+.ui2-shell .sb-panel .sb-shot input { font-weight: 650; width: 64px; }
+.ui2-shell .sb-plan-btn { background: none !important; color: var(--accent) !important; font-weight: 550; padding: 2px 7px; border-radius: 6px; }
+.ui2-shell .sb-plan-btn:hover { background: var(--accent-soft) !important; }
+
+/* Frame drawing surface stays bright white (physical storyboard paper) */
+.ui2-shell .sb-drop { border-radius: 8px; overflow: hidden; }
+.ui2-shell .sb-canvas { border-radius: 8px; border: 1px solid rgba(0, 0, 0, .1); background: #fff; }
+.ui2-shell .sb-drop .sb-image-url,
+.ui2-shell .sb-drop .sb-upload { opacity: 0; transition: opacity .14s; background: rgba(24, 24, 27, .78); color: #f5f5f7; border: 0; border-radius: 6px; }
+.ui2-shell .sb-drop:hover .sb-image-url,
+.ui2-shell .sb-drop:hover .sb-upload,
+.ui2-shell .sb-drop:focus-within .sb-image-url,
+.ui2-shell .sb-drop:focus-within .sb-upload { opacity: 1; }
+@media (pointer: coarse) {
+  .ui2-shell .sb-drop .sb-image-url,
+  .ui2-shell .sb-drop .sb-upload { opacity: .92; min-height: 32px; }
+}
+
+/* Shot-type pill toggles */
+.ui2-shell .sb-meta { gap: 10px; padding-top: 2px; }
+.ui2-shell .sb-types { gap: 5px; }
+.ui2-shell .sb-check { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: var(--panel-2); color: var(--muted) !important; font-size: 12px; cursor: pointer; transition: background .12s, color .12s; }
+.ui2-shell .sb-check:hover { background: var(--panel-3); color: var(--text) !important; }
+.ui2-shell .sb-check.is-on { background: var(--accent-tint); color: var(--accent-2) !important; font-weight: 550; }
+:root[data-theme="light"] .ui2-shell .sb-check.is-on { color: var(--accent) !important; }
+.ui2-shell .sb-check input[type="checkbox"] { width: 13px; height: 13px; margin: 0; }
+.ui2-shell .sb-lens input { background: var(--panel-2); border-bottom: 0 !important; border-radius: 6px; padding: 3px 8px; }
+.ui2-shell .sb-panel .richtext { border-top: 1px solid var(--hairline); padding-top: 6px; }
+.ui2-shell .sb-actions { padding-top: 6px; border-top: 1px solid var(--hairline); gap: 6px; }
+.ui2-shell .sb-actions .icon-btn { min-width: 28px; min-height: 28px; border-radius: 6px; }
+.ui2-shell .sb-actions .icon-btn:hover:not(:disabled) { background: var(--panel-2); color: var(--text) !important; }
+
+/* ---------- Release tabs (Levi redesign, 2026-12-13) ----------
+   Festivals, Press kit, Distribution, and Social & BTS: spacious centered canvas, open typographic
+   summary strips (like Budget), hairline tables and clean master-detail splits. */
+.ui2-shell .rl2 { max-width: 1120px; margin: 0 auto; width: 100%; padding: 20px 28px 56px; }
+.ui2-shell .rl2.distribution-tab,
+.ui2-shell .rl2.social-tab { max-width: 1380px; }
+.ui2-shell .rl2 > .toolbar.flat { background: transparent; border-bottom: 1px solid var(--hairline); padding: 4px 0 14px; margin-bottom: 16px; gap: 10px; align-items: center; }
+.ui2-shell .rl2 > .toolbar.flat h3 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -.015em; }
+.ui2-shell .rl2 h4 { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+
+/* Open typographic summary strip (replaces heavy boxed metric cards) */
+.ui2-shell .rl2 .fund-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 28px; padding: 14px 2px 16px; margin: 0 0 18px; border-bottom: 1px solid var(--hairline); }
+.ui2-shell .rl2 .fund-cards > div { background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; display: flex; flex-direction: column; gap: 3px; }
+.ui2-shell .rl2 .fund-cards > div > span:first-child { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 600; color: var(--faint); }
+.ui2-shell .rl2 .fund-cards > div > b { font-size: 26px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.ui2-shell .rl2 .fund-cards > div.fund-raise { padding-left: 12px; border-left: 3px solid #f59e0b; background: transparent; }
+.ui2-shell .rl2 .fund-cards > div.fund-raise > b { color: #f59e0b; }
+:root[data-theme="light"] .ui2-shell .rl2 .fund-cards > div.fund-raise > b { color: #b45309; }
+
+.ui2-shell .rl2 .fund-warn,
+.ui2-shell .rl2 .budget-warn { background: rgba(245, 158, 11, .1); border: 1px solid rgba(245, 158, 11, .28); border-left: 3px solid #f59e0b; border-radius: 8px; padding: 10px 14px; }
+
+/* Festivals table & detail panel */
+.ui2-shell .rl2 .festival-table th { border-bottom: 1px solid var(--hairline); }
+.ui2-shell .rl2 .festival-table td { border-color: var(--hairline); }
+.ui2-shell .rl2 .festival-row input,
+.ui2-shell .rl2 .festival-row select { background-color: transparent; border-color: transparent; }
+.ui2-shell .rl2 .festival-row:hover input,
+.ui2-shell .rl2 .festival-row:hover select,
+.ui2-shell .rl2 .festival-row input:focus,
+.ui2-shell .rl2 .festival-row select:focus { background-color: var(--panel-2); }
+.ui2-shell .rl2 .festival-detail { background: var(--panel); border-radius: 10px; padding: 14px 16px; border: 1px solid var(--hairline); }
+
+/* Press kit columns & galleries */
+.ui2-shell .rl2.presskit-tab { max-width: 1180px; }
+.ui2-shell .rl2 .presskit-grid { gap: 28px; align-items: start; }
+.ui2-shell .rl2 .presskit-col { background: transparent; border: 0; padding: 0; }
+.ui2-shell .rl2 .presskit-col > h4:first-child { margin-top: 4px; }
+.ui2-shell .rl2 .presskit-stills { border: 1px dashed var(--border); border-radius: 12px; padding: 12px; background: var(--panel); }
+.ui2-shell .rl2 .presskit-poster { background: var(--panel); border: 1px solid var(--hairline); border-radius: 12px; padding: 14px; }
+.ui2-shell .rl2 .presskit-add { border-radius: 8px; border: 1px dashed var(--border); background: var(--panel-2); }
+.ui2-shell .rl2 .presskit-add:hover { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+
+/* Distribution deliverables & outlets */
+.ui2-shell .rl2 .dist-split { gap: 28px; align-items: start; }
+.ui2-shell .rl2 .deliv-group-row th { background: transparent; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; padding-top: 16px; border-bottom: 1px solid var(--hairline); }
+.ui2-shell .rl2 .deliv-tr td { border-color: var(--hairline); }
+.ui2-shell .rl2 .deliv-table td:first-child select { min-width: 8.8em; }
+.ui2-shell .rl2 .deliv-table td.deliv-main { display: table-cell; width: 100%; }
+.ui2-shell .rl2 .deliv-table td.deliv-main input { width: 100%; min-width: 0; box-sizing: border-box; }
+.ui2-shell .rl2 .deliv-tr.st-done .deliv-name,
+.ui2-shell .rl2 .deliv-tr.st-na .deliv-name { color: var(--muted); text-decoration: line-through; }
+.ui2-shell .rl2 .deliv-tr .deliv-name,
+.ui2-shell .rl2 .deliv-tr .deliv-notes { background: transparent; border-color: transparent; }
+.ui2-shell .rl2 .deliv-tr:hover .deliv-name,
+.ui2-shell .rl2 .deliv-tr:hover .deliv-notes,
+.ui2-shell .rl2 .deliv-tr input:focus { background: var(--panel-2); }
+.ui2-shell .rl2 .outlet-card,
+.ui2-shell .rl2 .outlet-row { background: var(--panel); border: 1px solid var(--hairline); border-radius: 10px; }
+
+/* Social & BTS master-detail */
+.ui2-shell .rl2 .social-split { gap: 24px; align-items: start; }
+.ui2-shell .rl2 .social-rows { background: transparent; border-right: 1px solid var(--hairline); padding-right: 16px; }
+.ui2-shell .rl2 .social-rows h4 { margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--hairline); }
+.ui2-shell .rl2 .social-rows section:first-child h4 { margin-top: 0; }
+.ui2-shell .rl2 .social-row { border: 0; border-radius: var(--control-radius); padding: 9px 10px; background: transparent; transition: background .12s; }
+.ui2-shell .rl2 .social-row:hover { background: var(--panel-2); }
+.ui2-shell .rl2 .social-row.on,
+.ui2-shell .rl2 .social-row[aria-selected="true"] { background: var(--accent-tint); color: var(--text); }
+.ui2-shell .rl2 .social-row-add { margin-top: 10px; background: none; color: var(--accent); font-weight: 550; }
+.ui2-shell .rl2 .social-row-add:hover { background: var(--accent-soft); }
+.ui2-shell .rl2 .social-card { background: var(--panel); border: 1px solid var(--hairline); border-radius: 12px; padding: 18px; }
+.ui2-shell .rl2 .social-card .post-meta > .row { gap: 8px; }
+.ui2-shell .rl2 .social-card .post-meta input[type="date"] { flex: 0 1 142px; min-width: 132px; }
+.ui2-shell .rl2 .social-card .post-meta .social-milestone { flex: 1 1 130px; min-width: 120px; }
+.ui2-shell .rl2 .rights .chip { border-radius: 999px; background: var(--panel-2); color: var(--muted); border: 1px solid transparent; cursor: pointer; }
+.ui2-shell .rl2 .rights .chip:hover { background: var(--panel-3); color: var(--text); }
+.ui2-shell .rl2 .rights .chip.on { background: var(--accent-tint); color: var(--accent-2); font-weight: 550; }
+:root[data-theme="light"] .ui2-shell .rl2 .rights .chip.on { color: var(--accent); }
+.ui2-shell .rl2 .social-add { border: 1px dashed var(--border); border-radius: 8px; background: var(--panel-2); }
+.ui2-shell .rl2 .social-add:hover { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 900px) {
+  .ui2-shell .rl2 { padding: 16px 16px 44px; }
+  .ui2-shell .rl2 .social-rows { border-right: 0; padding-right: 0; }
+}
+

@@ -58,7 +58,7 @@ export function SocialTab() {
   for (const x of shown) { const k = x.date ? x.date.slice(0, 7) : 'none'; groups.set(k, [...(groups.get(k) ?? []), x]); }
 
   return (
-    <div className="social-tab pad scroll" onDoubleClick={(e) => { if (!ro && (e.target as HTMLElement).classList.contains('social-list')) add(); }}>
+    <div className="social-tab rl2 pad scroll" onDoubleClick={(e) => { if (!ro && (e.target as HTMLElement).classList.contains('social-list')) add(); }}>
       <div className="toolbar flat wrap">
         <h3>Social & BTS</h3>
         {!ro && <button className="primary" onClick={add}>＋ Post</button>}

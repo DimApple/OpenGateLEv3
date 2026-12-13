@@ -51,18 +51,21 @@ export function SetupTab() {
   const missingSets = d.sets.filter((s) => !knownSets.has(s.name));
 
   return (
-    <div className="setup-tab with-side">
-      <aside className="side">
-        {GROUPS.map((g) => [
-          <span key={g.label} className="settings-group" title={g.hint}>{g.label}</span>,
-          ...g.items.map((s) => (
-            <button key={s} className={`side-link ${section === s ? 'active' : ''}`} onClick={(e) => { setSection(s); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }}>
-              {LABELS[s]}
-            </button>
-          )),
-        ])}
+    <div className="setup-tab st2 with-side">
+      <aside className="side" aria-label="Settings sections">
+        {GROUPS.map((g) => (
+          <div key={g.label} className="st2-nav-group">
+            <span className="settings-group" title={g.hint}>{g.label}</span>
+            {g.items.map((s) => (
+              <button key={s} className={`side-link ${section === s ? 'active' : ''}`} aria-current={section === s ? 'page' : undefined} onClick={(e) => { setSection(s); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }}>
+                {LABELS[s]}
+              </button>
+            ))}
+          </div>
+        ))}
       </aside>
       <section className="main pad scroll">
+        <div className="st2-body">
         {section === 'appearance' && <AppearanceSettings />}
         {section === 'phone' && <PhoneLayoutSettings />}
         {section === 'characters' && <CharacterSettings />}
@@ -75,33 +78,43 @@ export function SetupTab() {
         {section === 'data' && <DataPrefs />}
         {section === 'shortcuts' && <ShortcutsPrefs />}
         {section === 'production' && (
-          <div className="form-grid">
-            {(['company', 'director', 'producer', 'ad', 'contactPhone'] as const).map((k) => (
-              <Field key={k} label={{ company: 'Production company', director: 'Director', producer: 'Producer', ad: '1st AD', contactPhone: 'Production phone' }[k]}>
-                <input value={p.production[k]} onChange={(e) => update((dr) => { dr.production[k] = e.target.value; }, null)} />
-              </Field>
-            ))}
-            <Field label="Default crew call"><input type="time" value={p.production.defaultCall} onChange={(e) => update((dr) => { dr.production.defaultCall = e.target.value; }, null)} /></Field>
-            <Field label="Default lunch"><input type="time" value={p.production.defaultLunch} onChange={(e) => update((dr) => { dr.production.defaultLunch = e.target.value; }, null)} /></Field>
-            <Field label="Shooting time per ⅛ page"><NumberInput suffix="min" min={1} max={120} decimals={0} value={p.production.minutesPerEighth ?? 15} onChange={(n) => update((dr) => { dr.production.minutesPerEighth = Math.max(1, n ?? 15); }, null)} /></Field>
-            <Field label="Currency"><button className="link" onClick={() => setSection('units')}>{p.units?.currency ?? p.budget.currency} · Units & currency →</button></Field>
-            <Field label="Contingency"><NumberInput suffix="%" min={0} max={50} value={p.budget.contingencyPct} onChange={(n) => update((dr) => { dr.budget.contingencyPct = Math.max(0, n ?? 0); }, null)} /></Field>
-            <p className="muted small wide">Shared with everyone on this project. Scene time estimates use the minutes per eighth ({(p.production.minutesPerEighth ?? 15) * 8 / 60} h per page) unless a scene has its own estimate.</p>
-          </div>
+          <>
+            <header className="st2-head">
+              <div className="st2-head-text">
+                <h2>Production</h2>
+                <p className="muted small">Shared with everyone on this project. Scene time estimates use the minutes per eighth ({(p.production.minutesPerEighth ?? 15) * 8 / 60} h per page) unless a scene has its own estimate.</p>
+              </div>
+            </header>
+            <div className="form-grid">
+              {(['company', 'director', 'producer', 'ad', 'contactPhone'] as const).map((k) => (
+                <Field key={k} label={{ company: 'Production company', director: 'Director', producer: 'Producer', ad: '1st AD', contactPhone: 'Production phone' }[k]}>
+                  <input value={p.production[k]} onChange={(e) => update((dr) => { dr.production[k] = e.target.value; }, null)} />
+                </Field>
+              ))}
+              <Field label="Default crew call"><input type="time" value={p.production.defaultCall} onChange={(e) => update((dr) => { dr.production.defaultCall = e.target.value; }, null)} /></Field>
+              <Field label="Default lunch"><input type="time" value={p.production.defaultLunch} onChange={(e) => update((dr) => { dr.production.defaultLunch = e.target.value; }, null)} /></Field>
+              <Field label="Shooting time per ⅛ page"><NumberInput suffix="min" min={1} max={120} decimals={0} value={p.production.minutesPerEighth ?? 15} onChange={(n) => update((dr) => { dr.production.minutesPerEighth = Math.max(1, n ?? 15); }, null)} /></Field>
+              <Field label="Currency"><button className="link" onClick={() => setSection('units')}>{p.units?.currency ?? p.budget.currency} · Units & currency →</button></Field>
+              <Field label="Contingency"><NumberInput suffix="%" min={0} max={50} value={p.budget.contingencyPct} onChange={(n) => update((dr) => { dr.budget.contingencyPct = Math.max(0, n ?? 0); }, null)} /></Field>
+            </div>
+          </>
         )}
 
         {section === 'cast' && (
           <>
-            <div className="toolbar">
-              <h3>Cast roster</h3>
-              <span className="spacer" />
-              {missingCast.length > 0 && <button onClick={() => update((dr) => {
-                let n = Math.max(0, ...dr.cast.map((c) => c.castNumber));
-                for (const c of missingCast) dr.cast.push(newCastMember(p, ++n, c.name));
-              }, 'Add characters to roster')}>Add {missingCast.length} character{missingCast.length > 1 ? 's' : ''} from script</button>}
-              <button onClick={() => update((dr) => { dr.cast.push(newCastMember(p, Math.max(0, ...dr.cast.map((c) => c.castNumber)) + 1)); }, 'Add cast member')}>+ Cast member</button>
-            </div>
-            <p className="muted small">Cast numbers appear on strips, call sheets and Day Out of Days. Unavailable dates are flagged as conflicts on the stripboard and calendar.</p>
+            <header className="st2-head">
+              <div className="st2-head-text">
+                <h2>Cast roster</h2>
+                <p className="muted small">Cast numbers appear on strips, call sheets and Day Out of Days. Unavailable dates are flagged as conflicts on the stripboard and calendar.</p>
+              </div>
+              <div className="st2-head-actions">
+                {missingCast.length > 0 && <button onClick={() => update((dr) => {
+                  let n = Math.max(0, ...dr.cast.map((c) => c.castNumber));
+                  for (const c of missingCast) dr.cast.push(newCastMember(p, ++n, c.name));
+                }, 'Add characters to roster')}>Add {missingCast.length} character{missingCast.length > 1 ? 's' : ''} from script</button>}
+                <button className="primary" onClick={() => update((dr) => { dr.cast.push(newCastMember(p, Math.max(0, ...dr.cast.map((c) => c.castNumber)) + 1)); }, 'Add cast member')}>+ Cast member</button>
+              </div>
+            </header>
             <table className="table cards-on-phone">
               <thead><tr><th>#</th><th>Character</th><th>Actor</th><th>Phone</th><th>Email</th><th>Union & societies</th><th>Scenes</th><th>Unavailable</th><th /></tr></thead>
               <tbody>
@@ -135,13 +148,16 @@ export function SetupTab() {
 
         {section === 'locations' && (
           <>
-            <div className="toolbar">
-              <h3>Locations</h3>
-              <span className="spacer" />
-              {missingSets.length > 0 && <button onClick={() => update((dr) => { for (const s of missingSets) dr.locations.push({ id: newId(), setName: s.name, realName: '', address: '' }); }, 'Add sets')}>Add {missingSets.length} set{missingSets.length > 1 ? 's' : ''} from script</button>}
-              <button onClick={() => update((dr) => { dr.locations.push({ id: newId(), setName: '', realName: '', address: '' }); }, 'Add location')}>+ Location</button>
-            </div>
-            <p className="muted small">Each script set (from scene headings) maps to a real shooting location and address for call sheets.</p>
+            <header className="st2-head">
+              <div className="st2-head-text">
+                <h2>Locations</h2>
+                <p className="muted small">Each script set (from scene headings) maps to a real shooting location and address for call sheets.</p>
+              </div>
+              <div className="st2-head-actions">
+                {missingSets.length > 0 && <button onClick={() => update((dr) => { for (const s of missingSets) dr.locations.push({ id: newId(), setName: s.name, realName: '', address: '' }); }, 'Add sets')}>Add {missingSets.length} set{missingSets.length > 1 ? 's' : ''} from script</button>}
+                <button className="primary" onClick={() => update((dr) => { dr.locations.push({ id: newId(), setName: '', realName: '', address: '' }); }, 'Add location')}>+ Location</button>
+              </div>
+            </header>
             <table className="table cards-on-phone">
               <thead><tr><th>Script set</th><th>Real location</th><th>Address</th><th>Scenes</th><th /></tr></thead>
               <tbody>
@@ -165,7 +181,15 @@ export function SetupTab() {
 
         {section === 'crew' && (
           <>
-            <div className="toolbar"><h3>Crew</h3><span className="spacer" /><button onClick={() => update((dr) => { dr.crew.push({ id: newId(), name: '', role: '', dailyDefault: true }); }, 'Add crew')}>+ Crew member</button></div>
+            <header className="st2-head">
+              <div className="st2-head-text">
+                <h2>Crew</h2>
+                <p className="muted small">Key crew and department heads. Crew marked for every call sheet are autofilled automatically.</p>
+              </div>
+              <div className="st2-head-actions">
+                <button className="primary" onClick={() => update((dr) => { dr.crew.push({ id: newId(), name: '', role: '', dailyDefault: true }); }, 'Add crew')}>+ Crew member</button>
+              </div>
+            </header>
             <table className="table cards-on-phone">
               <thead><tr><th>Role</th><th>Name</th><th>Phone</th><th>Union & societies</th><th>On every call sheet</th><th /></tr></thead>
               <tbody>
@@ -189,7 +213,15 @@ export function SetupTab() {
 
         {section === 'categories' && (
           <>
-            <div className="toolbar"><h3>Breakdown categories</h3><span className="spacer" /><button onClick={() => update((dr) => { dr.categories.push({ id: 'c' + newId().slice(0, 8), name: 'New category', color: '#64748b' }); }, 'Add category')}>+ Category</button></div>
+            <header className="st2-head">
+              <div className="st2-head-text">
+                <h2>Breakdown categories</h2>
+                <p className="muted small">Highlight colours and keyboard shortcuts used when tagging script elements.</p>
+              </div>
+              <div className="st2-head-actions">
+                <button className="primary" onClick={() => update((dr) => { dr.categories.push({ id: 'c' + newId().slice(0, 8), name: 'New category', color: '#64748b' }); }, 'Add category')}>+ Category</button>
+              </div>
+            </header>
             <table className="table cards-on-phone">
               <tbody>
                 {p.categories.map((c, i) => (
@@ -211,8 +243,15 @@ export function SetupTab() {
 
         {section === 'colors' && (
           <>
-            <div className="toolbar"><h3>Strip colors</h3><span className="spacer" /><button onClick={() => update((dr) => { dr.schedule.colors = {}; }, 'Reset colors')}>Reset to defaults</button></div>
-            <p className="muted small">Used on the stripboard, calendar and PDF exports.</p>
+            <header className="st2-head">
+              <div className="st2-head-text">
+                <h2>Strip colors</h2>
+                <p className="muted small">Used on the stripboard, calendar and PDF exports.</p>
+              </div>
+              <div className="st2-head-actions">
+                <button onClick={() => update((dr) => { dr.schedule.colors = {}; }, 'Reset colors')}>Reset to defaults</button>
+              </div>
+            </header>
             <div className="color-grid">
               {(Object.keys(COLOR_SLOT_LABELS) as ColorSlot[]).map((k) => (
                 <label key={k} className="color-row">
@@ -223,6 +262,7 @@ export function SetupTab() {
             </div>
           </>
         )}
+        </div>
       </section>
     </div>
   );

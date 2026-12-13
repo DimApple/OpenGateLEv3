@@ -47,7 +47,7 @@ export function DistributionTab() {
   const addUsual = () => { const add = missingDeliverables(list); if (add.length) editD((l) => { l.push(...add); }, 'Add the usual deliverables'); };
 
   return (
-    <div className="distribution-tab pad scroll">
+    <div className="distribution-tab rl2 pad scroll">
       <div className="toolbar flat wrap">
         <h3>Distribution</h3>
         <RefLink page="distribution" label="Distribution paths" />

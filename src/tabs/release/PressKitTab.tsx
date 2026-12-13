@@ -56,7 +56,7 @@ export function PressKitTab() {
   });
 
   return (
-    <div className="presskit-tab pad scroll">
+    <div className="presskit-tab rl2 pad scroll">
       <div className="toolbar flat wrap">
         <h3>Press kit</h3>
         <button className="primary" disabled={busy} onClick={() => void run('pdf')}>PDF</button>

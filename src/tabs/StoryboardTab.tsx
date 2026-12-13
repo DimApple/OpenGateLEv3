@@ -27,6 +27,7 @@ import { usePhone } from '../ui/responsive';
 import { Hint } from '../components/Hint';
 import { blankShot } from './ShotsTab';
 import { readTransfer } from './boards/boardOps';
+import { stripColor } from '../schedule/engine';
 
 // Storyboard panels laid out like a storyboard sheet: scene / shot #, the frame, a set plan /
 // reference box, shot-type checkboxes, lens and a formatted description. Panels and Shot List
@@ -190,7 +191,7 @@ export function StoryboardTab({ scene, onSceneChange, selectedShotId, selectedFr
           try { await exportStoryboardPdf(p, sceneFilter); } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
         }}><ToolbarIcon name="export" /> {busy ? 'Exporting…' : sceneFilter === 'none' ? 'Export unassigned PDF' : sceneFilter ? 'Export scene PDF' : 'Export PDF'}</button>
       </div>
-      <div className="ui2-board-layout">{!onSelectPanel&&boardNavOpen&&<nav className="ui2-board-nav" aria-label="Storyboard scenes"><h4>Scenes <small>{d.scenes.length}</small></h4><button aria-current={!sceneFilter?'page':undefined} onClick={()=>setSceneFilter('')}>All scenes</button>{d.scenes.map(s=><button key={s.id} title={s.heading} aria-current={sceneFilter===s.id?'page':undefined} onClick={()=>setSceneFilter(s.id)}><span>{s.number}</span><span>{s.heading}</span></button>)}<button aria-current={sceneFilter==='none'?'page':undefined} onClick={()=>setSceneFilter('none')}>Unassigned panels</button></nav>}
+      <div className="ui2-board-layout">{!onSelectPanel&&boardNavOpen&&<nav className="ui2-board-nav" aria-label="Storyboard scenes"><h4>Scenes <small>{d.scenes.length}</small></h4><button aria-current={!sceneFilter?'page':undefined} onClick={()=>setSceneFilter('')}>All scenes</button>{d.scenes.map(s=><button key={s.id} title={s.heading} style={{ '--strip': stripColor(p, s) } as React.CSSProperties} aria-current={sceneFilter===s.id?'page':undefined} onClick={()=>setSceneFilter(s.id)}><span className="sb-nav-num">{s.number}</span><span>{s.heading}</span></button>)}<button aria-current={sceneFilter==='none'?'page':undefined} onClick={()=>setSceneFilter('none')}>Unassigned panels</button></nav>}
       <div className="board scroll sb-scroll" ref={boardRef}>
         {!d.scenes.length && !panels.length && (
           <Empty title="Start storyboarding">
@@ -201,7 +202,7 @@ export function StoryboardTab({ scene, onSceneChange, selectedShotId, selectedFr
           const key = scene?.id ?? 'none';
           if (!scene && !list.length && d.scenes.length) return null;
           return (
-            <section key={key} data-board-scene={key} className={`sb-scene ${over === key ? 'drop-hover' : ''}`}
+            <section key={key} data-board-scene={key} className={`sb-scene ${!list.length ? 'is-empty' : ''} ${over === key ? 'drop-hover' : ''}`}
               onDragOver={(e) => { if (canDropImage(e.dataTransfer)) { e.preventDefault(); setOver(key); } }}
               onDragLeave={(e) => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setOver(null); }}
               onDrop={(e) => {
@@ -213,12 +214,13 @@ export function StoryboardTab({ scene, onSceneChange, selectedShotId, selectedFr
                 }).catch((err: Error) => toast(err.message));
               }}
               onDoubleClick={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains('sb-grid')) void addPanels(scene?.id ?? null); }}>
-              <div className="sb-scene-head">
-                <h4>{scene ? `${scene.number}. ${scene.heading}` : 'Panels without a scene'}</h4>
-                <span className="muted small">{list.length} panel{list.length === 1 ? '' : 's'}</span>
+              <div className="sb-scene-head" style={scene ? { '--strip': stripColor(p, scene) } as React.CSSProperties : undefined}>
+                {scene && <b className="sb-scene-num">{scene.number}</b>}
+                <h4>{scene ? scene.heading : 'Panels without a scene'}</h4>
+                <span className="muted small sb-scene-count">{list.length} panel{list.length === 1 ? '' : 's'}</span>
                 <span className="spacer" />
                 <span className="muted small"><Hint>{'Drop images to add panels · double-click empty space'}</Hint></span>
-                <button className="small" onClick={() => void addPanels(scene?.id ?? null)}>+ Panel</button>
+                <button className="small sb-add-panel" onClick={() => void addPanels(scene?.id ?? null)}>+ Panel</button>
               </div>
               <div className={`sb-grid cols-${cols}`}>
                 {list.map((panel, i) => (
@@ -332,7 +334,7 @@ function PanelView({ panel, showRef, compact, onOpen, onImage, onPlan, onMove, c
       <div className="sb-meta">
         <div className="sb-types">
           {PANEL_SHOT_TYPES.map((t) => (
-            <label key={t.code} className="sb-check" title={SHOT_TYPES.find((x) => x.code === t.code)?.label}>
+            <label key={t.code} className={`sb-check ${codes.includes(t.code) ? 'is-on' : ''}`} title={SHOT_TYPES.find((x) => x.code === t.code)?.label}>
               <input type="checkbox" checked={codes.includes(t.code)} onChange={() => toggleType(t.code)} /> {t.label}
             </label>
           ))}
