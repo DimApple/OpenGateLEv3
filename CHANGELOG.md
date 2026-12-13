@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.23
+
+- **Fixed: pressing Enter from Character or Dialogue sometimes failed to switch to the next element.** `Shift+Enter` (common when Shift is still held after typing ALL CAPS names, `(V.O.)`, `?`, `!`, or `"`) now switches just like `Enter`; invisible trailing spaces, whitespace-only lines, and end-of-line selections no longer trap Enter on the same element; and character autocomplete no longer holds stale state across rapid Enter presses or silently reopens on background pagination updates.
+
 ## Levi Edition 1.1.0-alpha.22
 
 - **Budget & Expenses fixes:**
