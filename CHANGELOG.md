@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.24
+
+- **Levi UI polish across Storyboard, Office, Release & Settings:**
+  - **Office:** Document library cards now clearly distinguish **Editable Docs** (cream miniature paper sheet with a live preview of the document's opening lines + violet pill) from **PDFs** (rendered page preview + terracotta `PDF` badge), spreadsheets, and other files; List view uses clean hairline rows; Template Library and Document Editor share a single quiet Levi toolbar.
+  - **Storyboard:** Scene headers carry Levi day/night strip bars and quiet empty-scene styling; panel cards adapt cleanly to both dark and light themes with hairline dividers, hover-revealed image upload controls (always visible on touch), and tactile violet pill toggles for shot types.
+  - **Release (Festivals, Press kit, Distribution, Social & BTS):** Unified Levi workspace headers, open typographic summary strips (matching Budget), hairline tables, and refined master-detail panels.
+  - **Settings:** Pill-rail sidebar navigation with centered readable content columns, clean hairline headers, and a single primary action per list section across all 17 settings panels.
+  - **Built-in themes:** Removed leftover hardcoded dark backgrounds on `.script-editor` and `.office-pdf-scroll` so all 6 built-in themes (*Open Gate*, *Midnight blue*, *Warm paper*, *Forest*, *Studio purple*, *High contrast*) apply cleanly in both Dark and Light modes.
+
 ## Levi Edition 1.1.0-alpha.23
 
 - **Fixed: pressing Enter from Character or Dialogue sometimes failed to switch to the next element.** `Shift+Enter` (common when Shift is still held after typing ALL CAPS names, `(V.O.)`, `?`, `!`, or `"`) now switches just like `Enter`; invisible trailing spaces, whitespace-only lines, and end-of-line selections no longer trap Enter on the same element; and character autocomplete no longer holds stale state across rapid Enter presses or silently reopens on background pagination updates.
