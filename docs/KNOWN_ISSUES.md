@@ -1,7 +1,7 @@
 # Known issues and verification gaps
 
 - ~~Windows installer launch was reported to fail.~~ **Resolved in 1.1.0-alpha.2:** the installer installs and launches from the Start menu on Windows 11. Verified by the owner in a VM on 2026-12-02 (docs/RELEASE-1.1.0-alpha.2-TEST.md). Root cause in earlier builds is still unknown; the RC2 executable-name fix is the likely one.
-- Flatpak manifest and published Flatpak were unavailable in the baseline source. Flatpak installation and launch remain unverified.
+- **Desktop builds dropped (2026-12-13).** The Electron app, Flatpak and Windows installer are gone; OpenGate is a web app only. Projects saved in an old desktop install stay in that app's profile: open it once and use Save As to export `.opengate` files, then open them in the web app.
 - ~~Autosave / manual flush race, no Save Failed state~~ **Resolved (2026-12-11):** browser saves go through one queue (`enqueueSave`), a failed save shows "Save Failed" (also on upright iPad) and retries by itself (2s → 30s); work is saved when the page is hidden or closed (`visibilitychange`/`pagehide`, not just `beforeunload`, which iPad Safari often skips); file writes (Save, Save As, file autosave) share one queue so none are dropped. **Not tested end to end:** writing to a real file through Chrome's save picker (it can't be driven headless) and a real iPad suspending the page.
 - **Asking the browser to keep projects ("Keep my projects safe") is the browser's decision.** Chrome usually says yes only once the app is installed or used a lot; headless Chromium said no. The home page explains that and offers backups.
 - The current shell exposes Write and Plan on the bottom bar. The stage selector, independent Storyboard and Deliver workspaces, Focus Mode and hybrid layout persistence remain planned.
@@ -24,7 +24,7 @@
 ## Cast & crew (was Paperwork), 2026-12-03
 - The **Blank form ↗** links (IRS W-4 and W-9, USCIS I-9) were not opened from the cloud session (those sites are blocked there). They are the official long-standing addresses; check them once on a real device.
 - Clearances, time cards and in-app document text/signing no longer have a screen (owner removed them). Their data is still read and kept in projects, and the code behind them (`src/paperwork/clearanceScan.ts`, `timecards.ts`, `templates.ts`, `SignaturePad`) is still used elsewhere (call sheet, locations' clearance status, budget) or unused. Decide later whether to delete what's unused.
-- No blank forms are offered for deal memos, releases or NDAs: there is no free official version, and the owner hasn't supplied their own.
+- ~~No blank forms are offered for deal memos, releases or NDAs~~ **Since 1.1.0-alpha.25** Office → Templates includes the owner's blank Wandering Rose forms: crew deal memo, actor performance agreement, on-camera, minor and music releases, location agreement and waiver of liability. There is still no NDA.
 
 
 

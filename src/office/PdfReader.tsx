@@ -129,14 +129,8 @@ export default function PdfReader({ file, onClose, readOnly = false, onSaved }: 
       if (cancelled) return;
       const workerUrl = new URL(worker.default, document.baseURI).href;
       pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-      // Electron's custom scheme can be treated as an opaque origin by URL checks.
-      // Supply the worker directly instead of relying on PDF.js's cross-origin wrapper.
-      const port = location.protocol === 'opengate:' ? new Worker(workerUrl) : undefined;
-      const ownedWorker = port ? new pdfjs.PDFWorker({ port: port as any }) : undefined;
-      let loading: ReturnType<typeof pdfjs.getDocument>;
-      try { loading = pdfjs.getDocument({ data, isEvalSupported: false, ...(ownedWorker ? { worker: ownedWorker } : {}) }); }
-      catch (e) { ownedWorker?.destroy(); port?.terminate(); throw e; }
-      destroy = async () => { try { await loading.destroy(); } finally { ownedWorker?.destroy(); port?.terminate(); } };
+      const loading = pdfjs.getDocument({ data, isEvalSupported: false });
+      destroy = () => loading.destroy();
       loading.onPassword = (updatePassword: (password: string) => void) => { if (!cancelled) { passwordCallback.current = updatePassword; setPasswordNeeded(true); } };
       const loaded = await loading.promise;
       if (!cancelled) { setDoc(loaded); setPasswordNeeded(false); }

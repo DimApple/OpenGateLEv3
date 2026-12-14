@@ -95,7 +95,7 @@ Yes. Phones get “Open Gate Lite”: you choose which tabs show (Settings → P
 
 **Is there a desktop app?**
 
-One is in progress for Mac, Windows and Linux. Until then, the web app works in any modern browser, and you can install it from your browser (Install app, or Add to Home Screen on a phone or iPad) so it opens in its own window and works offline.
+No. OpenGate is a web app only. It works in any modern browser, and you can install it from your browser (Install app, or Add to Home Screen on a phone or iPad) so it opens in its own window and works offline.
 
 **What script formats can I import?**
 
@@ -213,7 +213,6 @@ Light / dark / system mode, built-in color themes, and custom colors for each mo
 
 ## Next phases
 
-- **Desktop app** (Tauri) for Mac, Windows and Linux: in progress.
 - Revision colours and locked pages shipped in v0.2.0. Live Google Calendar sync was dropped (see the FAQ); use the `.ics` export instead.
 
 ## Code map
@@ -231,19 +230,6 @@ src/tabs/        one component per tab (boards/ = canvas, Pinterest)
 relay/           Cloudflare Worker relay for shared projects
 ```
 
-## OpenGate Levi Edition desktop
+## Building OpenGate Levi Edition
 
-OpenGate Levi Edition builds on Open Gate (see LICENSE and NOTICE). Use Node.js 22 LTS (22.12 or newer within 22.x). For installable Flatpak and Windows packages, see [packaging/README.md](packaging/README.md). For portable desktop folders,
-run `npm install --package-lock-only --ignore-scripts --save-exact pdf-lib@1.17.1`, then `npm ci`, then `npm run desktop:package`. Pass
-`-- linux` or `-- win32` to build just one x64 package. The output directories
-in `desktop-build/` are portable. Keep all their files together when launching
-`OpenGate-Levi-Edition` on Linux or `OpenGate-Levi-Edition.exe` on Windows.
-
-For local development, run `npm run build` then `npm run desktop`. Desktop
-projects autosave in the app profile. Use **Save As** to export a portable
-`.opengate` copy or bring over a project exported from the web app.
-
-The desktop stage selector filters the bottom workspace bar. **Tools** opens the
-full project sidebar. **Layout** adjusts or resets the Write navigator and Plan
-inspector. **Focus Mode** also toggles with Ctrl+Shift+F. See
-[Milestone 1 verification](docs/MILESTONE_1.md) for the tested scope and open checks.
+OpenGate Levi Edition builds on Open Gate (see LICENSE and NOTICE). It is a web app only: there is no desktop or installer build. Use Node.js 22 LTS (22.12 or newer within 22.x), then run `npm ci`, `npm test` and `npm run build`. The site is in `dist/`; see [docs/BUILD_INSTRUCTIONS.md](docs/BUILD_INSTRUCTIONS.md) and [docs/DEPLOY_WEB.md](docs/DEPLOY_WEB.md).

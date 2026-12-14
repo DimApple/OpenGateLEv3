@@ -12,7 +12,7 @@ Owner: "Honestly, I think it's pretty much feature locked for a webapp." From he
 |---|---|---|
 | Web app / PWA in a wide browser window | **Primary** | Every feature is designed, tested and shipped here first. Published at dimapple.github.io/PWAOPENGATELE (see `docs/DEPLOY_WEB.md`). |
 | Tablet (iPad / Android, in the browser) | **Secondary** | Must be usable with touch: targets ≥ 44px, no hover-only controls, no tiny drag handles. Tablets get the full (Levi) layout in both orientations: 761px+ wide and 600px+ tall (2026-12-08; before that, upright iPads fell back to the old narrow layout). The owner has no iPad: test upright-iPad layout in a desktop browser window 761–900px wide, and get a crew member's iPad for touch. |
-| Desktop (Electron, Linux/Windows) | **Maintained, not the focus** | Keep it building (`.github/workflows/windows-build.yml`, `packaging/`), but don't spend milestone time on desktop-only features. Same code as the web app. |
+| Desktop (Electron, Linux/Windows) | **Dropped (2026-12-13)** | Owner: "This only exists as a web app." The Electron app, Flatpak, Windows installer and their build files were removed. On a computer, use the web app (it can be installed from the browser). |
 | Phone (< 760px) | **Not supported for new work** | The existing phone layout stays and keeps working, but is not extended, tested or designed for. Don't delete phone code. |
 
 What "PWA first" means in practice:

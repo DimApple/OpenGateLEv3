@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Web app only:** dropped the Electron desktop app, Flatpak and Windows installer (owner: "This only exists as a web app"). Removed `desktop/`, `packaging/`, the Windows build workflow, the `electron` and `@electron/packager` dev dependencies and the desktop-only code paths (`opengate:` protocol checks, the PDF.js custom-scheme worker workaround, the Tauri check in feedback reports). The web app itself is unchanged. The "Is there a desktop app?" FAQ now says no, and the docs, `.gitignore` and validate workflow are web-only.
+- KNOWN_ISSUES: the "no blank deal memos or releases" note is resolved by the Wandering Rose forms (alpha.25).
+
 ## Levi Edition 1.1.0-alpha.25
 
 - **Office → Production templates:** Added the 18 blank fillable **Wandering Rose Production Forms** PDFs (1st AD Breakdown Sheet, Call Sheet, Cast & Crew Sign-In Sheets, Location Agreement, Setup Schedule, Walkie Sign-Out Sheet, AC Camera Report, Field Mixer Sound Report, Actor Performance Agreement, Crew Deal Memo, Daily Production Report, Minor Release, Music Release, On-Camera Release, Waiver of Liability, Daily Continuity Log, and Daily Progress Report) with live PDF preview, Create copy directly into the PDF filler/annotator, and original PDF download.

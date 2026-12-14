@@ -2,8 +2,7 @@ import { toast } from './components/common';
 
 // Offline support: the service worker (built by vite.config.ts) caches the app, so once
 // it has been opened online it also opens with no internet. Projects live in this browser's
-// storage, which we ask to keep for good. The desktop app (opengate: protocol) serves its
-// files locally and needs no service worker.
+// storage, which we ask to keep for good.
 
 export type OfflineStatus = 'preparing' | 'ready' | 'unavailable';
 
@@ -14,7 +13,6 @@ const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 const setStatus = (s: OfflineStatus) => { status = s; notify(); };
 
-export const isDesktopApp = () => typeof location !== 'undefined' && location.protocol === 'opengate:';
 export const offlineStatus = () => status;
 /** A new version is downloaded and waits until every OpenGate window is closed. */
 export const offlineUpdateReady = () => updateReady;
@@ -25,12 +23,6 @@ export function startOffline() {
   if (typeof window === 'undefined') return;
   // Ask the browser not to clear project storage when space runs low (or after weeks unused).
   void navigator.storage?.persist?.().catch(() => {});
-
-  if (isDesktopApp()) {
-    window.addEventListener('offline', () => toast("You're offline — keep working. Everything saves here and syncs when you're back."));
-    window.addEventListener('online', () => toast('Back online'));
-    return;
-  }
 
   if (!import.meta.env.PROD || !('serviceWorker' in navigator) || !window.isSecureContext) {
     setStatus('unavailable');

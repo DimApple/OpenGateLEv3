@@ -157,7 +157,7 @@ export function App() {
   const phone = usePhone();
   const narrow = useNarrow();
   const tablet = useTabletUp();
-  const leviShell = leviShellFor(location.protocol, narrow, tablet);
+  const leviShell = leviShellFor(narrow, tablet);
   const phoneTabs = usePhoneTabs();
   const [tab, setTabState] = useState<TabId>(() => {
     const saved = localStorageGet('tab') ?? '';

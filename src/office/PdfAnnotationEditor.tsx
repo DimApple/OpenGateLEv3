@@ -23,10 +23,8 @@ export default function PdfAnnotationEditor({file,doc,initialPage,onClose,onSave
     const notes=await readSavedNotes(file.blob);if(!live||!notes.length)return;
     const data=await noteFreePreview(file.blob,notes);const pdfjs=await import('pdfjs-dist');const worker=await import('pdfjs-dist/build/pdf.worker.min.js?url');if(!live)return;
     const workerUrl=new URL(worker.default,document.baseURI).href;pdfjs.GlobalWorkerOptions.workerSrc=workerUrl;
-    const port=location.protocol==='opengate:'?new Worker(workerUrl):undefined;
-    const owned=port?new pdfjs.PDFWorker({port:port as any}):undefined;
-    const loading=pdfjs.getDocument({data,isEvalSupported:false,...(owned?{worker:owned}:{})});
-    cleanup=()=>{void loading.destroy().catch(()=>{}).finally(()=>{owned?.destroy();port?.terminate();});};
+    const loading=pdfjs.getDocument({data,isEvalSupported:false});
+    cleanup=()=>{void loading.destroy().catch(()=>{});};
     const ready=await loading.promise;if(live){setPreview(ready);setCards(notes);}
   })().catch(e=>{if(live)setPreviewError('Saved notes could not be loaded for editing: '+String(e));});return()=>{live=false;cleanup?.();};},[file.blob]);
   const [fields,setFields]=useState<FormValue[]>([]), [formError,setFormError]=useState(''), [error,setError]=useState(''), [busy,setBusy]=useState(false), [status,setStatus]=useState('');

@@ -38,7 +38,7 @@ type PickerWindow = Window & {
 const TYPES = [{ description: 'Open Gate project', accept: { 'application/octet-stream': [PROJECT_EXT, '.slateline'] } }];
 
 export function fileAccessSupported(): boolean {
-  return typeof window !== 'undefined' && location.protocol !== 'opengate:' && typeof (window as PickerWindow).showSaveFilePicker === 'function';
+  return typeof window !== 'undefined' && typeof (window as PickerWindow).showSaveFilePicker === 'function';
 }
 
 async function bundle(p: Project, independent = false): Promise<Blob> {

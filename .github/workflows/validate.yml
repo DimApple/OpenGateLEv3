@@ -1,14 +1,11 @@
-name: Validate personal release candidate
+name: Validate web app
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   validate:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

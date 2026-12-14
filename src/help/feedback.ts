@@ -32,8 +32,7 @@ export function appContext(tab?: string): { version: string; environment: string
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
   const w = typeof window !== 'undefined' ? window.innerWidth : 0;
   const size = w <= 760 ? 'phone size' : w <= 1100 ? 'tablet size' : 'desktop size';
-  const desktop = typeof window !== 'undefined' && '__TAURI__' in window ? 'desktop app' : 'web';
-  return { version: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev', environment: `${desktop} · ${browser(ua)} · ${system(ua)} · ${size}`, tab };
+  return { version: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev', environment: `web · ${browser(ua)} · ${system(ua)} · ${size}`, tab };
 }
 
 /** A GitHub "new issue" link that opens the right form, filled in. */

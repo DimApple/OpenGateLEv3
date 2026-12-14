@@ -21,8 +21,6 @@ import './styles.css';
 import './ui/ui2.css';
 import './ui/levi.css';
 
-if (location.protocol === 'opengate:') document.title = 'OpenGate Levi Edition';
-
 startAutosave();
 startMoneyFormat();
 startTheme();

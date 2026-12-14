@@ -1,14 +1,13 @@
 import { useSyncExternalStore } from 'react';
-import { canInstall, installApp, isDesktopApp, offlineStatus, offlineUpdateReady, onOfflineChange } from '../offline';
+import { canInstall, installApp, offlineStatus, offlineUpdateReady, onOfflineChange } from '../offline';
 
 // Home panel for the web app: whether it works offline, whether an update is waiting,
-// and an Install button when the browser offers one. Hidden in the desktop app.
+// and an Install button when the browser offers one.
 
 export function WebAppStatus() {
   const status = useSyncExternalStore(onOfflineChange, offlineStatus);
   const installable = useSyncExternalStore(onOfflineChange, canInstall);
   const update = useSyncExternalStore(onOfflineChange, offlineUpdateReady);
-  if (isDesktopApp()) return null;
   const installed = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone;
   return (
     <div className="pwa-home-status" role="region" aria-label="Web app status">

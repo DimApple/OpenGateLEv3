@@ -32,13 +32,11 @@ const SECTIONS = [
 const without = (ids: string[]) => SECTIONS.map((s) => ({ ...s, tabs: s.tabs.filter((t) => !ids.includes(t.id)) })).filter((s) => s.tabs.length);
 
 describe('shell choice', () => {
-  it('uses the Levi shell in the desktop app and in wide web windows, the phone layout only when narrow on the web', () => {
-    expect(leviShellFor('opengate:', true)).toBe(true);
-    expect(leviShellFor('opengate:', false)).toBe(true);
-    expect(leviShellFor('https:', false)).toBe(true);
-    expect(leviShellFor('https:', true)).toBe(false);
+  it('uses the Levi shell in wide windows, the phone layout only when narrow', () => {
+    expect(leviShellFor(false)).toBe(true);
+    expect(leviShellFor(true)).toBe(false);
     // An upright iPad is narrow but tablet-sized: it gets the full layout too.
-    expect(leviShellFor('https:', true, true)).toBe(true);
+    expect(leviShellFor(true, true)).toBe(true);
   });
 });
 

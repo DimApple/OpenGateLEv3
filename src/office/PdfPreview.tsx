@@ -25,12 +25,8 @@ export default function PdfPreview({ file, maxWidth=140, maxHeight=170 }: { file
       if (cancelled || !canvas) return;
       const workerUrl = new URL(worker.default, document.baseURI).href;
       pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-      const port = location.protocol === 'opengate:' ? new Worker(workerUrl) : undefined;
-      const ownedWorker = port ? new pdfjs.PDFWorker({ port: port as any }) : undefined;
-      let loading: ReturnType<typeof pdfjs.getDocument>;
-      try { loading = pdfjs.getDocument({ data, isEvalSupported: false, ...(ownedWorker ? { worker: ownedWorker } : {}) }); }
-      catch (e) { ownedWorker?.destroy(); port?.terminate(); throw e; }
-      destroy = async () => { try { await loading.destroy(); } finally { ownedWorker?.destroy(); port?.terminate(); } };
+      const loading = pdfjs.getDocument({ data, isEvalSupported: false });
+      destroy = () => loading.destroy();
       loading.onPassword = () => { if (destroy) void destroy().catch(() => {}); destroy = undefined; };
       const doc = await loading.promise;
       if (cancelled) return;

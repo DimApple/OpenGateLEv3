@@ -3,7 +3,7 @@
 Read this first. It is the hand-off between sessions; the previous conversation is not available to you.
 
 ## The project and the owner
-- **OpenGateLE** is a filmmaking production app (screenplay, breakdown, shot list, storyboard, stripboard, call sheets, budget…). It's a personal fork of Open Gate (GPL-3.0). React + TypeScript + Vite; one codebase ships as a **web app (PWA)** and an **Electron desktop app** (Linux Flatpak, Windows NSIS).
+- **OpenGateLE** is a filmmaking production app (screenplay, breakdown, shot list, storyboard, stripboard, call sheets, budget…). It's a personal fork of Open Gate (GPL-3.0). React + TypeScript + Vite; it ships **only as a web app (PWA)**. The Electron desktop app, Flatpak and Windows installer were dropped on 2026-12-13 (owner: "This only exists as a web app"); don't bring them back.
 - **The owner is a filmmaker, not a programmer.** Explain in plain language, say what a change *does*, and keep code detail out of the summary. Be honest about uncertainty and mistakes; say "not tested" rather than implying a pass.
 - **They want to see changes:** send before/after screenshots of anything visual (see "Checking visual work").
 
@@ -12,12 +12,12 @@ Read this first. It is the hand-off between sessions; the previous conversation 
 - `CHANGELOG.md`: what changed and why ("Unreleased" is the current work).
 - `docs/KNOWN_ISSUES.md`: open bugs and limitations, including ones found and not yet fixed.
 - `docs/design/`: `D0/` is the screenshot baseline from before the redesign; `D0-audit.md` is the review worksheet; `D1/shotlist-directions.html` holds the design mockups (the owner chose **D**).
-- `docs/RELEASE-*-TEST.md`: what was tested on real installs, with installer SHA-256s.
+- `docs/RELEASE-*-TEST.md`: historical tests of the old desktop installers (desktop builds are dropped).
 - `docs/DEPLOY_WEB.md`: how the web app is published. **`DimApple/PWAOPENGATELE` is build output only.** Never put source there. Its `docs/M0-*.md` (on that repo's `claude/quirky-johnson-j09lmr` branch, not its `main`) record how this source was recovered and reconciled with the deployed 1.1.0-alpha.2.
 - Styling: `src/styles.css` (inherited), `src/ui/ui2.css` (older Levi layer), **`src/ui/levi.css` (current design system: put new styling here)**.
 
 ## Decisions that are already made (don't relitigate; ask if they seem wrong)
-- **The web app (PWA) comes first**; tablet (in the browser) second; desktop (Electron) is maintained but not the focus; phone frozen (keep it working, don't extend it). Details and what "PWA first" means: `docs/ROADMAP.md` → Platform targets.
+- **The web app (PWA) comes first**; tablet (in the browser) second; no desktop app (dropped 2026-12-13); phone frozen (keep it working, don't extend it). Details and what "PWA first" means: `docs/ROADMAP.md` → Platform targets.
 - **Design rules** (owner: "modern, like Apple designed it, without being soulless"; "the violet is what makes it Levi"):
   - **Violet = what you're touching or what's active.** One primary action per screen. Active states use `--accent-tint` with violet text.
   - **Cream = film materials only** (script page, call sheet page, slates), never a button.
@@ -31,7 +31,7 @@ Read this first. It is the hand-off between sessions; the previous conversation 
 
 ## Build, test, check
 ```bash
-npm ci                 # Node 22.12+ within 22.x (packaging requires 22)
+npm ci                 # Node 22.12+ within 22.x
 npm run typecheck
 npm test               # vitest; TZ is pinned in vite.config.ts
 npm run build
@@ -44,8 +44,6 @@ npm run build
   ```
   Look at the images yourself and check screens you didn't intend to change. Then drive the real feature in the browser (Playwright is preinstalled in cloud sessions) with real clicks. Unit tests alone have missed invisible and off-screen buttons.
 - **Sample data:** Home → More options → "Try the sample production". Scene 17 has the Shot Designer plan. Storyboard panels: the storyboard shows **one empty placeholder panel per shot without drawings**, so adding the first panel to such a shot doesn't change the total. Count panels on shots that already have one (3A, 7A, 7B, 12A, 18A, 21A).
-- **Building Windows from a cloud session:** Wine crashes in the cloud build machine and GitHub Releases are blocked for these sessions, so use `.github/workflows/windows-build.yml`: it builds the installer and a portable zip on GitHub's Windows runners. Pushes from a session don't start it; start it with `gh api -X POST repos/DimApple/OpenGateLEv3/actions/workflows/windows-build.yml/dispatches -f ref=main`, then download the artifacts from the run page. First successful run: 1.1.0-alpha.3 (2026-12-02). Desktop is secondary now (PWA first).
-- **Desktop installers:** `bash packaging/build-release.sh all` on the owner's CachyOS machine (needs flatpak-builder and wine). Windows must be tested on Windows or in a Windows VM, **never Wine**. A rebuild changes the hashes, so a rebuilt installer is untested until re-checked (`docs/RELEASE-*-TEST.md`).
 
 ## Working conventions
 - Develop on a branch; the owner decides when to merge to `main`.
