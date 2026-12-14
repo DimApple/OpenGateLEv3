@@ -1,7 +1,7 @@
 import { newId } from '../model/ids';
 import type { DocFile } from '../model/types';
 import { templateDoc } from '../script/docSchema';
-export type Template = { id: string; title: string; category: string; description: string; body: string[]; source: string; content?: unknown; originals?: { pdf: Blob; docx: Blob; basename: string } };
+export type Template = { id: string; title: string; category: string; description: string; body: string[]; source: string; badge?: string; content?: unknown; originals?: { pdf: Blob; docx?: Blob; basename: string } };
 const original = 'OpenGate original worksheet (GPL-3.0-or-later)';
 const worksheet = (id: string, title: string, category: string, fields: string[], description: string): Template => ({ id, title, category, description, body: ['# '+title, ...fields.map(f=>f+': ____________________')], source: original });
 export const productionTemplates: Template[] = [
