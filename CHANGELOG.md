@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.26
+
 - **Web app only:** dropped the Electron desktop app, Flatpak and Windows installer (owner: "This only exists as a web app"). Removed `desktop/`, `packaging/`, the Windows build workflow, the `electron` and `@electron/packager` dev dependencies and the desktop-only code paths (`opengate:` protocol checks, the PDF.js custom-scheme worker workaround, the Tauri check in feedback reports). The web app itself is unchanged. The "Is there a desktop app?" FAQ now says no, and the docs, `.gitignore` and validate workflow are web-only.
-- KNOWN_ISSUES: the "no blank deal memos or releases" note is resolved by the Wandering Rose forms (alpha.25).
+- **Security & housekeeping:** updated `mammoth` (`1.8.0` → `1.13.1`), `vite` (`5.4.9` → `5.4.21`), `vitest` (`2.1.3` → `2.1.9`, resolving `tinypool`), and `ws` via `npm audit fix`; fixed `.gitignore` (`release/` no longer ignores `src/tabs/release/`); updated `docs/KNOWN_ISSUES.md` to reflect the Wandering Rose blank deal memos & releases added in alpha.25.
 
 ## Levi Edition 1.1.0-alpha.25
 
