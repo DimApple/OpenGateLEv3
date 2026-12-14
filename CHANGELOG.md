@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.25
+
+- **Office → Production templates:** Added the 18 blank fillable **Wandering Rose Production Forms** PDFs (1st AD Breakdown Sheet, Call Sheet, Cast & Crew Sign-In Sheets, Location Agreement, Setup Schedule, Walkie Sign-Out Sheet, AC Camera Report, Field Mixer Sound Report, Actor Performance Agreement, Crew Deal Memo, Daily Production Report, Minor Release, Music Release, On-Camera Release, Waiver of Liability, Daily Continuity Log, and Daily Progress Report) with live PDF preview, Create copy directly into the PDF filler/annotator, and original PDF download.
+
 ## Levi Edition 1.1.0-alpha.24
 
 - **Levi UI polish across Storyboard, Office, Release & Settings:**
