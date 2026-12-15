@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.27
+
 - **Google Drive cloud backup & restore:** Users can connect their own Google Drive account (using Google's narrow `drive.file` permission, direct from the browser with zero OpenGate server) from the Home screen, **Settings → Data & backups**, or **File → Back up to Google Drive…**. Saves `.opengate` project bundles and a standalone Office archive into `My Drive / OpenGate Backups`, skips unchanged projects, warns before overwriting newer Drive or local copies, supports **Restore as copy** / **Replace local**, and offers optional background auto-backup (15s after saving) while signed in.
 - **Privacy policy:** Added `public/privacy.html` (linked from Home and offline-cached) explaining local browser storage and direct Google Drive backup.
 
