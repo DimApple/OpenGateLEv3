@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — OpenGate Levi Edition</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      :root {
+        --bg: #ffffff;
+        --panel: #f7f7fa;
+        --text: #18181b;
+        --muted: #52525b;
+        --border: #e4e4e7;
+        --accent: #6d28d9;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111115;
+          --panel: #191920;
+          --text: #f4f4f5;
+          --muted: #a1a1aa;
+          --border: #27272a;
+          --accent: #a78bfa;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        padding: 32px 20px 64px;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+      .back {
+        display: inline-block;
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 500;
+        margin-bottom: 20px;
+      }
+      .back:hover { text-decoration: underline; }
+      h1 {
+        font-size: 28px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+      }
+      .updated {
+        color: var(--muted);
+        font-size: 14px;
+        margin: 0 0 28px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 28px 0 8px;
+      }
+      p, ul {
+        margin: 0 0 14px;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin: 18px 0;
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.9em;
+      }
+      a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="./">← Back to OpenGate Levi Edition</a>
+      <h1>Privacy Policy</h1>
+      <p class="updated">OpenGate Levi Edition · Effective December 15, 2026</p>
+
+      <div class="card">
+        <p style="margin: 0;">
+          <strong>Summary:</strong> OpenGate Levi Edition is a free, open-source (GPL-3.0) local-first
+          filmmaking web application. Your screenplays, breakdowns, storyboards, budgets, media, and
+          production documents stay in your own browser on your device. OpenGate operates no central
+          user database, analytics tracker, advertising network, or backup server.
+        </p>
+      </div>
+
+      <h2>1. Data Stored Locally on Your Device</h2>
+      <p>
+        All projects and preferences you create in OpenGate Levi Edition are stored directly inside
+        your browser using IndexedDB and browser storage (<code>slateline</code>, <code>opengate-office</code>,
+        and <code>localStorage</code>). You can export, move, or delete your projects at any time
+        without creating an account.
+      </p>
+
+      <h2>2. Optional Google Drive Cloud Backup</h2>
+      <p>
+        If you choose to connect Google Drive for cloud backups, OpenGate requests only the narrow,
+        non-sensitive <code>https://www.googleapis.com/auth/drive.file</code> permission scope:
+      </p>
+      <ul>
+        <li>
+          <strong>Limited file access:</strong> OpenGate can only create, read, update, list, and
+          trash backup files that OpenGate itself created inside your personal
+          <code>My Drive / OpenGate Backups</code> folder (project <code>.opengate</code> archives
+          and your Standalone Office archive). OpenGate cannot see, read, modify, or delete any other
+          files in your Google Drive.
+        </li>
+        <li>
+          <strong>Account display details:</strong> When connected, OpenGate reads your Google display
+          name and email address via the Drive <code>about</code> resource solely to show which
+          Google account is linked on your device.
+        </li>
+        <li>
+          <strong>Direct browser-to-Drive transfer:</strong> Backup and restore requests travel
+          directly from your browser to Google’s APIs over HTTPS. OpenGate never routes your backups
+          or tokens through an OpenGate developer server.
+        </li>
+        <li>
+          <strong>Token storage:</strong> OAuth access tokens returned by Google Identity Services
+          are kept strictly in your browser’s <code>sessionStorage</code>, expire automatically after
+          roughly one hour, and are cleared when you close the browser tab or click <strong>Sign out</strong>.
+        </li>
+      </ul>
+
+      <h2>3. No Data Collection, Selling, or Third-Party Sharing</h2>
+      <p>
+        OpenGate Levi Edition does not collect, sell, rent, or transfer user data or Google user
+        data to third parties, data brokers, advertising networks, or AI/ML training pipelines.
+      </p>
+      <p>
+        <em>Note on optional collaboration:</em> If you explicitly start sharing a project via an
+        invite link, updates are end-to-end encrypted in your browser (AES-256-GCM) with the
+        decryption key kept in the URL fragment (<code>#</code>) before ciphertext passes through the
+        configured collaboration relay.
+      </p>
+
+      <h2>4. Google API Services User Data Policy</h2>
+      <p>
+        OpenGate Levi Edition’s use and transfer to any other app of information received from Google
+        APIs will adhere to the
+        <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer noopener">Google API Services User Data Policy</a>,
+        including the Limited Use requirements.
+      </p>
+
+      <h2>5. Deleting Data and Revoking Access</h2>
+      <ul>
+        <li>
+          <strong>Disconnect Google Drive:</strong> Click <strong>Sign out</strong> in OpenGate’s
+          Google Drive panel or clear your browser’s session storage.
+        </li>
+        <li>
+          <strong>Revoke OAuth permission:</strong> Visit your
+          <a href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer noopener">Google Account Third-Party Connections</a>
+          page and remove OpenGate Levi Edition.
+        </li>
+        <li>
+          <strong>Delete cloud backups:</strong> Delete the <code>OpenGate Backups</code> folder (or
+          individual files inside it) in Google Drive, or use the Trash button inside OpenGate’s
+          Google Drive backup manager.
+        </li>
+        <li>
+          <strong>Delete local browser data:</strong> Delete individual projects from OpenGate’s Home
+          screen or clear site data in your browser settings.
+        </li>
+      </ul>
+
+      <h2>6. Open Source & Contact</h2>
+      <p>
+        OpenGate Levi Edition is open source under GPL-3.0. Questions or privacy inquiries can be
+        submitted via the repository at
+        <a href="https://github.com/DimApple/OpenGateLEv3" target="_blank" rel="noreferrer noopener">github.com/DimApple/OpenGateLEv3</a>.
+      </p>
+    </main>
+  </body>
+</html>

@@ -9,6 +9,18 @@ import { ELEMENT_SHORTCUTS } from '../script/commands';
 import { ELEMENT_LABELS } from '../script/schema';
 import { toast } from './common';
 import { exportAllProjects } from '../io/backup';
+import {
+  backupAllToDrive,
+  connectGoogleDrive,
+  disconnectGoogleDrive,
+  prefetchGisScript,
+  setGoogleDriveAutoBackup,
+  useGoogleDrive,
+  type DriveBackupConflict,
+} from '../io/googleDrive';
+import { GoogleDriveModal } from './GoogleDriveModal';
+import { useStore } from '../store/project';
+import { session } from '../script/session';
 
 // Settings → App preferences: things that belong to this device and person, not the project.
 
@@ -83,9 +95,13 @@ export function DataPrefs() {
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const [driveOpen, setDriveOpen] = useState(false);
+  const [conflicts, setConflicts] = useState<DriveBackupConflict[]>([]);
+  const drive = useGoogleDrive();
   useEffect(() => {
     void navigator.storage?.estimate?.().then((e) => setUsage({ used: e.usage ?? 0, quota: e.quota ?? 0 }));
     void navigator.storage?.persisted?.().then(setPersisted);
+    prefetchGisScript();
   }, []);
   const mb = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(0.1, n / 1e6).toFixed(1)} MB`);
 
@@ -93,6 +109,33 @@ export function DataPrefs() {
     setBusy(true);
     try { const n = await exportAllProjects(); toast(`Exported ${n} project${n === 1 ? '' : 's'}`); }
     catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+  };
+
+  const connectDrive = async () => {
+    try {
+      await connectGoogleDrive();
+      setConflicts([]);
+      setDriveOpen(true);
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
+  const backUpDriveNow = async () => {
+    try {
+      const res = await backupAllToDrive();
+      if (res.conflicts.length) {
+        setConflicts(res.conflicts);
+        setDriveOpen(true);
+        toast(`Backed up ${res.uploaded} project${res.uploaded === 1 ? '' : 's'}; ${res.conflicts.length} skipped (Drive copy is newer).`);
+      } else if (res.uploaded || res.officeUploaded) {
+        toast(`Backed up ${res.uploaded} project${res.uploaded === 1 ? '' : 's'}${res.officeUploaded ? ' and standalone Office' : ''} to Google Drive.`);
+      } else {
+        toast('Google Drive backups are already up to date.');
+      }
+    } catch (e) {
+      toast((e as Error).message);
+    }
   };
 
   return (
@@ -108,7 +151,43 @@ export function DataPrefs() {
       )}
       {persisted && <p className="small muted">✓ The browser won’t clear your projects to free space.</p>}
       <div className="row wrap"><button className="primary" disabled={busy} onClick={() => void exportAll()}>{busy ? 'Exporting…' : 'Export all projects (.zip)'}</button></div>
+      <div className="gd-prefs">
+        <h3>Google Drive cloud backup</h3>
+        <p className="muted small">
+          {drive.connected
+            ? `Connected as ${drive.email || drive.displayName || 'Google Drive'}. Saves directly to My Drive / OpenGate Backups${drive.lastSyncAt ? ` · last synced ${new Date(drive.lastSyncAt).toLocaleString()}` : ''}.`
+            : 'Back up and restore projects across devices in your own Google Drive (OpenGate Backups folder).'}
+        </p>
+        {drive.connected && (
+          <label className="check">
+            <input type="checkbox" checked={drive.autoBackup} onChange={(e) => setGoogleDriveAutoBackup(e.target.checked)} />
+            Auto-backup open project while signed in
+          </label>
+        )}
+        <div className="row wrap">
+          {!drive.connected ? (
+            <button disabled={drive.busy} onClick={() => void connectDrive()}>
+              {drive.busy ? 'Connecting…' : 'Connect Google Drive'}
+            </button>
+          ) : (
+            <>
+              <button className="primary" disabled={drive.busy} onClick={() => void backUpDriveNow()}>
+                {drive.busy ? 'Working…' : 'Back up all now'}
+              </button>
+              <button disabled={drive.busy} onClick={() => { setConflicts([]); setDriveOpen(true); }}>Restore / Manage…</button>
+              <button disabled={drive.busy} onClick={() => disconnectGoogleDrive()}>Sign out</button>
+            </>
+          )}
+        </div>
+      </div>
       <UpgradeBackups />
+      {driveOpen && (
+        <GoogleDriveModal
+          initialConflicts={conflicts}
+          onOpen={(p) => { session.reset(); useStore.getState().open(p); }}
+          onClose={() => { setDriveOpen(false); setConflicts([]); }}
+        />
+      )}
     </div>
   );
 }

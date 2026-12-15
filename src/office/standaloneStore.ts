@@ -29,6 +29,23 @@ export async function restoreOfficeFiles(projectId: string, files: OfficeFile[])
     }
   });
 }
+/** Merge standalone Office attachments without duplicating existing standalone docs or colliding with project-scoped IDs. */
+export async function restoreStandaloneOfficeFiles(files: OfficeFile[]): Promise<number> {
+  let added = 0;
+  await db.transaction('rw', db.files, async () => {
+    const existing = await db.files.filter((row) => row.projectId === undefined).toArray();
+    for (const file of files) {
+      const duplicate = existing.some((row) => row.id === file.id || row.archiveId === file.id);
+      if (duplicate) continue;
+      const id = await db.files.get(file.id) ? newId() : file.id;
+      const row: OfficeFile = { ...file, id, archiveId: file.id, projectId: undefined };
+      await db.files.add(row);
+      existing.push(row);
+      added++;
+    }
+  });
+  return added;
+}
 export const removeProjectOfficeFiles = (projectId: string) => db.files.where('projectId').equals(projectId).delete();
 
 export const renameOfficeFile = (id: string, title: string) => db.files.update(id, { title, updatedAt: new Date().toISOString() });

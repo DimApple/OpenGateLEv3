@@ -43,7 +43,7 @@ On your device, in your browser’s storage. It isn’t on our servers unless yo
 
 **How do I back it up?**
 
-Save a .opengate project file regularly (⌘S, or File → Save) and keep it somewhere safe; a cloud folder of your choice works. Settings → Data & backups downloads every project at once. Clearing your browser’s site data deletes the projects stored in that browser. (in the app: Settings)
+Connect Google Drive on the Home screen or in Settings → Data & backups to save projects and standalone Office documents directly into your My Drive / OpenGate Backups folder (with optional auto-backup while signed in). You can also save a .opengate project file (⌘S, or File → Save) or export every project at once in Settings → Data & backups. Clearing your browser’s site data deletes the projects stored in that browser. (in the app: Settings)
 
 **Do I need an account?**
 
@@ -63,9 +63,9 @@ Two devices: yes, through sharing. Two tabs of the same browser: one tab edits a
 
 ### Why it’s built this way
 
-**Why no “Sign in with Google”, Google Drive or Google Calendar?**
+**How does Google Drive backup work without an Open Gate account or server?**
 
-Connecting to Google needs a server that holds every user’s Google login tokens, plus Google’s app verification. That would mean storing access to your accounts, which is a security risk and against Open Gate’s design of keeping your work on your device. Instead, save your .opengate file into any cloud folder you like, and download the shoot schedule as an .ics file (Plan → Calendar) to add it to Google, Apple or Outlook calendar. (in the app: Plan → Calendar)
+Google Drive backup runs straight between your browser and your own Google Drive using Google’s narrow drive.file permission, which can only see the backups OpenGate itself creates in My Drive / OpenGate Backups. Tokens stay only in your browser session (~1 hour) — no Open Gate server ever holds your files or login. For Google, Apple, or Outlook calendars, download the shoot schedule as an .ics file (Plan → Calendar). (in the app: Plan → Calendar)
 
 **Why can’t Open Gate post straight to Instagram, TikTok or YouTube?**
 

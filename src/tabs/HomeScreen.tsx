@@ -129,6 +129,7 @@ export function HomeScreen() {
           {help}
           <p className="muted small rc-version">OpenGate Levi Edition · {typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'}</p>
           <p className="muted small">Free and open source (GPL-3.0)</p>
+          <p className="muted small"><a href="./privacy.html" target="_blank" rel="noreferrer noopener">Privacy policy</a></p>
         </div>
       </aside>
       <main className="home-main" ref={main}>
@@ -149,7 +150,7 @@ export function HomeScreen() {
             </div>
           </details>
         </div>
-        <ProjectSafety hasProjects={projects.length > 0} />
+        <ProjectSafety hasProjects={projects.length > 0} onRestored={refresh} onOpen={(p) => open(p)} />
         <div className="home-recent-heading"><h2>Recent projects</h2><div className="ui2-project-controls"><div className="seg" role="group" aria-label="Project view"><button aria-pressed={projectLayout==='grid'} className={projectLayout==='grid'?'active':''} onClick={()=>setProjectLayout('grid')} title="Grid view"><ToolbarIcon name="tools"/></button><button aria-pressed={projectLayout==='list'} className={projectLayout==='list'?'active':''} onClick={()=>setProjectLayout('list')} title="List view">List</button></div><input type="search" aria-label="Search recent projects" placeholder="Search projects…" value={query} onChange={e => setQuery(e.target.value)} /></div></div>
         {projects.length === 0 && <p className="muted">No projects yet. Create a project or open an existing file.</p>}
         {projects.length > 0 && visibleProjects.length === 0 && <p className="muted">No matching projects.</p>}

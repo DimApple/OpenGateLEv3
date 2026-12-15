@@ -1,24 +1,49 @@
 import { useEffect, useState } from 'react';
+import type { Project } from '../model/types';
 import { backupAge, exportAllProjects, lastBackupAt } from '../io/backup';
 import { fileAccessSupported } from '../io/fileSave';
+import {
+  backupAllToDrive,
+  connectGoogleDrive,
+  disconnectGoogleDrive,
+  prefetchGisScript,
+  useGoogleDrive,
+  type DriveBackupConflict,
+} from '../io/googleDrive';
 import { toast } from './common';
+import { GoogleDriveModal } from './GoogleDriveModal';
 
 /**
  * Home page: keep your work safe. Projects live in this browser, so (1) ask the browser never to
- * clear them, (2) back everything up outside the browser, and (3) say when the last backup was.
+ * clear them, (2) back everything up outside the browser (to file or Google Drive), and (3) say when the last backup was.
  */
-export function ProjectSafety({ hasProjects }: { hasProjects: boolean }) {
+export function ProjectSafety({
+  hasProjects,
+  onRestored,
+  onOpen,
+}: {
+  hasProjects: boolean;
+  onRestored?: () => void;
+  onOpen?: (p: Project) => void;
+}) {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [last, setLast] = useState(lastBackupAt);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
+  const [driveOpen, setDriveOpen] = useState(false);
+  const [initialConflicts, setInitialConflicts] = useState<DriveBackupConflict[]>([]);
+  const drive = useGoogleDrive();
+
   useEffect(() => {
     void navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null));
+    prefetchGisScript();
     const onBackup = () => setLast(lastBackupAt());
     window.addEventListener('opengate:backup', onBackup);
     return () => window.removeEventListener('opengate:backup', onBackup);
   }, []);
+
   const age = backupAge(last);
+  const driveAge = backupAge(drive.lastSyncAt);
   const overdue = hasProjects && (age.days === null || age.days >= 3);
 
   const protect = async () => {
@@ -31,6 +56,33 @@ export function ProjectSafety({ hasProjects }: { hasProjects: boolean }) {
     setBusy(true);
     try { const n = await exportAllProjects(); toast(`Backed up ${n} project${n === 1 ? '' : 's'}. Keep the file somewhere other than this computer.`); }
     catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+  };
+
+  const connectDrive = async () => {
+    try {
+      await connectGoogleDrive();
+      setInitialConflicts([]);
+      setDriveOpen(true);
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
+
+  const backUpDriveNow = async () => {
+    try {
+      const res = await backupAllToDrive();
+      if (res.conflicts.length) {
+        setInitialConflicts(res.conflicts);
+        setDriveOpen(true);
+        toast(`Backed up ${res.uploaded} project${res.uploaded === 1 ? '' : 's'}; ${res.conflicts.length} skipped (Drive copy is newer).`);
+      } else if (res.uploaded || res.officeUploaded) {
+        toast(`Backed up ${res.uploaded} project${res.uploaded === 1 ? '' : 's'}${res.officeUploaded ? ' and standalone Office' : ''} to Google Drive.`);
+      } else {
+        toast('Google Drive backups are already up to date.');
+      }
+    } catch (e) {
+      toast((e as Error).message);
+    }
   };
 
   return (
@@ -59,6 +111,47 @@ export function ProjectSafety({ hasProjects }: { hasProjects: boolean }) {
           </div>
           <button disabled={busy} onClick={() => void backUp()}>{busy ? 'Backing up…' : 'Back up all projects'}</button>
         </div>
+      )}
+      <div className="ps-row">
+        <span className={`ps-dot ${drive.connected ? 'ok' : ''}`} aria-hidden />
+        <div className="ps-text">
+          <b>{drive.connected ? `Google Drive · ${drive.email || drive.displayName || 'Connected'}` : 'Google Drive cloud backup'}</b>
+          <span className="muted small">
+            {drive.connected
+              ? (drive.progress
+                || `Backs up directly to your My Drive / OpenGate Backups folder${drive.lastSyncAt ? ` · Last synced ${driveAge.label}` : ''}.`)
+              : (drive.email
+                ? `Previously synced ${driveAge.label} as ${drive.email}. Reconnect to back up or restore.`
+                : 'Back up and restore across devices directly in your own Google Drive ($0, no OpenGate server).')}
+          </span>
+        </div>
+        <div className="ps-actions">
+          {!drive.connected ? (
+            <button disabled={drive.busy} onClick={() => void connectDrive()}>
+              {drive.busy ? 'Connecting…' : 'Connect Google Drive'}
+            </button>
+          ) : (
+            <>
+              {hasProjects && (
+                <button className="primary" disabled={drive.busy} onClick={() => void backUpDriveNow()}>
+                  {drive.busy ? 'Working…' : 'Back up now'}
+                </button>
+              )}
+              <button disabled={drive.busy} onClick={() => { setInitialConflicts([]); setDriveOpen(true); }}>
+                Restore / Manage…
+              </button>
+              <button disabled={drive.busy} onClick={() => disconnectGoogleDrive()}>Sign out</button>
+            </>
+          )}
+        </div>
+      </div>
+      {driveOpen && (
+        <GoogleDriveModal
+          initialConflicts={initialConflicts}
+          onRestored={onRestored}
+          onOpen={onOpen}
+          onClose={() => { setDriveOpen(false); setInitialConflicts([]); }}
+        />
       )}
     </section>
   );

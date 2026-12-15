@@ -16,7 +16,7 @@ function offlineServiceWorker(): Plugin {
     apply: 'build',
     generateBundle(_opts, bundle) {
       const files = Object.keys(bundle).filter((f) => !f.endsWith('.map') && f !== 'sw.js');
-      const extra = ['index.html', 'manifest.webmanifest', 'favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'brand/open-gate-logo.svg', 'brand/open-gate-logo.png'];
+      const extra = ['index.html', 'privacy.html', 'manifest.webmanifest', 'favicon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'brand/open-gate-logo.svg', 'brand/open-gate-logo.png'];
       const version = `${pkg.version}-${Date.now().toString(36)}`;
       this.emitFile({
         type: 'asset',

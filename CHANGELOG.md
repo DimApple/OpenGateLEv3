@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Google Drive cloud backup & restore:** Users can connect their own Google Drive account (using Google's narrow `drive.file` permission, direct from the browser with zero OpenGate server) from the Home screen, **Settings → Data & backups**, or **File → Back up to Google Drive…**. Saves `.opengate` project bundles and a standalone Office archive into `My Drive / OpenGate Backups`, skips unchanged projects, warns before overwriting newer Drive or local copies, supports **Restore as copy** / **Replace local**, and offers optional background auto-backup (15s after saving) while signed in.
+- **Privacy policy:** Added `public/privacy.html` (linked from Home and offline-cached) explaining local browser storage and direct Google Drive backup.
+
 ## Levi Edition 1.1.0-alpha.26
 
 - **Web app only:** dropped the Electron desktop app, Flatpak and Windows installer (owner: "This only exists as a web app"). Removed `desktop/`, `packaging/`, the Windows build workflow, the `electron` and `@electron/packager` dev dependencies and the desktop-only code paths (`opengate:` protocol checks, the PDF.js custom-scheme worker workaround, the Tauri check in feedback reports). The web app itself is unchanged. The "Is there a desktop app?" FAQ now says no, and the docs, `.gitignore` and validate workflow are web-only.

@@ -7,6 +7,8 @@ import { saveToFile, saveIndependentCopy, setFileAutosave, reconnectFile, flushF
 import { fdxText, fountainText } from '../io/exports';
 import { Logo } from './Logo';
 import { toast } from './common';
+import { askConfirm } from './dialogs';
+import { backupSingleProjectToDrive, connectGoogleDrive, getValidToken, prefetchGisScript } from '../io/googleDrive';
 import { tabHidden } from '../sync/state';
 import { EditMenuItems } from './EditMenu';
 import { helpItems } from '../help/HelpMenu';
@@ -109,10 +111,34 @@ export function ProjectMenu({ tab, view }: { tab?: string; view?: ViewControls }
 /** The File actions (save, import, export), shared by the menu and the phone drawer. */
 export function ProjectMenuItems({ onDone, onImport }: { onDone: () => void; onImport: () => void }) {
   const file = useFile();
+  useEffect(() => { prefetchGisScript(); }, []);
   const run = (fn: () => void | Promise<void>) => async () => {
     onDone();
     session.flush();
     try { await fn(); } catch (e) { toast((e as Error).message); }
+  };
+
+  const backUpToDrive = async () => {
+    if (!getValidToken()) await connectGoogleDrive();
+    await flushSave();
+    const p = useStore.getState().project;
+    if (!p) return;
+    const res = await backupSingleProjectToDrive(p);
+    if (res.status === 'unchanged') {
+      toast('Google Drive backup is already up to date');
+      return;
+    }
+    if (res.status === 'conflict' && res.conflict) {
+      const c = res.conflict;
+      const ok = await askConfirm(`Google Drive has a newer copy of “${c.title}”`, {
+        message: `This device: ${new Date(c.localUpdatedAt).toLocaleString()} · Google Drive: ${new Date(c.driveUpdatedAt).toLocaleString()}. Upload this device’s copy anyway?`,
+        confirmLabel: 'Upload anyway',
+        danger: true,
+      });
+      if (!ok) return;
+      await backupSingleProjectToDrive(p, { force: true });
+    }
+    toast('Backed up to Google Drive');
   };
 
   const exportScript = async (kind: 'pdf' | 'fountain' | 'fdx') => {
@@ -132,6 +158,7 @@ export function ProjectMenuItems({ onDone, onImport }: { onDone: () => void; onI
       <button onClick={run(() => { void saveToFile(false); })}><span>Save</span><kbd>{navigator.platform.includes('Mac') ? '⌘S' : 'Ctrl+S'}</kbd></button>
       <button onClick={run(() => { void saveToFile(true); })}><span>{fileAccessSupported() ? 'Save As…' : 'Download project file'}</span><kbd>{navigator.platform.includes('Mac') ? '⇧⌘S' : 'Ctrl+Shift+S'}</kbd></button>
       <button onClick={run(() => { void saveIndependentCopy(); })} title="A copy that isn't connected to the shared project — for archiving or starting a new version">Save independent copy…</button>
+      <button onClick={run(backUpToDrive)} title="Save a backup of this project to your Google Drive">Back up to Google Drive…</button>
       {file.name && (
         <label className="menu-check keep-open" onMouseDown={(e) => e.stopPropagation()}>
           <input type="checkbox" checked={file.autosave} onChange={(e) => void setFileAutosave(e.target.checked)} /> Autosave to {file.name}
