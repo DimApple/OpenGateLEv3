@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.29
+
+- **Screenplay paste keeps the line type you're on:** pasting plain text, text from other apps (Google Docs, Word, web pages), or part of a single copied line no longer turns the line into a Scene Heading — it takes the type of the line the cursor is on (multi-line pastes become lines of that type). Copying several whole lines inside Open Gate still keeps each line's own type (`src/script/paste.ts`, `ScriptEditor.tsx`; `src/scriptPaste.test.ts`).
+
 ## Levi Edition 1.1.0-alpha.28
 
 - **OpenPlot Lighting Studio overhaul (Shot Designer):**

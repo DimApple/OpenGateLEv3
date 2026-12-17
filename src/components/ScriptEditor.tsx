@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { EditorView } from 'prosemirror-view';
 import type { EditorState } from 'prosemirror-state';
 import { session } from '../script/session';
+import { pasteProps } from '../script/paste';
 import { canWrite } from '../sync/state';
 import { useStore } from '../store/project';
 import { useTabLock } from '../store/tabLock';
@@ -153,6 +154,8 @@ export function ScriptEditor({ className, onState, onClickElement, onClickShot, 
       handleDOMEvents: {
         blur: () => { setSuggestSync(null); return false; },
       },
+      // Pasting keeps the line type you're on (see script/paste.ts).
+      ...pasteProps,
       handleClickOn: (_v, _pos, _node, _np, event) => {
         const t = event.target as HTMLElement;
         const tag = t.closest('[data-element-id]') as HTMLElement | null;
