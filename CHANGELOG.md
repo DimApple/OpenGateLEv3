@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **OpenPlot Lighting Studio overhaul (Shot Designer):**
+  - Redesigned the Shot Designer into a collapsible 3-pane studio with an **Add | Layers** left rail, interactive top-down canvas with zoom/Fit, View options, bottom status bar, and contextual right inspector across all 6 built-in OpenGate themes.
+  - Added a curated film lighting fixture library (COB/Monolight, LED Panels & Mats, RGB/Pixel Tubes, Tungsten Fresnels & HMIs, Practicals & Bounce) with Beam Modifiers (`Dome / Softbox`, `Octabox`, `Lantern`, `Fresnel Lens`, `Strip Bank`, `Barndoors`, `Snoot`, `Parabolic`), Diffusion steps, Eggcrate/Grid, Mount/Stand presets, Dimmer %, and Kelvin/gel tinting.
+  - Upgraded floor-plan light beams to feathered radial gradients with real-time shadow clipping from walls, shut doors, **Blackout** windows, and **Grip & Ragging** blockers (Neg Fill, Solid Flags, Bounce Boards) plus **Camera Support** rigs synced automatically into the Gear Manifest.
+  - Added architectural top-down SVG symbols (fixtures + modifiers, grip flags/silks/C-stands, dollies/tracks/jibs, 18 room furniture presets), a **Day / Night** canvas ambience toggle for low-key lighting setups, Layer visibility eye controls, Wall Length dimensions, Compass overlay, Quick Room builder (`R`), interactive Measure tool (`M`), and schema v13 backward-compatible project fields.
+
 ## Levi Edition 1.1.0-alpha.27
 
 - **Google Drive cloud backup & restore:** Users can connect their own Google Drive account (using Google's narrow `drive.file` permission, direct from the browser with zero OpenGate server) from the Home screen, **Settings → Data & backups**, or **File → Back up to Google Drive…**. Saves `.opengate` project bundles and a standalone Office archive into `My Drive / OpenGate Backups`, skips unchanged projects, warns before overwriting newer Drive or local copies, supports **Restore as copy** / **Replace local**, and offers optional background auto-backup (15s after saving) while signed in.

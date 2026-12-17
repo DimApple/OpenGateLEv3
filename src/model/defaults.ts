@@ -4,7 +4,7 @@ import { newId } from './ids';
 import { newBudget } from '../budget/accounts';
 import { addDays, dateRange, todayISO } from './dates';
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 
 /** Industry-standard breakdown categories and their conventional highlight colors. */
 export const DEFAULT_CATEGORIES: Category[] = [

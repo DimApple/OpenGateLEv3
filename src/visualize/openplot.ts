@@ -43,12 +43,13 @@ export function placedSetElements(set: PlanSet | undefined, moved?: ShotDiagram[
 }
 
 /** A copy of a diagram for another shot: new ids, cameras belong to the new shot, moved furniture kept. */
-export function copyDiagram(src: Pick<ShotDiagram, 'elements' | 'moved' | 'doors'> | undefined, shotId: Id | undefined): ShotDiagram {
+export function copyDiagram(src: Pick<ShotDiagram, 'elements' | 'moved' | 'doors' | 'ambience'> | undefined, shotId: Id | undefined): ShotDiagram {
   const elements = (src?.elements ?? []).map((e) => ({ ...clone(e), id: newId(), ...(e.kind === 'camera' ? { shotId } : {}) }));
   return {
     elements,
     ...(src?.moved && Object.keys(src.moved).length ? { moved: clone(src.moved) } : {}),
     ...(src?.doors && Object.keys(src.doors).length ? { doors: { ...src.doors } } : {}),
+    ...(src?.ambience ? { ambience: src.ambience } : {}),
   };
 }
 
@@ -138,7 +139,9 @@ export function footprint(e: PlanElement): number {
   switch (e.kind) {
     case 'actor': return actorSize(e) / 2;
     case 'camera': return 1;
-    case 'light': return 0.6;
+    case 'light': return 0.65;
+    case 'grip':
+    case 'support': return Math.min(Math.max(e.w ?? 2, e.h ?? 1.5) / 2, 1.8);
     case 'text': return 0;
     default: return Math.max(e.w ?? 3, e.h ?? 0.5) / 2;
   }

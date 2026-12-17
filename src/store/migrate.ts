@@ -96,6 +96,12 @@ export const MIGRATIONS: Migration[] = [
     // A new optional `email` on crew members (cast and contacts already had one). Nothing to convert.
     up: () => {},
   },
+  {
+    to: 13,
+    label: 'OpenPlot lighting studio fields',
+    // New optional lighting, grip, support, window, preset, and shot ambience fields on diagrams.
+    up: () => {},
+  },
 ];
 
 /** The format version a saved project says it has (0 when unknown, e.g. very old files). */

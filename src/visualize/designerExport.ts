@@ -16,7 +16,7 @@ function dataUrl(blob: Blob): Promise<string> {
 }
 export async function designerPng(source: SVGSVGElement, background: Blob | null | Promise<Blob | null>, includeGrid = false): Promise<Blob> {
   const clone = source.cloneNode(true) as SVGSVGElement;
-  clone.querySelectorAll('.grid, .scale-bar, .rot-handle, .size-handle, .dist, .measure, .draw-preview, .draw-dot, .draw-size').forEach((el) => el.remove());
+  clone.querySelectorAll('.grid, .scale-bar, .rot-handle, .size-handle, .dist, .measure, .op-measure-live, .draw-preview, .draw-dot, .draw-size').forEach((el) => el.remove());
   clone.querySelectorAll('.sel').forEach((el) => el.classList.remove('sel'));
   const bg = clone.querySelector<SVGImageElement>('image.bg');
   const backgroundBlob = await background;
@@ -45,8 +45,9 @@ export async function designerPng(source: SVGSVGElement, background: Blob | null
     clone.querySelectorAll('text').forEach((el) => { el.style.fontFamily = 'Arial, sans-serif'; });
     const bounds = clone.getBBox();
     frame = exportFrame(bounds);
-    // Resolve theme variables and inherited styles before the SVG leaves the document.
+    // Resolve theme variables and inherited styles before the SVG leaves the document (skip gradient/filter defs).
     clone.querySelectorAll<SVGElement>('*').forEach((el) => {
+      if (el.tagName.toLowerCase() === 'defs' || el.closest('defs')) return;
       const style = getComputedStyle(el);
       for (const prop of paint) el.style.setProperty(prop, style.getPropertyValue(prop));
     });

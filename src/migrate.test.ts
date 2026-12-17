@@ -267,6 +267,15 @@ describe('step 12: crew email addresses', () => {
   });
 });
 
+describe('step 13: OpenPlot lighting studio fields', () => {
+  it('preserves existing diagrams when adding optional OpenPlot studio fields', () => {
+    const p = { ...json(buildSampleProduction()), schemaVersion: 12 };
+    const out = structuredClone(p);
+    step(13).up(out);
+    expect(out).toEqual(p);
+  });
+});
+
 describe('a project saved by a newer version of the app', () => {
   it('keeps its version number and the data this version does not understand', () => {
     const newer = { ...json(buildSampleProduction()), schemaVersion: SCHEMA_VERSION + 3, lightingSetups: [{ id: 'x', name: 'Night key' }] };

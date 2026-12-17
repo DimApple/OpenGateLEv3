@@ -1,8 +1,9 @@
-import { beamPoints, doorClosedPath, doorSwingPath, furniturePath, lightStops, sightReach } from './planShapes';
+import { beamPoints, beamStops, doorClosedPath, doorSwingPath, furniturePath, lightStops, sightReach } from './planShapes';
 import { actorColor, actorSize, footprint, placeLabels } from './openplot';
 import type { PlanElement, Project, ScenePlan } from '../model/types';
 import { getMedia } from '../store/media';
-import { fovDeg, kelvinColor, sensorOf } from './plan';
+import { effectiveLight } from './fixtures';
+import { fovDeg, sensorOf } from './plan';
 
 // The Shot Designer's top-down plan as a print-friendly picture, for a storyboard panel's set plan
 // box: one camera highlighted (at the start, a move point or the end of its move), the others dimmed.
@@ -29,6 +30,7 @@ function at(el: PlanElement, pos: number): { x: number; y: number; rot: number }
 export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: 'ft' | 'm' = 'ft', colors: Pick<Project, 'characterColors'> = {}, frame: { pad?: number; aspect?: number; floor?: FloorUnder; fitFloor?: boolean } = {}): { svg: string; w: number; h: number } {
   const els = plan.elements;
   const { walls, openings } = lightStops(els);
+  const { walls: beamWalls, openings: beamOpenings } = beamStops(els);
   // The floor plan is framed whole only when asked (the set's page) or when nothing is drawn; otherwise the
   // picture stays on what's drawn and the floor plan shows underneath as far as the frame reaches.
   const fl = frame.floor;
@@ -53,7 +55,7 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
   // Where each thing is drawn (actors and the highlighted camera at this move position), and its label beside it, clear of the rest.
   const shown = (e: PlanElement) => (e.kind === 'actor' ? at(e, e.path?.length ? Math.min(pos, e.path.length) : 0) : e.kind === 'camera' && e.id === cameraId ? at(e, pos) : e);
   const camText = (e: PlanElement) => `${e.label.replace(/^Camera\s+/i, '')} · ${e.focal ?? 35}mm`;
-  const textOf = (e: PlanElement) => (e.kind === 'camera' ? camText(e) : e.kind === 'wall' || e.kind === 'light' || e.kind === 'text' ? '' : e.label);
+  const textOf = (e: PlanElement) => (e.hideLabel ? '' : e.kind === 'camera' ? camText(e) : e.kind === 'wall' || e.kind === 'light' || e.kind === 'text' ? '' : e.label);
   const LS = Math.max(0.5, Math.min(1.2, W / 30)); // label size follows the drawing's size, so a small room isn't all text
   const spots = placeLabels(els.filter((e) => textOf(e)).map((e) => { const q = shown(e); return { id: e.id, x: q.x, y: q.y, r: footprint(e), text: textOf(e) }; }), LS);
   const spotLabel = (e: PlanElement, color = INK, size = LS) => {
@@ -65,20 +67,30 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
   for (const e of els) {
     if (e.kind === 'wall' || e.kind === 'door' || e.kind === 'window' || e.kind === 'prop') {
       const w = e.w ?? 3, h = e.h ?? 0.5;
-      const fill = e.kind === 'wall' ? INK : e.kind === 'window' ? '#93c5fd' : '#d1d5db';
+      const fill = e.kind === 'wall' ? INK : e.kind === 'window' ? (e.windowDiff === 'Blackout' ? '#1f2937' : '#93c5fd') : '#d1d5db';
       const outline = e.kind === 'prop' ? `<path d="${furniturePath(e)}" fill="${fill}" stroke="${INK}" stroke-width="0.05"/>` : `<rect x="${e.x - w / 2}" y="${e.y - h / 2}" width="${w}" height="${h}" fill="${fill}" stroke="${INK}" stroke-width="0.05"/>`;
       const swing = e.kind !== 'door' ? ''
         : e.closed ? `<path d="${doorClosedPath(e)}" fill="none" stroke="${INK}" stroke-width="0.14"/>`
         : `<path d="${doorSwingPath(e)}" fill="none" stroke="${INK}" stroke-width="0.05" stroke-dasharray="0.3 0.2"/>`;
       out.push(`<g transform="rotate(${e.rot} ${e.x} ${e.y})">${outline}${swing}</g>`);
       if (e.kind !== 'wall') spotLabel(e, '#4b5563', LS * 0.9);
+    } else if (e.kind === 'grip') {
+      const w = e.w ?? 4, h = e.h ?? 0.35;
+      const fill = e.gripRole === 'diffuse' ? '#e2e8f0' : e.gripRole === 'bounce' ? '#fef08a' : (e.color ?? '#18181b');
+      out.push(`<g transform="rotate(${e.rot} ${e.x} ${e.y})"><rect x="${e.x - w / 2}" y="${e.y - h / 2}" width="${w}" height="${h}" fill="${fill}" fill-opacity="${e.gripRole === 'diffuse' ? 0.55 : 0.9}" stroke="${INK}" stroke-width="0.06"/></g>`);
+      spotLabel(e, '#4b5563', LS * 0.85);
+    } else if (e.kind === 'support') {
+      const w = e.w ?? 4.5, h = e.h ?? 2.6;
+      out.push(`<g transform="rotate(${e.rot} ${e.x} ${e.y})"><rect x="${e.x - w / 2}" y="${e.y - h / 2}" width="${w}" height="${h}" rx="0.2" fill="#475569" fill-opacity="0.25" stroke="${INK}" stroke-width="0.06" stroke-dasharray="0.25 0.15"/></g>`);
+      spotLabel(e, '#4b5563', LS * 0.85);
     }
   }
   for (const e of els.filter((x) => x.kind === 'light')) {
-    const c = kelvinColor(e.kelvin);
-    const beam = beamPoints(e, e.rot, 60, 8, walls, openings).map((q) => `${q.x},${q.y}`).join(' ');
-    out.push(`<polygon points="${beam}" fill="${c}" fill-opacity="0.25"/>`);
-    out.push(`<circle cx="${e.x}" cy="${e.y}" r="0.6" fill="${c}" stroke="${INK}" stroke-width="0.08"/>`);
+    const eff = effectiveLight(e);
+    const beam = beamPoints(e, e.rot, eff.spread, eff.range, beamWalls, beamOpenings).map((q) => `${q.x},${q.y}`).join(' ');
+    const op = Number((0.12 + 0.22 * (eff.intensity / 100)).toFixed(2));
+    out.push(`<polygon points="${beam}" fill="${eff.color}" fill-opacity="${op}"/>`);
+    out.push(`<circle cx="${e.x}" cy="${e.y}" r="0.6" fill="${eff.color}" stroke="${INK}" stroke-width="0.08"/>`);
   }
   for (const e of els.filter((x) => x.path?.length)) {
     const mine = e.id === cameraId;

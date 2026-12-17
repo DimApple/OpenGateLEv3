@@ -1,1210 +1,2311 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { designerPng } from '../../visualize/designerExport';
-import { download, safeName } from '../../io/files';
-import { planPng, scaleBar } from '../../visualize/planImage';
-import { shotPlansPdf, type PlanPage } from '../../pdf/shotPlansPdf';
-import { NumberInput, useUnits } from '../../components/NumberInput';
-import { showDistance, storeDistance } from '../../model/units';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Draft } from 'immer';
+import type {
+  DerivedScene,
+  PlanElement,
+  PlanElementKind,
+  PlanKey,
+  PlanSet,
+  Project,
+  ScenePlan,
+  ShotDiagram,
+} from '../../model/types';
+import { newId } from '../../model/ids';
+import { showDistance, storeDistance } from '../../model/units';
 import { useDerived, useProject, useStore } from '../../store/project';
-import type { DerivedScene, PlanElement, PlanElementKind, PlanSet, Project, ScenePlan, Shot, ShotDiagram } from '../../model/types';
+import { getMedia, putMedia, useMediaUrl } from '../../store/media';
+import { canEdit, useSync } from '../../sync/state';
 import { sceneCast } from '../../script/derive';
 import { sceneLocation } from '../../schedule/callsheet';
-import { getMedia, putMedia, useMediaUrl } from '../../store/media';
-import { prepareImage } from '../storyboard/images';
-import { isPdf, pdfFirstPageImage } from '../../io/pdfImage';
-import { blankShot } from '../ShotsTab';
-import { FOCALS, KIND_LABEL, LIGHT_TYPES, SENSORS, fovDeg, kelvinColor, newElement, newPlan, sensorOf, shotTypeFor, syncMoveFrames } from '../../visualize/plan';
-import { DOOR_HINGES, FURNITURE_SHAPES, doorClosedPath, doorSwingPath, lightStops, furniturePath, beamPoints, isSized, nearestCorner, resizeTo, roomWalls, sightReach, snapIntoWall, snapWallLength, snapWallMove, wallBetween } from '../../visualize/planShapes';
-import { actorColor, actorSize, characterKey, copyDiagram, diagramOf, footprint, storyboardPlan, isFurniture, newSet, nextCharacterColor, placeLabels, placedSetElements, planOf, setById, setNameFrom, type LabelSpot } from '../../visualize/openplot';
-import { ColorMixer } from '../../components/ColorMixer';
-import { newId } from '../../model/ids';
 import { syncPlanGear } from '../../budget/gear';
+import { download, safeName } from '../../io/files';
+import { isPdf, pdfFirstPageImage } from '../../io/pdfImage';
+import { prepareImage } from '../storyboard/images';
+import { blankShot } from '../ShotsTab';
+import { shotPlansPdf, type PlanPage } from '../../pdf/shotPlansPdf';
+import { designerPng } from '../../visualize/designerExport';
+import { planPng, scaleBar } from '../../visualize/planImage';
+import {
+  KIND_LABEL,
+  fovDeg,
+  newElement,
+  newPlan,
+  newPresetElement,
+  nextCameraLetter,
+  sensorOf,
+  shotTypeFor,
+  syncMoveFrames,
+} from '../../visualize/plan';
+import {
+  actorColor,
+  actorSize,
+  characterKey,
+  copyDiagram,
+  diagramOf,
+  footprint,
+  isFurniture,
+  newSet,
+  nextCharacterColor,
+  placeLabels,
+  placedSetElements,
+  planOf,
+  setById,
+  setNameFrom,
+  storyboardPlan,
+} from '../../visualize/openplot';
+import {
+  beamPoints,
+  beamStops,
+  doorClosedPath,
+  doorSwingPath,
+  isSized,
+  lightStops,
+  nearestCorner,
+  resizeTo,
+  roomWalls,
+  sightReach,
+  snapIntoWall,
+  snapWallLength,
+  snapWallMove,
+  wallBetween,
+  wallLengthFt,
+} from '../../visualize/planShapes';
+import { effectiveLight } from '../../visualize/fixtures';
+import {
+  GripSymbolGraphic,
+  LightSymbolGraphic,
+  PropSymbolGraphic,
+  SupportSymbolGraphic,
+} from '../../visualize/planSymbols';
+import { useUnits } from '../../components/NumberInput';
 import { openActions } from '../../components/ActionSheet';
 import { askConfirm, askText } from '../../components/dialogs';
 import { Empty, Modal, toast } from '../../components/common';
-import { More } from '../../components/More';
-import { Hint } from '../../components/Hint';
-import { canEdit, useSync } from '../../sync/state';
+import { MoreMenu } from '../../components/More';
+import { usePhone } from '../../ui/responsive';
 import { isPalm, notePointer } from '../../ui/pen';
-import { RefLink } from '../ReferenceTab';
+import { OpenPlotPalette, layerOf, type CanvasMode, type LayerKey, type PaletteTab } from './OpenPlotPalette';
+import { OpenPlotInspector, SetPanel, ShotPanel } from './OpenPlotInspector';
 
-// OpenPlot (the Shot Designer, extended): a top-down plan in feet. A scene is played in a *set* (the
-// room, drawn once on the Set tab: walls, doors, windows, labels, a floor plan underneath, and where the
-// furniture starts), and every *shot* has its own diagram on top of it: cameras with lens-accurate
-// angles of view, lights, actors and props. Any shot can move the set's furniture for itself. Shot tabs
-// are the Shot List's shots; cameras and lights fill the gear manifest.
+interface Pt { x: number; y: number }
+interface ViewBox { x: number; y: number; w: number; h: number }
 
-const SET_KINDS_ADD: PlanElementKind[] = ['door', 'window', 'prop', 'wall', 'text'];
-const SHOT_KINDS_ADD: PlanElementKind[] = ['actor', 'camera', 'light', 'prop', 'text'];
-const CONE = 28; // feet the angle-of-view cone is drawn out to
-const DRAG_KIND = 'application/x-opengate-plan-kind';
+const DEFAULT_VB: ViewBox = { x: -12, y: -9, w: 36, h: 24 };
+const snapFt = (n: number, on: boolean) => (on ? Math.round(n * 2) / 2 : Math.round(n * 10) / 10);
+const degBetween = (a: Pt, b: Pt) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+const cleanSvgId = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '');
 
-type View = { x: number; y: number; w: number };
-type Pt = { x: number; y: number };
-/** Drawing walls: a room (drag a rectangle) or walls corner by corner (click each corner). */
-type Draw = { mode: 'room' | 'walls'; a?: Pt; pts?: Pt[]; hover?: Pt };
-type DragKind = 'move' | 'rotate' | 'key' | 'pan' | 'bg' | 'length' | 'depth' | 'size';
-const coarsePointer = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
-/** 'set', 'scene' (the scene's drawing from before shots had their own) or a shot id. */
-type Tab = string;
+type DragState =
+  | { kind: 'pan'; startClient: Pt; startVb: ViewBox }
+  | { kind: 'el'; id: string; source: 'set' | 'shot'; offset: Pt; movedProp: boolean }
+  | { kind: 'rot'; id: string; source: 'set' | 'shot'; center: Pt }
+  | { kind: 'size'; id: string; source: 'set' | 'shot'; side: 'length' | 'depth'; orig: { x: number; y: number; w: number; h: number; rot: number } }
+  | { kind: 'key'; id: string; index: number }
+  | { kind: 'bg'; startPt: Pt; startPos: Pt }
+  | { kind: 'wall'; a: Pt; b: Pt }
+  | { kind: 'measure'; a: Pt; b: Pt };
 
-const kindName = (k: PlanElementKind, onSet: boolean) => (onSet && k === 'prop' ? 'Furniture' : KIND_LABEL[k]);
-
-/** The next free shot number in a scene: 17A, 17B… skipping ones already used. */
-function nextShotNumber(sceneNo: string, used: string[]): string {
-  const taken = new Set(used.map((x) => x.trim().toUpperCase()));
-  for (let i = 0; i < 26 * 27; i++) {
-    const l = i < 26 ? String.fromCharCode(65 + i) : String.fromCharCode(64 + Math.floor(i / 26)) + String.fromCharCode(65 + (i % 26));
-    if (!taken.has(`${sceneNo}${l}`.toUpperCase())) return `${sceneNo}${l}`;
-  }
-  return `${sceneNo}-${used.length + 1}`;
-}
+type DragUndoSnapshot =
+  | {
+      kind: 'el';
+      id: string;
+      source: 'set' | 'shot';
+      label: string;
+      before: { x: number; y: number; rot: number; w?: number; h?: number; path?: PlanKey[] };
+    }
+  | {
+      kind: 'furniture';
+      id: string;
+      label: string;
+      before: { x: number; y: number; rot: number };
+      hadMoved: boolean;
+    }
+  | {
+      kind: 'bg';
+      label: string;
+      before: { x: number; y: number };
+    };
 
 export function ShotDesignerTab() {
-  const distance = useUnits().distance;
   const p = useProject();
   const d = useDerived();
   const update = useStore((s) => s.update);
-  useSync((s) => s.write);
+  useSync();
   const ro = !canEdit('plans');
+  const phone = usePhone();
+  const dist = useUnits().distance;
+
+  if (!d.scenes.length) {
+    return (
+      <Empty title="No scenes yet">
+        <p className="muted">Write or import a script, then block each scene here.</p>
+      </Empty>
+    );
+  }
+
+  return <ShotDesignerStudio p={p} d={d} update={update} ro={ro} phone={phone} dist={dist} />;
+}
+
+function ShotDesignerStudio({
+  p,
+  d,
+  update,
+  ro,
+  phone,
+  dist,
+}: {
+  p: Project;
+  d: { scenes: DerivedScene[]; sceneById: Map<string, DerivedScene> };
+  update: (recipe: (draft: Draft<Project>) => void, label?: string | null) => void;
+  ro: boolean;
+  phone: boolean;
+  dist: 'ft' | 'm';
+}) {
   const [sceneId, setSceneId] = useState<string>(() => d.scenes[0]?.id ?? '');
-  const scene = d.sceneById.get(sceneId) ?? d.scenes[0];
-  const plan = planOf(p, scene?.id);
-  const sceneShots = useMemo(() => p.shots.filter((s) => s.sceneId === scene?.id).sort((a, b) => a.order - b.order), [p.shots, scene?.id]);
-  // A scene without a set of its own uses a set of the same name, if there is one (drawn once, shared).
-  const autoSet = !plan?.setId && scene ? (p.sets ?? []).find((s) => s.name.trim().toLowerCase() === setNameFrom(scene.set).toLowerCase()) : undefined;
-  const set = setById(p, plan?.setId) ?? autoSet;
+  const scene = useMemo(
+    () => d.sceneById.get(sceneId) ?? d.scenes[0],
+    [d.sceneById, d.scenes, sceneId],
+  );
+  useEffect(() => {
+    if (scene && scene.id !== sceneId) setSceneId(scene.id);
+  }, [scene, sceneId]);
 
-  const defaultTab = (): Tab => sceneShots[0]?.id ?? (plan?.elements.length ? 'scene' : 'set');
-  const [tabState, setTab] = useState<Tab>(defaultTab);
-  const tab: Tab = tabState === 'set' || (tabState === 'scene' && plan?.elements.length) || sceneShots.some((s) => s.id === tabState) ? tabState : defaultTab();
-  const onSet = tab === 'set', onScene = tab === 'scene';
-  const shot = sceneShots.find((s) => s.id === tab);
-  const found = shot ? diagramOf(p, shot.id, plan) : undefined;
-  /** What this tab edits. */
-  const own: PlanElement[] = onSet ? set?.elements ?? [] : onScene ? plan?.elements ?? [] : found?.diagram.elements ?? [];
-  /** The set, shown under a shot (with that shot's furniture moves). */
-  const backdrop: PlanElement[] = onSet ? [] : placedSetElements(set, shot ? found?.diagram.moved : undefined, shot ? found?.diagram.doors : undefined);
-  const movable = (el: PlanElement) => !!shot && isFurniture(el);
-  const bgId = set?.backgroundId ?? plan?.backgroundId;
-  const bgWidth = (set?.backgroundId ? set.bgWidth : plan?.bgWidth) ?? 40;
-  const bgOpacity = (set?.backgroundId ? set.bgOpacity : plan?.bgOpacity) ?? 0.6;
-  const bgX = set?.backgroundId ? set.bgX ?? 0 : 0, bgY = set?.backgroundId ? set.bgY ?? 0 : 0;
+  const shots = useMemo(() => (p.shots ?? []).filter((s) => s.sceneId === scene.id), [p.shots, scene.id]);
+  const [shotId, setShotId] = useState<string>('');
+  const [layer, setLayer] = useState<'shot' | 'set' | 'scene'>('shot');
+
+  useEffect(() => {
+    if (layer === 'shot') {
+      if (!shots.length) setShotId('');
+      else if (!shots.some((s) => s.id === shotId)) setShotId(shots[0].id);
+    }
+  }, [shots, shotId, layer]);
+
+  const plan = useMemo(() => planOf(p, scene.id), [p, scene.id]);
+  const set = useMemo(() => (plan?.setId ? setById(p, plan.setId) : undefined), [p, plan?.setId]);
+  const activeShot = useMemo(() => shots.find((s) => s.id === shotId) ?? shots[0], [shots, shotId]);
+  const foundDiagram = useMemo(
+    () => (activeShot ? diagramOf(p, activeShot.id, plan) : undefined),
+    [p, activeShot, plan],
+  );
+  const diagram = foundDiagram?.diagram;
+  const onSet = layer === 'set';
+  const onSceneLegacy = layer === 'scene';
+
+  // Studio panels & canvas tool state
+  const [leftOpen, setLeftOpen] = useState(!phone);
+  const [paletteTab, setPaletteTab] = useState<PaletteTab>('add');
+  const [rightOpen, setRightOpen] = useState(!phone);
+  const [mode, setMode] = useState<CanvasMode>('select');
+  const [hiddenLayers, setHiddenLayers] = useState<Set<LayerKey>>(() => new Set());
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedSource, setSelectedSource] = useState<'set' | 'shot'>('shot');
+  const [movePos, setMovePos] = useState(0);
+
+  // Canvas View Options
+  const [showBeams, setShowBeams] = useState(true);
+  const [showGrid, setShowGrid] = useState(true);
+  const [snap, setSnap] = useState(true);
+  const [showSpecs, setShowSpecs] = useState(true);
+  const [showWallDims, setShowWallDims] = useState(true);
+  const [showCompass, setShowCompass] = useState(true);
+
+  // Day/Night canvas ambience (persisted on ShotDiagram or ScenePlan; default Day)
+  const ambience: 'day' | 'night' = onSet
+    ? (plan?.ambience ?? 'day')
+    : (diagram?.ambience ?? plan?.ambience ?? 'day');
+
+  // Room builder modal & New shot modal
+  const [roomModalOpen, setRoomModalOpen] = useState(false);
+  const [roomW, setRoomW] = useState(18);
+  const [roomH, setRoomH] = useState(14);
+  const [newShotOpen, setNewShotOpen] = useState(false);
+  const [newShotNum, setNewShotNum] = useState('');
+  const [copyShotFrom, setCopyShotFrom] = useState('');
+
+  // Floor plan measurement / move state
+  const [measuringBg, setMeasuringBg] = useState(false);
+  const [bgMeasurePts, setBgMeasurePts] = useState<Pt[]>([]);
   const [movingBg, setMovingBg] = useState(false);
+  const [liveMeasure, setLiveMeasure] = useState<{ a: Pt; b: Pt } | null>(null);
+  const [wallPreview, setWallPreview] = useState<{ a: Pt; b: Pt } | null>(null);
 
-  const [sel, setSel] = useState<string | null>(null);
-  const [view, setView] = useState<View>({ x: -4, y: -4, w: 44 });
-  const svg = useRef<SVGSVGElement>(null);
-  const [drag, setDrag] = useState<null | { kind: DragKind; id?: string; key?: number; start: { x: number; y: number }; orig: { x: number; y: number; rot: number; w?: number; h?: number }; moved: boolean }>(null);
-  const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const press = useRef<ReturnType<typeof setTimeout>>();
-  const pinch = useRef<{ d0: number; w0: number } | null>(null);
+  // SVG viewport state
+  const [vb, setVb] = useState<ViewBox>(DEFAULT_VB);
+  const zoomPct = Math.round((DEFAULT_VB.w / Math.max(1, vb.w)) * 100);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const bgInputRef = useRef<HTMLInputElement>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const dragUndoRef = useRef<DragUndoSnapshot | null>(null);
+  const pinchRef = useRef<{ dist: number; vb: ViewBox } | null>(null);
+  const touchPtsRef = useRef<Map<number, Pt>>(new Map());
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [hasDragged, setHasDragged] = useState(false);
+
+  // Clear selection when switching scene or shot
+  useEffect(() => {
+    setSelectedId(null);
+    setMovePos(0);
+    setLiveMeasure(null);
+    setWallPreview(null);
+  }, [scene.id, shotId, layer]);
+
+  const bgId = set?.backgroundId ?? plan?.backgroundId;
+  const bgWidth = set?.bgWidth ?? plan?.bgWidth ?? 40;
+  const bgOpacity = set?.bgOpacity ?? plan?.bgOpacity ?? 0.6;
+  const bgPos = {
+    x: set?.bgX ?? 0,
+    y: set?.bgY ?? 0,
+  };
   const bgUrl = useMediaUrl(bgId);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [exporting, setExporting] = useState(false);
-  const [measure, setMeasure] = useState<null | { a?: { x: number; y: number }; b?: { x: number; y: number } }>(null);
-  const [adding, setAdding] = useState<null | { from: string }>(null);
-  const [draw, setDraw] = useState<Draw | null>(null);
-  // Feet per screen pixel: labels, handles and lines keep one size on screen whatever the zoom.
-  const [pxWide, setPxWide] = useState(900);
-  const u = view.w / Math.max(100, pxWide);
-  const coarse = useMemo(coarsePointer, []);
+  const [bgAspect, setBgAspect] = useState(0.75);
+  useEffect(() => {
+    if (!bgUrl) return;
+    const img = new Image();
+    img.onload = () => {
+      if (img.naturalWidth > 0) setBgAspect(img.naturalHeight / img.naturalWidth);
+    };
+    img.src = bgUrl;
+  }, [bgUrl]);
 
-  const all = [...backdrop, ...own];
-  const exportPng = async (grid: boolean) => {
-    if (!svg.current || (!all.length && !bgId)) { toast('Add content to the plan before exporting.'); return; }
-    const source = svg.current;
-    setExporting(true);
-    try {
-      if (bgId && !bgUrl) throw new Error('Wait for the floor plan to load before exporting.');
-      const background = bgId ? getMedia(bgId).then((b) => { if (!b) throw new Error('The floor plan is unavailable.'); return b; }) : null;
-      const blob = await designerPng(source, background, grid);
-      const what = shot ? `Shot ${safeName(shot.shotNumber)}` : onSet ? `Set ${safeName(set?.name ?? '')}` : `Scene ${safeName(scene?.number ?? '')}`;
-      download(`${safeName(p.title)} - ${what} - shot design.png`, blob);
-    } catch (err) { toast((err as Error).message); }
-    finally { setExporting(false); }
-  };
+  // Elements visible on current layer
+  const setPlaced = useMemo(() => {
+    if (!set) return [] as PlanElement[];
+    return onSet ? set.elements : placedSetElements(set, diagram?.moved, diagram?.doors);
+  }, [set, diagram, onSet]);
 
-  /** The scene's shot plans as a PDF: the set, then a page per shot. */
-  const printPlans = async () => {
-    if (!scene) return;
-    setExporting(true);
-    try {
-      const toUrl = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(new Error('Could not draw the plan.')); r.readAsDataURL(b); });
-      const picture = async (pl: ScenePlan, fitFloor = false) => {
-        if (!pl.elements.length && !pl.backgroundId) return undefined;
-        const blob = await planPng(pl, undefined, 0, 2000, distance, p, { pad: 2.5, aspect: 1.1, fitFloor }); // about the shape of the box on the page
-        const img = await createImageBitmap(blob);
-        return { data: await toUrl(blob), w: img.width, h: img.height };
-      };
-      const pages: PlanPage[] = [];
-      const name = (e: PlanElement, onSetPage = false) => e.label || kindName(e.kind, onSetPage);
-      if (set && (set.elements.length || set.backgroundId)) {
-        const furn = set.elements.filter(isFurniture);
-        pages.push({
-          title: `Set: ${set.name}`, facts: [p.locations.find((l) => l.id === set.locationId)?.setName ?? ''].filter(Boolean),
-          lists: [{ head: 'Furniture', items: furn.map((e) => name(e, true)) }, { head: 'Doors and windows', items: set.elements.filter((e) => e.kind === 'door' || e.kind === 'window').map((e) => name(e, true)) }],
-          image: await picture({ ...newPlan(scene.id), elements: set.elements, backgroundId: set.backgroundId, bgWidth: set.bgWidth, bgOpacity: set.bgOpacity, ...(set.bgX || set.bgY ? { bgX: set.bgX ?? 0, bgY: set.bgY ?? 0 } : {}) } as ScenePlan, true),
-        });
-      }
-      for (const s of sceneShots) {
-        const pic = storyboardPlan(p, s);
-        const dg = diagramOf(p, s.id, plan)?.diagram;
-        const els = dg?.elements ?? [];
-        const cams = els.filter((e) => e.kind === 'camera'), actors = els.filter((e) => e.kind === 'actor');
-        pages.push({
-          title: `Shot ${s.shotNumber}`, facts: [s.shotType, s.lens, s.move].filter(Boolean), note: s.name || s.action || undefined,
-          lists: [
-            { head: 'Cameras', items: cams.map((c) => `${c.label} · ${c.focal ?? 35}mm${c.path?.length ? ` · moves (${c.path.length} point${c.path.length > 1 ? 's' : ''})` : ''}`) },
-            { head: 'Actors', items: actors.map((a) => `${a.label || 'Actor'}${cams[0] ? ` · ${fmtDist(Math.hypot(a.x - cams[0].x, a.y - cams[0].y), distance)} from ${cams[0].label.replace(/^Camera\s+/i, 'cam ')}` : ''}`) },
-            { head: 'Lights', items: els.filter((e) => e.kind === 'light').map((l) => `${l.lightType ?? 'Light'}${l.kelvin ? ` · ${l.kelvin}K` : ''}${l.label && l.label !== 'Light' ? ` · ${l.label}` : ''}`) },
-            { head: 'Props', items: els.filter((e) => e.kind === 'prop').map((e) => name(e)) },
-            { head: 'Furniture moved', items: (set?.elements ?? []).filter((e) => dg?.moved?.[e.id]).map((e) => name(e, true)) },
-            { head: 'Doors', items: (set?.elements ?? []).filter((e) => e.kind === 'door' && dg?.doors && e.id in dg.doors).map((e) => `${name(e, true)} · ${dg!.doors![e.id] ? 'closed' : 'open'}`) },
-          ],
-          image: pic ? await picture(pic.plan) : undefined,
-        });
-      }
-      if (!pages.length) { toast('Draw the set or a shot first.'); return; }
-      download(`${safeName(p.title)} - Scene ${safeName(scene.number)} shot plans.pdf`, shotPlansPdf(p.title, `Scene ${scene.number}. ${scene.heading}`, pages).output('blob'));
-    } catch (err) { toast((err as Error).message || 'Could not make the PDF.'); }
-    finally { setExporting(false); }
-  };
+  const shotElements = useMemo(() => {
+    if (onSet) return [] as PlanElement[];
+    if (onSceneLegacy) return plan?.elements ?? [];
+    return diagram?.elements ?? [];
+  }, [onSet, onSceneLegacy, plan?.elements, diagram?.elements]);
 
-  /** Frames everything on the plan (or a default 40-foot area when it's empty). */
-  const fit = (els = all, asp = aspectRef.current) => {
-    const pts = els.flatMap((e) => [{ x: e.x, y: e.y }, ...(e.path ?? [])]);
-    if (!pts.length) { setView({ x: -4, y: -4, w: bgId ? bgWidth + 8 : 44 }); return; }
-    const xs = pts.map((q) => q.x), ys = pts.map((q) => q.y);
-    const x0 = Math.min(...xs) - 6, x1 = Math.max(...xs) + 6, y0 = Math.min(...ys) - 6, y1 = Math.max(...ys) + 6;
-    const w = Math.max(16, x1 - x0, (y1 - y0) / asp);
-    setView({ x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - (w * asp) / 2, w });
-  };
-  const aspectRef = useRef(0.7);
-  useEffect(() => { setSel(null); setMeasure(null); setDraw(null); setTab(defaultTab()); }, [scene?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { fit(); }, [scene?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setSel(null); setMeasure(null); setMovingBg(false); setDraw(null); }, [tab]);
+  const allElements = useMemo(() => {
+    if (onSet) return setPlaced;
+    return [...setPlaced, ...shotElements];
+  }, [onSet, setPlaced, shotElements]);
 
-  // ---- writing ----
-  /** Edits the project for this scene: makes its plan on first use, links the shared set, keeps the gear list in step. */
-  const write = (fn: (dr: Draft<Project>, pl: Draft<ScenePlan>) => void, label: string | null = 'Edit plan') => {
-    if (!scene || ro) return;
-    update((dr) => {
-      dr.plans ??= [];
-      let pl = dr.plans.find((x) => x.sceneId === scene.id);
-      if (!pl) { dr.plans.push(newPlan(scene.id) as Draft<ScenePlan>); pl = dr.plans[dr.plans.length - 1]; }
-      if (!pl.setId && autoSet) pl.setId = autoSet.id;
-      fn(dr, pl);
-      syncPlanGear(dr);
-    }, label);
-  };
-  const ensureSet = (dr: Draft<Project>, pl: Draft<ScenePlan>): Draft<PlanSet> => {
-    dr.sets ??= [];
-    const have = pl.setId ? dr.sets.find((x) => x.id === pl.setId) : undefined;
-    if (have) return have;
-    const s = newSet(setNameFrom(scene!.set), sceneLocation(dr as Project, scene!)?.id);
-    dr.sets.push(s);
-    pl.setId = s.id;
-    return dr.sets[dr.sets.length - 1];
-  };
-  const ensureDiagram = (dr: Draft<Project>, pl: Draft<ScenePlan>, shotId: string): Draft<ShotDiagram> => {
-    for (const x of dr.plans ?? []) if (x.shots?.[shotId]) return x.shots[shotId];
-    pl.shots ??= {};
-    pl.shots[shotId] = { elements: [] };
-    return pl.shots[shotId];
-  };
-  /** Edits what this tab holds: the set, a shot's diagram, or the scene's old drawing. */
-  const editLayer = (fn: (h: { elements: PlanElement[] }, dr: Draft<Project>) => void, label: string | null = 'Edit plan') => write((dr, pl) => {
-    const h = onSet ? ensureSet(dr, pl) : onScene ? pl : ensureDiagram(dr, pl, tab);
-    fn(h as { elements: PlanElement[] }, dr);
-  }, label);
+  const visibleElements = useMemo(
+    () => allElements.filter((e) => !hiddenLayers.has(layerOf(e.kind))),
+    [allElements, hiddenLayers],
+  );
 
-  const toFeet = (clientX: number, clientY: number) => {
-    const m = svg.current!.getScreenCTM()!.inverse();
-    const pt = new DOMPoint(clientX, clientY).matrixTransform(m);
-    return { x: pt.x, y: pt.y };
-  };
-  const center = () => ({ x: view.x + view.w / 2, y: view.y + (view.w * aspect) / 2 });
+  const colors = p.characterColors ?? {};
+  const characters = useMemo(() => sceneCast(p, scene), [p, scene]);
 
-  const add = (kind: PlanElementKind, place?: { x: number; y: number }) => {
-    if (!scene) return;
-    // Added with a button: start in the middle and step aside from anything already there.
-    let at = place ?? center();
-    for (let i = 0; !place && i < 40 && all.some((e) => Math.hypot(e.x - at.x, e.y - at.y) < 1.5); i++) at = { x: at.x + 2.5, y: at.y + (i % 4 === 3 ? 2.5 : 0) };
-    const el = newElement(kind, Math.round(at.x * 2) / 2, Math.round(at.y * 2) / 2, { elements: own } as ScenePlan);
-    if (kind === 'prop' && onSet) el.label = 'Furniture';
-    // A door or window put down near a wall goes into it.
-    if (kind === 'door' || kind === 'window') { const into = snapIntoWall(el, at, walls); if (into) Object.assign(el, into); }
-    if (kind === 'actor') {
-      const cast = sceneCast(p, scene);
-      const used = new Set(own.filter((e) => e.kind === 'actor').map((e) => e.character));
-      const who = cast.find((c) => !used.has(c));
-      if (who) { el.character = who; el.label = who; }
+  const selectedEl = useMemo(() => {
+    if (!selectedId) return undefined;
+    if (onSet) return setPlaced.find((x) => x.id === selectedId);
+    if (selectedSource === 'shot') return shotElements.find((x) => x.id === selectedId) ?? setPlaced.find((x) => x.id === selectedId);
+    return setPlaced.find((x) => x.id === selectedId) ?? shotElements.find((x) => x.id === selectedId);
+  }, [selectedId, selectedSource, onSet, shotElements, setPlaced]);
+
+  const selectedFromSet = useMemo(() => {
+    if (!selectedEl) return false;
+    return onSet || (!!set && set.elements.some((x) => x.id === selectedEl.id));
+  }, [selectedEl, onSet, set]);
+
+  // Ensure plan & set exist inside Immer mutations
+  const ensurePlan = (dDraft: Draft<Project>): ScenePlan => {
+    const list = (dDraft.plans ??= []);
+    let pl = list.find((x) => x.sceneId === scene.id);
+    if (!pl) {
+      pl = newPlan(scene.id);
+      list.push(pl);
     }
-    if (kind === 'camera' && shot) el.shotId = shot.id;
-    editLayer((h, dr) => {
-      h.elements.push(el);
-      if (el.character) giveColor(dr, el.character);
-      // The shot's lens follows its first camera.
-      const s = el.shotId ? dr.shots.find((x) => x.id === el.shotId) : undefined;
-      if (s && !s.lens) { s.lens = `${el.focal}mm`; s.shotType ||= shotTypeFor(el.focal ?? 35); }
-    }, `Add ${kindName(kind, onSet).toLowerCase()}`);
-    setSel(el.id);
+    return pl;
   };
 
-  /** A character placed for the first time gets the next colour of their own (the same in every shot). */
-  const giveColor = (dr: Draft<Project>, name: string) => {
-    const k = characterKey(name);
-    if (!k || dr.characterColors?.[k]) return;
-    dr.characterColors ??= {};
-    dr.characterColors[k] = nextCharacterColor(dr as Project);
-  };
-  /** An actor's colour: their character's everywhere, or this one actor's if it has no character. */
-  const setActorColor = (el: PlanElement, hex: string, label: string | null) => {
-    if (!el.character) { setEl(el.id, { color: hex }, label); return; }
-    write((dr) => { dr.characterColors ??= {}; dr.characterColors[characterKey(el.character!)] = hex; }, label);
-  };
-  // Walls and shut doors stop light and the camera's view; windows and open doors let it through.
-  const { walls, openings } = useMemo(() => lightStops([...backdrop, ...own]), [backdrop, own]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Structural walls only (exclude closed doors so windows/doors/walls don't snap into closed doors).
-  const structWalls = useMemo(() => walls.filter((w) => w.kind === 'wall'), [walls]);
-
-  /** Adds walls drawn with the room or wall tool (corners on the walls' centre lines). */
-  const addWalls = (corners: Pt[], closed: boolean) => {
-    const segs: { x: number; y: number; w: number; h: number; rot: number }[] = [];
-    for (let i = 0; i + 1 < corners.length; i++) if (Math.hypot(corners[i + 1].x - corners[i].x, corners[i + 1].y - corners[i].y) >= 0.5) segs.push(wallBetween(corners[i], corners[i + 1]));
-    if (closed && corners.length > 2) segs.push(wallBetween(corners[corners.length - 1], corners[0]));
-    if (!segs.length) return;
-    editLayer((h) => { for (const g of segs) h.elements.push({ ...newElement('wall', g.x, g.y, { elements: [] } as unknown as ScenePlan), ...g }); }, closed && segs.length === 4 && corners.length === 4 ? 'Draw room' : `Draw ${segs.length} wall${segs.length > 1 ? 's' : ''}`);
-  };
-  /** Where a click lands when drawing walls: on a nearby wall corner, else on the half-foot grid, kept straight when nearly so. */
-  const drawPoint = (raw: Pt, free: boolean, from?: Pt): Pt => {
-    const corner = free ? null : nearestCorner(raw, structWalls, Math.max(0.5, 10 * u)) ?? (draw?.pts?.length ? nearestCorner(raw, draw.pts.map((q) => ({ x: q.x, y: q.y, w: 0.5, h: 0.5, rot: 0 })), Math.max(0.5, 10 * u)) : null);
-    if (corner) return corner;
-    let q = free ? raw : { x: Math.round(raw.x * 2) / 2, y: Math.round(raw.y * 2) / 2 };
-    if (from && !free) {
-      const ang = Math.abs((Math.atan2(q.y - from.y, q.x - from.x) * 180) / Math.PI) % 90;
-      if (ang < 6 || ang > 84) q = Math.abs(q.x - from.x) > Math.abs(q.y - from.y) ? { x: q.x, y: from.y } : { x: from.x, y: q.y };
+  const ensureSet = (dDraft: Draft<Project>, pl: ScenePlan): PlanSet => {
+    const sets = (dDraft.sets ??= []);
+    let st = pl.setId ? sets.find((s) => s.id === pl.setId) : undefined;
+    if (!st) {
+      const loc = sceneLocation(dDraft as Project, scene);
+      st = newSet(setNameFrom(scene.set) || `Scene ${scene.number} Set`, loc?.id);
+      sets.push(st);
+      pl.setId = st.id;
     }
-    return q;
-  };
-  const finishWalls = (closed = false) => {
-    if (draw?.mode === 'walls' && draw.pts && draw.pts.length > 1) addWalls(draw.pts, closed);
-    setDraw(null);
+    return st;
   };
 
-  /** Moves a piece of the set's furniture for this shot only. */
-  const moveFurniture = (id: string, patch: Partial<PlanElement>, label: string | null = null) => {
-    if (!shot) return;
-    const cur = backdrop.find((x) => x.id === id);
-    if (!cur) return;
-    write((dr, pl) => {
-      const dg = ensureDiagram(dr, pl, shot.id);
-      dg.moved ??= {};
-      dg.moved[id] = { x: patch.x ?? cur.x, y: patch.y ?? cur.y, rot: patch.rot ?? cur.rot };
-    }, label);
-  };
-  const putBack = (id: string) => shot && write((dr, pl) => { const dg = ensureDiagram(dr, pl, shot.id); if (dg.moved) delete dg.moved[id]; }, 'Put furniture back');
-  /** Opens or shuts a set door for this shot only. Back to how the set has it, the shot keeps nothing. */
-  const setShotDoor = (id: string, closed: boolean) => {
-    const inSet = set?.elements.find((x) => x.id === id);
-    if (!shot || !inSet) return;
-    write((dr, pl) => {
-      const dg = ensureDiagram(dr, pl, shot.id);
-      if (closed === !!inSet.closed) { if (dg.doors) delete dg.doors[id]; }
-      else (dg.doors ??= {})[id] = closed;
-      if (dg.doors && !Object.keys(dg.doors).length) delete dg.doors;
-    }, closed ? 'Close door' : 'Open door');
+  const ensureShotDiagram = (pl: ScenePlan, sid: string): ShotDiagram => {
+    const map = (pl.shots ??= {});
+    if (!map[sid]) map[sid] = { elements: [] };
+    return map[sid];
   };
 
-  /** Right-click / long-press menu for an item on the plan. */
-  const itemMenu = (el: PlanElement, at: { x: number; y: number }) => {
+  const ensureActiveShotId = useCallback(
+    (dDraft: Draft<Project>): string => {
+      if (activeShot) return activeShot.id;
+      const list = (dDraft.shots ??= []);
+      const existing = list.find((s) => s.sceneId === scene.id);
+      if (existing) return existing.id;
+      const created = blankShot(scene.id, list.length, `${scene.number}A`);
+      list.push(created);
+      return created.id;
+    },
+    [activeShot, scene.id, scene.number],
+  );
+
+  const editTarget = (
+    fn: (args: { draft: Draft<Project>; plan: ScenePlan; set?: PlanSet; diagram?: ShotDiagram; sid?: string }) => void,
+    label: string | null = 'Edit plan',
+  ) => {
     if (ro) return;
-    setSel(el.id);
-    if (!own.some((x) => x.id === el.id)) {
-      if (el.kind === 'door' && shot) {
-        openActions(el.label || 'Door', [{ label: el.closed ? 'Open it for this shot' : 'Close it for this shot', run: () => setShotDoor(el.id, !el.closed) }], at);
+    let createdShotId: string | null = null;
+    update((draft) => {
+      const pl = ensurePlan(draft);
+      const st = pl.setId ? (draft.sets ?? []).find((s) => s.id === pl.setId) : undefined;
+      if (onSet) {
+        const ensured = ensureSet(draft, pl);
+        fn({ draft, plan: pl, set: ensured });
+      } else if (onSceneLegacy) {
+        fn({ draft, plan: pl, set: st });
+      } else {
+        const sid = ensureActiveShotId(draft);
+        if (!activeShot) createdShotId = sid;
+        const dg = ensureShotDiagram(pl, sid);
+        fn({ draft, plan: pl, set: st, diagram: dg, sid });
+      }
+      syncPlanGear(draft);
+    }, label);
+    if (createdShotId) setShotId(createdShotId);
+  };
+
+  const centerOfView = (): Pt => ({
+    x: snapFt(vb.x + vb.w / 2, snap),
+    y: snapFt(vb.y + vb.h / 2, snap),
+  });
+
+  const addElement = (kind: PlanElementKind, at?: Pt, presetId?: string) => {
+    if (ro) return;
+    const pt = at ?? centerOfView();
+    const goesToSet = onSet || kind === 'wall' || kind === 'door' || kind === 'window';
+
+    let newItem: PlanElement | null = null;
+    let autoCreatedShot: string | null = null;
+
+    update((draft) => {
+      const pl = ensurePlan(draft);
+      if (goesToSet) {
+        const st = ensureSet(draft, pl);
+        const created = presetId && kind === 'prop'
+          ? newPresetElement('prop', presetId, pt.x, pt.y)
+          : newElement(kind, pt.x, pt.y, { ...pl, elements: st.elements });
+        if (created.kind === 'door' || created.kind === 'window') {
+          const into = snapIntoWall(created, pt, st.elements.filter((x) => x.kind === 'wall'));
+          if (into) Object.assign(created, into);
+        }
+        newItem = created;
+        st.elements.push(created);
+      } else if (onSceneLegacy) {
+        const created = presetId && (kind === 'light' || kind === 'grip' || kind === 'support' || kind === 'prop')
+          ? newPresetElement(kind, presetId, pt.x, pt.y)
+          : newElement(kind, pt.x, pt.y, pl);
+        if (created.kind === 'camera') {
+          created.label = `Camera ${nextCameraLetter(pl)}`;
+        }
+        newItem = created;
+        pl.elements.push(created);
+      } else {
+        const sid = ensureActiveShotId(draft);
+        if (!activeShot) autoCreatedShot = sid;
+        const dg = ensureShotDiagram(pl, sid);
+        const created = presetId && (kind === 'light' || kind === 'grip' || kind === 'support' || kind === 'prop')
+          ? newPresetElement(kind, presetId, pt.x, pt.y)
+          : newElement(kind, pt.x, pt.y, { ...pl, elements: dg.elements });
+        if (created.kind === 'camera') {
+          created.label = `Camera ${nextCameraLetter(pl, dg.elements)}`;
+          created.shotId = sid;
+          const s = (draft.shots ?? []).find((x) => x.id === sid);
+          if (s && !s.lens) {
+            s.lens = `${created.focal}mm`;
+            s.shotType ||= shotTypeFor(created.focal ?? 35);
+          }
+        }
+        if (created.kind === 'actor' && characters.length) {
+          const usedChars = new Set(dg.elements.filter((x) => x.kind === 'actor').map((x) => x.character));
+          const ch = characters.find((c) => !usedChars.has(c)) ?? characters[0];
+          if (ch) {
+            created.character = ch;
+            created.label = ch;
+            if (!draft.characterColors?.[characterKey(ch)]) {
+              (draft.characterColors ??= {})[characterKey(ch)] = nextCharacterColor(draft);
+            }
+          }
+        }
+        newItem = created;
+        dg.elements.push(created);
+      }
+      syncPlanGear(draft);
+    }, `Add ${KIND_LABEL[kind]}`);
+
+    if (autoCreatedShot) setShotId(autoCreatedShot);
+    if (newItem) {
+      const added: PlanElement = newItem;
+      setSelectedId(added.id);
+      setSelectedSource(goesToSet ? 'set' : 'shot');
+      if (!phone) setRightOpen(true);
+      if (goesToSet && !onSet) {
+        toast(`Added ${KIND_LABEL[kind]} to Set`);
+      }
+      const lk = layerOf(added.kind);
+      if (hiddenLayers.has(lk)) {
+        setHiddenLayers((prev) => {
+          const next = new Set(prev);
+          next.delete(lk);
+          return next;
+        });
+      }
+    }
+  };
+
+  const updateElement = (id: string, source: 'set' | 'shot', patch: Partial<PlanElement>, label: string | null = 'Edit element') => {
+    if (ro) return;
+    editTarget(({ draft, set: st, plan: pl, diagram: dg, sid }) => {
+      if (source === 'set' || onSet) {
+        if (!st) return;
+        const target = st.elements.find((e) => e.id === id);
+        if (target) Object.assign(target, patch);
         return;
       }
-      if (!movable(el)) return;
-      openActions(el.label || 'Furniture', [
-        { label: 'Turn left 15°', run: () => moveFurniture(el.id, { rot: el.rot - 15 }, 'Rotate') },
-        { label: 'Turn right 15°', run: () => moveFurniture(el.id, { rot: el.rot + 15 }, 'Rotate') },
-        ...(found?.diagram.moved?.[el.id] ? [{ label: 'Put back where the set has it', run: () => putBack(el.id) }] : []),
-      ], at);
-      return;
-    }
-    openActions(el.label || kindName(el.kind, onSet), [
-      { label: 'Turn left 15°', run: () => setEl(el.id, { rot: el.rot - 15 }, 'Rotate') },
-      { label: 'Turn right 15°', run: () => setEl(el.id, { rot: el.rot + 15 }, 'Rotate') },
-      ...(el.kind === 'camera' || el.kind === 'actor' ? [{ label: '＋ Move point', run: () => addMovePoint(el) }] : []),
-      ...(el.path?.length ? [{ label: 'Clear move', run: () => setEl(el.id, { path: undefined }, 'Clear move') }] : []),
-      ...(el.kind !== 'camera' ? [{ label: 'Duplicate', run: () => { const copy = { ...el, id: newId(), x: el.x + 2, y: el.y + 2, path: undefined }; editLayer((h) => { h.elements.push(copy); }, 'Duplicate'); setSel(copy.id); } }] : []),
-      { label: 'Remove', danger: true, run: () => remove(el) },
-    ], at);
-  };
-
-  const addMovePoint = (el: PlanElement) => {
-    const last = el.path?.[el.path.length - 1] ?? { x: el.x, y: el.y };
-    const a = (el.rot * Math.PI) / 180;
-    setEl(el.id, { path: [...(el.path ?? []), { x: Math.round((last.x + Math.cos(a) * 4) * 4) / 4, y: Math.round((last.y + Math.sin(a) * 4) * 4) / 4 }] }, 'Add move point');
-  };
-
-  const remove = (el: PlanElement) => {
-    if (!own.some((x) => x.id === el.id)) return;
-    editLayer((h) => { h.elements = h.elements.filter((x) => x.id !== el.id); }, `Remove ${kindName(el.kind, onSet).toLowerCase()}`);
-    setSel(null);
-  };
-
-  const setEl = (id: string, patch: Partial<PlanElement>, label: string | null = null) => {
-    if (!own.some((x) => x.id === id)) { if (backdrop.some((x) => x.id === id && movable(x))) moveFurniture(id, patch, label); return; }
-    editLayer((h, dr) => {
-      const e = h.elements.find((x) => x.id === id);
-      if (!e) return;
-      Object.assign(e, patch);
-      if (patch.character) giveColor(dr, patch.character);
-      // Keep the camera's shot in step with its lens and movement.
-      if (e.kind === 'camera' && e.shotId) {
-        const s = dr.shots.find((x) => x.id === e.shotId);
-        if (s) {
-          if ('focal' in patch) { s.lens = `${e.focal}mm`; s.shotType = s.shotType || shotTypeFor(e.focal ?? 35); }
-          if ('path' in patch && e.path?.length && !s.move) s.move = 'Track';
-          // A moving camera gets a storyboard panel at its start, each move point and its end.
-          if ('path' in patch) syncMoveFrames(dr, s.id, (e.path?.length ?? 0) + 1);
+      if (onSceneLegacy) {
+        const target = pl.elements.find((e) => e.id === id);
+        if (target) Object.assign(target, patch);
+        return;
+      }
+      if (!dg) return;
+      const target = dg.elements.find((e) => e.id === id);
+      if (target) {
+        Object.assign(target, patch);
+        if (target.kind === 'camera') {
+          const sidToSync = target.shotId ?? sid;
+          const s = sidToSync ? (draft.shots ?? []).find((x) => x.id === sidToSync) : undefined;
+          if (s) {
+            if ('focal' in patch && target.focal) {
+              s.lens = `${target.focal}mm`;
+              s.shotType = s.shotType || shotTypeFor(target.focal);
+            }
+            if ('path' in patch && target.path?.length && !s.move) s.move = 'Track';
+            if ('path' in patch) syncMoveFrames(draft, s.id, (target.path?.length ?? 0) + 1);
+          }
+        }
+      } else if (st && (patch.x !== undefined || patch.y !== undefined || patch.rot !== undefined)) {
+        const base = st.elements.find((e) => e.id === id);
+        if (base && isFurniture(base)) {
+          const cur = dg.moved?.[id] ?? { x: base.x, y: base.y, rot: base.rot };
+          (dg.moved ??= {})[id] = {
+            x: patch.x ?? cur.x,
+            y: patch.y ?? cur.y,
+            rot: patch.rot ?? cur.rot,
+          };
         }
       }
     }, label);
   };
 
-  // ---- shots ----
-  const sourcesFor = () => [
-    ...sceneShots.filter((s) => {
-      const dg = diagramOf(p, s.id, plan)?.diagram;
-      return !!(dg?.elements.length || dg?.moved || dg?.doors);
-    }).map((s) => ({ id: s.id, label: `Copy of ${s.shotNumber}`, note: 'Same cameras, lights, actors and furniture. Move what changes.' })),
-    ...(plan?.elements.length ? [{ id: 'scene', label: 'Copy of the scene drawing', note: 'The drawing this scene had before shots had their own.' }] : []),
-    { id: 'empty', label: 'Empty', note: 'Just the set.' },
-  ];
-  const startAdding = () => {
-    const src = sourcesFor();
-    const pick = shot && src.some((x) => x.id === shot.id) ? shot.id : src.length > 1 ? src[src.length - 2].id : 'empty';
-    setAdding({ from: pick });
-  };
-  const sourceDiagram = (dr: Draft<Project>, pl: Draft<ScenePlan>, from: string) =>
-    from === 'empty' ? undefined : from === 'scene' ? { elements: pl.elements } : diagramOf(dr as Project, from, pl as ScenePlan)?.diagram;
-  const createShot = (from: string) => {
-    if (!scene) return;
-    const s = blankShot(scene.id, sceneShots.reduce((n, x) => Math.max(n, x.order + 1), 0), nextShotNumber(scene.number, sceneShots.map((x) => x.shotNumber)));
-    write((dr, pl) => {
-      const copy = copyDiagram(sourceDiagram(dr, pl, from), s.id);
-      const cam = copy.elements.find((e) => e.kind === 'camera');
-      if (cam) { s.lens = `${cam.focal}mm`; s.shotType = shotTypeFor(cam.focal ?? 35); }
-      dr.shots.push(s);
-      pl.shots ??= {};
-      pl.shots[s.id] = copy;
-    }, `Add shot ${s.shotNumber}`);
-    setAdding(null);
-    setTab(s.id);
-  };
-  const startFrom = (from: string) => shot && write((dr, pl) => {
-    const copy = copyDiagram(sourceDiagram(dr, pl, from), shot.id);
-    const dg = ensureDiagram(dr, pl, shot.id);
-    dg.elements = copy.elements;
-    if (copy.moved) dg.moved = copy.moved; else delete dg.moved;
-    if (copy.doors) dg.doors = copy.doors; else delete dg.doors;
-    const cam = copy.elements.find((e) => e.kind === 'camera');
-    const sh = dr.shots.find((x) => x.id === shot.id);
-    if (cam && sh && !sh.lens) { sh.lens = `${cam.focal}mm`; sh.shotType = sh.shotType || shotTypeFor(cam.focal ?? 35); }
-  }, `Start ${shot.shotNumber} from another shot`);
-
-  // ---- floor plan ----
-  const importFloorPlan = async (f: File) => {
-    try {
-      const img = isPdf(f) ? await pdfFirstPageImage(f) : await prepareImage(f);
-      const id = await putMedia(p.id, img);
-      write((dr, pl) => { const s = ensureSet(dr, pl); s.backgroundId = id; s.bgWidth ??= 40; s.bgOpacity ??= 0.6; }, 'Floor plan');
-      setView({ x: -2, y: -2, w: (set?.bgWidth ?? 40) + 4 }); // show the whole drawing
-      toast(isPdf(f) ? 'Floor plan added (first page of the PDF). Measure a wall to put it to scale.' : 'Floor plan added. Measure a wall to put it to scale.');
-    } catch (err) { toast((err as Error).message || 'That file could not be read.'); }
-  };
-  const finishMeasure = async (a: { x: number; y: number }, b: { x: number; y: number }) => {
-    const feet = Math.hypot(b.x - a.x, b.y - a.y);
-    if (feet < 0.05) { setMeasure(null); return; }
-    const answer = await askText('How long is that, really?', { message: `Type the real length of the line you drew, in ${distance === 'm' ? 'metres' : 'feet'}. The floor plan is resized so it's to scale.`, placeholder: distance === 'm' ? '4.2' : '14', confirmLabel: 'Scale the floor plan' });
-    setMeasure(null);
-    const n = answer ? parseFloat(answer.replace(',', '.')) : NaN;
-    if (!Number.isFinite(n) || n <= 0) return;
-    const real = storeDistance(n, distance);
-    const k = real / feet;
-    // Scale around the first point clicked, so that point of the drawing stays where it is.
-    write((dr, pl) => { const s = ensureSet(dr, pl); const x0 = s.bgX ?? 0, y0 = s.bgY ?? 0; s.bgWidth = Math.round((s.bgWidth ?? 40) * k * 100) / 100; s.bgX = Math.round((a.x - (a.x - x0) * k) * 100) / 100; s.bgY = Math.round((a.y - (a.y - y0) * k) * 100) / 100; }, 'Scale floor plan');
-    toast(`Floor plan to scale: that line is ${n} ${distance}.`);
+  const deleteElement = (id: string, source: 'set' | 'shot') => {
+    if (ro) return;
+    editTarget(({ draft, set: st, plan: pl, diagram: dg, sid }) => {
+      if ((source === 'set' || onSet) && st) {
+        st.elements = st.elements.filter((e) => e.id !== id);
+      } else if (onSceneLegacy) {
+        pl.elements = pl.elements.filter((e) => e.id !== id);
+      } else if (dg) {
+        const target = dg.elements.find((e) => e.id === id);
+        dg.elements = dg.elements.filter((e) => e.id !== id);
+        if (target?.kind === 'camera' && (target.shotId ?? sid)) {
+          syncMoveFrames(draft, (target.shotId ?? sid)!, 1);
+        }
+      }
+    }, 'Delete element');
+    if (selectedId === id) setSelectedId(null);
   };
 
-  // Remember the pre-drag element or floor-plan coordinates so finishing a drag records one clean undo step.
-  const dragUndoRef = useRef<{
-    kind: 'el' | 'furniture' | 'bg';
-    id?: string;
-    label: string;
-    before: Record<string, unknown>;
-    hadMoved?: boolean;
-  } | null>(null);
+  const duplicateSelected = () => {
+    if (ro || !selectedEl) return;
+    if (selectedFromSet && !onSet) {
+      toast('Switch to Set to duplicate walls or set furniture');
+      return;
+    }
+    const copy: PlanElement = {
+      ...selectedEl,
+      id: newId(),
+      x: snapFt(selectedEl.x + 1.5, snap),
+      y: snapFt(selectedEl.y + 1.5, snap),
+      path: undefined,
+      label: selectedEl.kind === 'camera'
+        ? `Camera ${nextCameraLetter(plan ?? newPlan(scene.id), shotElements)}`
+        : selectedEl.label,
+    };
+    editTarget(({ set: st, plan: pl, diagram: dg }) => {
+      if (onSet && st) st.elements.push(copy);
+      else if (onSceneLegacy) pl.elements.push(copy);
+      else if (dg) dg.elements.push(copy);
+    }, 'Duplicate');
+    setSelectedId(copy.id);
+    setSelectedSource(onSet ? 'set' : 'shot');
+  };
 
-  // ---- pointer handling ----
-  const onDown = (e: React.PointerEvent, target?: { id: string; kind: 'move' | 'rotate' | 'key' | 'length' | 'depth' | 'size'; key?: number }) => {
+  // Toggle Day / Night canvas ambience
+  const toggleAmbience = () => {
+    const next: 'day' | 'night' = ambience === 'night' ? 'day' : 'night';
+    if (ro) return;
+    update((draft) => {
+      const pl = ensurePlan(draft);
+      if (onSet) {
+        pl.ambience = next;
+      } else {
+        const sid = ensureActiveShotId(draft);
+        const dg = ensureShotDiagram(pl, sid);
+        dg.ambience = next;
+      }
+    }, `${next === 'night' ? 'Night' : 'Day'} ambience`);
+  };
+
+  // Fit viewport cleanly around all visible elements + floorplan
+  const fitToView = useCallback(() => {
+    const pts = visibleElements.flatMap((e) => [
+      { x: e.x - (e.w ?? 2) / 2, y: e.y - (e.h ?? 2) / 2 },
+      { x: e.x + (e.w ?? 2) / 2, y: e.y + (e.h ?? 2) / 2 },
+      ...(e.path ?? []),
+    ]);
+    if (bgId) {
+      pts.push(bgPos, { x: bgPos.x + bgWidth, y: bgPos.y + bgWidth * bgAspect });
+    }
+    if (!pts.length) {
+      setVb(DEFAULT_VB);
+      return;
+    }
+    const xs = pts.map((q) => q.x);
+    const ys = pts.map((q) => q.y);
+    const pad = 6;
+    const minX = Math.min(...xs) - pad;
+    const maxX = Math.max(...xs) + pad;
+    const minY = Math.min(...ys) - pad;
+    const maxY = Math.max(...ys) + pad;
+    const w = Math.max(18, maxX - minX);
+    const h = Math.max(12, maxY - minY);
+    const aspect = svgRef.current ? svgRef.current.clientWidth / Math.max(1, svgRef.current.clientHeight) : 1.5;
+    if (w / h < aspect) {
+      const nw = h * aspect;
+      setVb({ x: minX - (nw - w) / 2, y: minY, w: nw, h });
+    } else {
+      const nh = w / aspect;
+      setVb({ x: minX, y: minY - (nh - h) / 2, w, h: nh });
+    }
+  }, [visibleElements, bgId, bgPos, bgWidth, bgAspect]);
+
+  const zoomBy = (factor: number, focalPt?: Pt) => {
+    setVb((cur) => {
+      const nw = Math.max(6, Math.min(180, cur.w * factor));
+      const nh = (cur.h / cur.w) * nw;
+      const cx = focalPt ? focalPt.x : cur.x + cur.w / 2;
+      const cy = focalPt ? focalPt.y : cur.y + cur.h / 2;
+      const rx = (cx - cur.x) / cur.w;
+      const ry = (cy - cur.y) / cur.h;
+      return { x: cx - rx * nw, y: cy - ry * nh, w: nw, h: nh };
+    });
+  };
+
+  // Screen client coords -> SVG world coords (feet)
+  const clientToSvg = (cx: number, cy: number): Pt => {
+    const svg = svgRef.current;
+    if (!svg) return { x: 0, y: 0 };
+    const rect = svg.getBoundingClientRect();
+    return {
+      x: vb.x + ((cx - rect.left) / Math.max(1, rect.width)) * vb.w,
+      y: vb.y + ((cy - rect.top) / Math.max(1, rect.height)) * vb.h,
+    };
+  };
+
+  // Pointer handlers on canvas
+  const onCanvasPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     notePointer(e);
     if (isPalm(e)) return;
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.current.size === 2) {
-      clearTimeout(press.current);
-      try { svg.current?.setPointerCapture(e.pointerId); } catch { /* gone */ }
-      const [a, b] = [...pointers.current.values()];
-      pinch.current = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, w0: view.w };
-      setDrag(null);
+    if (e.button === 2) return;
+
+    const pt = clientToSvg(e.clientX, e.clientY);
+
+    if (e.pointerType === 'touch') {
+      touchPtsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchPtsRef.current.size === 2) {
+        const [p1, p2] = [...touchPtsRef.current.values()];
+        pinchRef.current = { dist: Math.hypot(p2.x - p1.x, p2.y - p1.y), vb };
+        dragRef.current = null;
+        dragUndoRef.current = null;
+        clearTimeout(longPressTimerRef.current);
+        return;
+      }
+    }
+
+    if (measuringBg) {
+      const nextPts = [...bgMeasurePts, pt];
+      if (nextPts.length >= 2) {
+        const measuredFt = Math.hypot(nextPts[1].x - nextPts[0].x, nextPts[1].y - nextPts[0].y);
+        setMeasuringBg(false);
+        setBgMeasurePts([]);
+        if (measuredFt > 0.2) {
+          void askText('Real length of that line?', {
+            placeholder: dist === 'm' ? 'e.g. 3.5' : 'e.g. 12',
+            confirmLabel: 'Scale floor plan',
+          }).then((val) => {
+            const num = val ? Number(val) : NaN;
+            if (!Number.isFinite(num) || num <= 0) return;
+            const targetFt = storeDistance(num, dist);
+            const scale = targetFt / measuredFt;
+            editTarget(({ set: st, plan: pl }) => {
+              if (st) st.bgWidth = (st.bgWidth ?? 40) * scale;
+              else pl.bgWidth = (pl.bgWidth ?? 40) * scale;
+            }, 'Calibrate floor plan');
+          });
+        }
+      } else {
+        setBgMeasurePts(nextPts);
+      }
+      return;
+    }
+
+    if (movingBg && bgId) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      dragUndoRef.current = { kind: 'bg', label: 'Move floor plan', before: { x: bgPos.x, y: bgPos.y } };
+      dragRef.current = { kind: 'bg', startPt: pt, startPos: bgPos };
+      setHasDragged(false);
+      return;
+    }
+
+    if (mode === 'measure') {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const snapped = snap ? { x: snapFt(pt.x, true), y: snapFt(pt.y, true) } : pt;
+      dragRef.current = { kind: 'measure', a: snapped, b: snapped };
+      setLiveMeasure({ a: snapped, b: snapped });
+      return;
+    }
+
+    if (mode === 'wall' && !ro) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const wallsNow = (set?.elements ?? []).filter((x) => x.kind === 'wall');
+      const snappedPt = nearestCorner(pt, wallsNow) ?? { x: snapFt(pt.x, snap), y: snapFt(pt.y, snap) };
+      dragRef.current = { kind: 'wall', a: snappedPt, b: snappedPt };
+      setWallPreview({ a: snappedPt, b: snappedPt });
+      return;
+    }
+
+    // Background click -> pan + deselect on click release
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { kind: 'pan', startClient: { x: e.clientX, y: e.clientY }, startVb: vb };
+    setHasDragged(false);
+  };
+
+  const onElementPointerDown = (e: React.PointerEvent, el: PlanElement, source: 'set' | 'shot') => {
+    e.stopPropagation();
+    notePointer(e);
+    if (isPalm(e)) return;
+    if (mode !== 'select' || movingBg || measuringBg) return;
+
+    setSelectedId(el.id);
+    setSelectedSource(source);
+    if (!phone) setRightOpen(true);
+
+    if (e.button === 2) {
+      openElementMenu(el, source, { x: e.clientX, y: e.clientY });
+      return;
+    }
+
+    if (e.pointerType === 'touch') {
+      const cx = e.clientX;
+      const cy = e.clientY;
+      longPressTimerRef.current = setTimeout(() => {
+        dragRef.current = null;
+        dragUndoRef.current = null;
+        openElementMenu(el, source, { x: cx, y: cy });
+      }, 480);
+    }
+
+    const lockDrag = ro || (source === 'set' && !onSet && !isFurniture(el));
+    if (lockDrag) return;
+
+    const pt = clientToSvg(e.clientX, e.clientY);
+    svgRef.current?.setPointerCapture(e.pointerId);
+    const movedProp = source === 'set' && !onSet && isFurniture(el);
+    dragUndoRef.current = movedProp
+      ? {
+          kind: 'furniture',
+          id: el.id,
+          label: 'Move furniture',
+          before: { x: el.x, y: el.y, rot: el.rot },
+          hadMoved: !!diagram?.moved?.[el.id],
+        }
+      : {
+          kind: 'el',
+          id: el.id,
+          source,
+          label: 'Move',
+          before: { x: el.x, y: el.y, rot: el.rot, w: el.w, h: el.h },
+        };
+    dragRef.current = {
+      kind: 'el',
+      id: el.id,
+      source,
+      offset: { x: pt.x - el.x, y: pt.y - el.y },
+      movedProp,
+    };
+    setHasDragged(false);
+  };
+
+  const openElementMenu = (el: PlanElement, source: 'set' | 'shot', pos: { x: number; y: number }) => {
+    openActions(el.label || KIND_LABEL[el.kind], [
+      ...(source === 'set' && !onSet && el.kind === 'door'
+        ? [{
+            label: el.closed ? 'Open door in this shot' : 'Shut door in this shot',
+            run: () => toggleShotDoor(el.id),
+          }]
+        : []),
+      ...(!ro && !(source === 'set' && !onSet)
+        ? [
+            { label: 'Rotate +45°', run: () => updateElement(el.id, source, { rot: ((el.rot ?? 0) + 45) % 360 }, 'Rotate') },
+            { label: 'Duplicate', run: duplicateSelected },
+            { label: 'Delete', danger: true, run: () => deleteElement(el.id, source) },
+          ]
+        : []),
+      ...(source === 'set' && !onSet
+        ? [{ label: 'Edit on Set layer', run: () => { setLayer('set'); setSelectedId(el.id); setSelectedSource('set'); } }]
+        : []),
+    ], pos);
+  };
+
+  const toggleShotDoor = (doorId: string) => {
+    if (ro) return;
+    editTarget(({ set: st, diagram: dg }) => {
+      if (onSet && st) {
+        const dEl = st.elements.find((x) => x.id === doorId);
+        if (dEl) dEl.closed = !dEl.closed;
+      } else if (dg) {
+        const base = st?.elements.find((x) => x.id === doorId);
+        const cur = dg.doors?.[doorId] ?? base?.closed ?? false;
+        (dg.doors ??= {})[doorId] = !cur;
+      }
+    }, 'Toggle door');
+  };
+
+  const onCanvasPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'touch' && touchPtsRef.current.has(e.pointerId)) {
+      touchPtsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchPtsRef.current.size === 2 && pinchRef.current) {
+        const [p1, p2] = [...touchPtsRef.current.values()];
+        const dNow = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        if (dNow > 5) {
+          const factor = pinchRef.current.dist / dNow;
+          const start = pinchRef.current.vb;
+          const nw = Math.max(6, Math.min(180, start.w * factor));
+          const nh = (start.h / start.w) * nw;
+          setVb({
+            x: start.x + (start.w - nw) / 2,
+            y: start.y + (start.h - nh) / 2,
+            w: nw,
+            h: nh,
+          });
+        }
+        return;
+      }
+    }
+
+    const dr = dragRef.current;
+    if (!dr) return;
+    clearTimeout(longPressTimerRef.current);
+    setHasDragged(true);
+    const pt = clientToSvg(e.clientX, e.clientY);
+    const useSnap = snap && !e.shiftKey;
+
+    if (dr.kind === 'pan') {
+      const svg = svgRef.current;
+      if (!svg) return;
+      const dx = ((e.clientX - dr.startClient.x) / Math.max(1, svg.clientWidth)) * dr.startVb.w;
+      const dy = ((e.clientY - dr.startClient.y) / Math.max(1, svg.clientHeight)) * dr.startVb.h;
+      setVb({ ...dr.startVb, x: dr.startVb.x - dx, y: dr.startVb.y - dy });
+      return;
+    }
+
+    if (dr.kind === 'bg') {
+      const nx = snapFt(dr.startPos.x + (pt.x - dr.startPt.x), useSnap);
+      const ny = snapFt(dr.startPos.y + (pt.y - dr.startPt.y), useSnap);
+      update((draft) => {
+        const pl = ensurePlan(draft);
+        const st = pl.setId ? (draft.sets ?? []).find((s) => s.id === pl.setId) : undefined;
+        if (st) {
+          st.bgX = nx;
+          st.bgY = ny;
+        }
+      }, null);
+      return;
+    }
+
+    if (dr.kind === 'measure') {
+      const b = useSnap ? { x: snapFt(pt.x, true), y: snapFt(pt.y, true) } : pt;
+      dr.b = b;
+      setLiveMeasure({ a: dr.a, b });
+      return;
+    }
+
+    if (dr.kind === 'wall') {
+      const wallsNow = (set?.elements ?? []).filter((x) => x.kind === 'wall');
+      const end = nearestCorner(pt, wallsNow) ?? { x: snapFt(pt.x, useSnap), y: snapFt(pt.y, useSnap) };
+      dr.b = end;
+      setWallPreview({ a: dr.a, b: end });
+      return;
+    }
+
+    if (dr.kind === 'rot') {
+      const deg = Math.round(degBetween(dr.center, pt));
+      updateElement(dr.id, dr.source, { rot: useSnap ? Math.round(deg / 5) * 5 : deg }, null);
+      return;
+    }
+
+    if (dr.kind === 'size') {
+      const el = allElements.find((x) => x.id === dr.id);
+      if (!el) return;
+      let resized = resizeTo(dr.orig, dr.side, pt, (n) => snapFt(n, useSnap));
+      if (el.kind === 'wall' && dr.side === 'length' && onSet) {
+        const otherWalls = (set?.elements ?? []).filter((w) => w.kind === 'wall' && w.id !== el.id);
+        resized = snapWallLength(dr.orig, resized, otherWalls);
+      }
+      updateElement(dr.id, dr.source, resized, null);
+      return;
+    }
+
+    if (dr.kind === 'key') {
+      const el = shotElements.find((x) => x.id === dr.id);
+      if (!el?.path) return;
+      const next = el.path.map((k, i) => (i === dr.index ? { ...k, x: snapFt(pt.x, useSnap), y: snapFt(pt.y, useSnap) } : k));
+      updateElement(dr.id, 'shot', { path: next }, null);
+      return;
+    }
+
+    if (dr.kind === 'el') {
+      const el = allElements.find((x) => x.id === dr.id);
+      if (!el) return;
+      const nx = snapFt(pt.x - dr.offset.x, useSnap);
+      const ny = snapFt(pt.y - dr.offset.y, useSnap);
+      let patch: Partial<PlanElement> = { x: nx, y: ny };
+      const wallsNow = (set?.elements ?? []).filter((x) => x.kind === 'wall');
+      if (el.kind === 'wall' && onSet) {
+        const s = snapWallMove({ ...el, x: nx, y: ny }, wallsNow.filter((w) => w.id !== el.id));
+        patch = { x: s.x, y: s.y };
+      } else if ((el.kind === 'door' || el.kind === 'window') && onSet) {
+        const snapped = snapIntoWall(el, { x: nx, y: ny }, wallsNow);
+        if (snapped) patch = snapped;
+      }
+      updateElement(dr.id, dr.source, patch, null);
+    }
+  };
+
+  const commitDragUndo = () => {
+    const snapBefore = dragUndoRef.current;
+    dragUndoRef.current = null;
+    if (!snapBefore || !hasDragged || ro) return;
+
+    if (snapBefore.kind === 'bg') {
+      const after = { x: bgPos.x, y: bgPos.y };
+      if (after.x === snapBefore.before.x && after.y === snapBefore.before.y) return;
+      update((draft) => {
+        const st = plan?.setId ? (draft.sets ?? []).find((s) => s.id === plan.setId) : undefined;
+        if (st) { st.bgX = snapBefore.before.x; st.bgY = snapBefore.before.y; }
+      }, null);
+      update((draft) => {
+        const st = plan?.setId ? (draft.sets ?? []).find((s) => s.id === plan.setId) : undefined;
+        if (st) { st.bgX = after.x; st.bgY = after.y; }
+      }, snapBefore.label);
+      return;
+    }
+
+    if (snapBefore.kind === 'furniture') {
+      const cur = allElements.find((x) => x.id === snapBefore.id);
+      if (!cur || (cur.x === snapBefore.before.x && cur.y === snapBefore.before.y && cur.rot === snapBefore.before.rot)) return;
+      const after = { x: cur.x, y: cur.y, rot: cur.rot };
+      editTarget(({ diagram: dg }) => {
+        if (!dg) return;
+        if (!snapBefore.hadMoved) { if (dg.moved) delete dg.moved[snapBefore.id]; }
+        else (dg.moved ??= {})[snapBefore.id] = { ...snapBefore.before };
+      }, null);
+      editTarget(({ diagram: dg }) => {
+        if (!dg) return;
+        (dg.moved ??= {})[snapBefore.id] = after;
+      }, snapBefore.label);
+      return;
+    }
+
+    const cur = allElements.find((x) => x.id === snapBefore.id);
+    if (!cur) return;
+    const after = {
+      x: cur.x,
+      y: cur.y,
+      rot: cur.rot,
+      w: cur.w,
+      h: cur.h,
+      ...(cur.path ? { path: cur.path.map((q) => ({ ...q })) } : {}),
+    };
+    const same =
+      after.x === snapBefore.before.x &&
+      after.y === snapBefore.before.y &&
+      after.rot === snapBefore.before.rot &&
+      after.w === snapBefore.before.w &&
+      after.h === snapBefore.before.h &&
+      JSON.stringify(after.path) === JSON.stringify(snapBefore.before.path);
+    if (same) return;
+
+    updateElement(snapBefore.id, snapBefore.source, snapBefore.before, null);
+    updateElement(snapBefore.id, snapBefore.source, after, snapBefore.label);
+  };
+
+  const onCanvasPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    notePointer(e);
+    clearTimeout(longPressTimerRef.current);
+    touchPtsRef.current.delete(e.pointerId);
+    if (touchPtsRef.current.size < 2) pinchRef.current = null;
+
+    const dr = dragRef.current;
+    dragRef.current = null;
+    if (!dr) {
       dragUndoRef.current = null;
       return;
     }
-    e.stopPropagation();
-    try { (e.currentTarget as Element).setPointerCapture(e.pointerId); } catch { /* gone */ }
-    const pt = toFeet(e.clientX, e.clientY);
-    if (draw && !ro) {
-      try { svg.current?.setPointerCapture(e.pointerId); } catch { /* gone */ }
-      if (draw.mode === 'room') { const a = drawPoint(pt, e.shiftKey); setDraw({ mode: 'room', a, hover: a }); return; }
-      const pts = draw.pts ?? [];
-      const q = drawPoint(pt, e.shiftKey, pts[pts.length - 1]);
-      const last = pts[pts.length - 1];
-      // Clicking the last corner again finishes; clicking the first one closes the room.
-      if (last && Math.hypot(q.x - last.x, q.y - last.y) < 0.1) { finishWalls(); return; }
-      if (pts.length > 2 && Math.hypot(q.x - pts[0].x, q.y - pts[0].y) < 0.1) { addWalls(pts, true); setDraw(null); return; }
-      setDraw({ mode: 'walls', pts: [...pts, q], hover: q });
-      return;
-    }
-    if (measure) {
-      if (!measure.a) setMeasure({ a: pt });
-      else { setMeasure({ a: measure.a, b: pt }); void finishMeasure(measure.a, pt); }
-      return;
-    }
-    if (target && !ro) {
-      const el = all.find((x) => x.id === target.id);
-      if (!el) return;
-      setSel(el.id);
-      // Touch: hold still on an item for its menu (the touch version of right-click).
-      clearTimeout(press.current);
-      if (e.pointerType !== 'mouse' && target.kind === 'move') {
-        const at = { x: e.clientX, y: e.clientY };
-        press.current = setTimeout(() => { setDrag(null); dragUndoRef.current = null; itemMenu(el, at); }, 500);
+
+    if (dr.kind === 'wall') {
+      setWallPreview(null);
+      const len = Math.hypot(dr.b.x - dr.a.x, dr.b.y - dr.a.y);
+      if (len >= 0.8 && !ro) {
+        const g = wallBetween(dr.a, dr.b);
+        const created: PlanElement = {
+          ...newElement('wall', g.x, g.y, plan ?? newPlan(scene.id)),
+          ...g,
+        };
+        update((draft) => {
+          const pl = ensurePlan(draft);
+          const st = ensureSet(draft, pl);
+          st.elements.push(created);
+        }, 'Draw wall');
+        if (!onSet) toast('Added wall to Set');
+        setSelectedId(created.id);
+        setSelectedSource('set');
       }
-      const k = target.key != null ? el.path?.[target.key] : undefined;
-      const undoLabel = target.kind === 'rotate' ? 'Rotate' : target.kind === 'length' || target.kind === 'depth' || target.kind === 'size' ? 'Resize' : target.kind === 'key' ? 'Move path' : 'Move';
-      const isOwnEl = own.some((x) => x.id === el.id);
-      dragUndoRef.current = isOwnEl
-        ? { kind: 'el', id: el.id, label: undoLabel, before: { x: el.x, y: el.y, rot: el.rot, w: el.w, h: el.h, ...(el.path ? { path: el.path.map((q) => ({ ...q })) } : {}) } }
-        : { kind: 'furniture', id: el.id, label: undoLabel, before: { x: el.x, y: el.y, rot: el.rot }, hadMoved: !!found?.diagram.moved?.[el.id] };
-      setDrag({ kind: target.kind, id: el.id, key: target.key, start: pt, orig: { x: k?.x ?? el.x, y: k?.y ?? el.y, rot: el.rot, w: el.w, h: el.h }, moved: false });
       return;
     }
-    if (target) { setSel(target.id); return; }
-    setSel(null);
-    if (movingBg && !ro) {
-      dragUndoRef.current = { kind: 'bg', label: 'Move floor plan', before: { x: bgX, y: bgY } };
-      setDrag({ kind: 'bg', start: pt, orig: { x: bgX, y: bgY, rot: 0 }, moved: false });
+
+    if (dr.kind === 'measure') {
+      const len = Math.hypot(dr.b.x - dr.a.x, dr.b.y - dr.a.y);
+      if (len < 0.25) setLiveMeasure(null);
       return;
     }
-    setDrag({ kind: 'pan', start: { x: e.clientX, y: e.clientY }, orig: { x: view.x, y: view.y, rot: 0 }, moved: false });
+
+    if (dr.kind === 'pan' && !hasDragged) {
+      setSelectedId(null);
+      return;
+    }
+
+    commitDragUndo();
   };
-  const onMove = (e: React.PointerEvent) => {
-    if (pointers.current.has(e.pointerId)) pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch.current && pointers.current.size >= 2) {
-      const [a, b] = [...pointers.current.values()];
-      const w = Math.max(8, Math.min(200, pinch.current.w0 * (pinch.current.d0 / (Math.hypot(a.x - b.x, a.y - b.y) || 1))));
-      setView((v) => ({ x: v.x + (v.w - w) / 2, y: v.y + ((v.w - w) * aspect) / 2, w }));
-      return;
-    }
-    if (measure?.a && !measure.b) { setMeasureHover(toFeet(e.clientX, e.clientY)); return; }
-    if (draw) {
-      const raw = toFeet(e.clientX, e.clientY);
-      const from = draw.mode === 'walls' ? draw.pts?.[draw.pts.length - 1] : undefined;
-      setDraw({ ...draw, hover: drawPoint(raw, e.shiftKey, from) });
-      return;
-    }
-    if (!drag) return;
-    if (drag.kind === 'pan') {
-      const r = svg.current!.getBoundingClientRect();
-      const k = view.w / r.width;
-      setView((v) => ({ ...v, x: drag.orig.x - (e.clientX - drag.start.x) * k, y: drag.orig.y - (e.clientY - drag.start.y) * k }));
-      return;
-    }
-    const pt = toFeet(e.clientX, e.clientY);
-    const snap = (n: number) => (e.shiftKey ? n : Math.round(n * 4) / 4);
-    if (drag.kind === 'bg') {
-      const x = Math.round((drag.orig.x + pt.x - drag.start.x) * 20) / 20, y = Math.round((drag.orig.y + pt.y - drag.start.y) * 20) / 20;
-      if (!drag.moved) setDrag({ ...drag, moved: true });
-      write((dr, pl) => { const s = ensureSet(dr, pl); s.bgX = x; s.bgY = y; }, null);
-      return;
-    }
-    if (!drag.moved && Math.hypot(pt.x - drag.start.x, pt.y - drag.start.y) < 0.15) return;
-    clearTimeout(press.current);
-    const live = { ...drag, moved: true };
-    setDrag(live);
-    const el = all.find((x) => x.id === drag.id);
-    if (!el) return;
-    if (drag.kind === 'move') {
-      const to = { x: snap(drag.orig.x + pt.x - drag.start.x), y: snap(drag.orig.y + pt.y - drag.start.y) };
-      const others = structWalls.filter((w) => w.id !== el.id);
-      // Walls join up at corners; doors and windows go into the wall they're dragged onto (Shift: neither).
-      if (!e.shiftKey && el.kind === 'wall') { setEl(el.id, snapWallMove({ ...el, ...to }, others, Math.max(0.5, 10 * u))); return; }
-      if (!e.shiftKey && (el.kind === 'door' || el.kind === 'window')) {
-        const into = snapIntoWall(el, { x: drag.orig.x + pt.x - drag.start.x, y: drag.orig.y + pt.y - drag.start.y }, others);
-        if (into) { setEl(el.id, into); return; }
-      }
-      setEl(el.id, to);
-    }
-    if (drag.kind === 'length' || drag.kind === 'depth') {
-      // The edge follows the pointer by as much as it has moved (the handle sits a little outside the edge).
-      const ang = (drag.orig.rot * Math.PI) / 180, cos = Math.cos(ang), sin = Math.sin(ang);
-      const edge = drag.kind === 'length' ? { x: drag.orig.x + cos * (drag.orig.w ?? 3) / 2, y: drag.orig.y + sin * (drag.orig.w ?? 3) / 2 } : { x: drag.orig.x - sin * (drag.orig.h ?? 0.5) / 2, y: drag.orig.y + cos * (drag.orig.h ?? 0.5) / 2 };
-      const sized = resizeTo(drag.orig, drag.kind, { x: edge.x + pt.x - drag.start.x, y: edge.y + pt.y - drag.start.y }, snap);
-      setEl(el.id, el.kind === 'wall' && drag.kind === 'length' && !e.shiftKey ? snapWallLength({ ...el, ...drag.orig }, sized, structWalls.filter((w) => w.id !== el.id), Math.max(0.5, 10 * u)) : sized);
-      return;
-    }
-    if (drag.kind === 'size') { const w = Math.max(0.5, Math.min(10, 2 * Math.hypot(pt.x - el.x, pt.y - el.y))); setEl(el.id, { w: e.shiftKey ? Math.round(w * 100) / 100 : Math.round(w * 4) / 4 }); return; }
-    if (drag.kind === 'rotate') {
-      // Sized things have their turn handle above them (their length handle is in front).
-      let deg = (Math.atan2(pt.y - el.y, pt.x - el.x) * 180) / Math.PI + (isSized(el) ? 90 : 0);
-      if (!e.shiftKey) deg = Math.round(deg / 15) * 15;
-      setEl(el.id, { rot: deg });
-    }
-    if (drag.kind === 'key') {
-      const path = [...(el.path ?? [])];
-      path[drag.key!] = { ...path[drag.key!], x: snap(drag.orig.x + pt.x - drag.start.x), y: snap(drag.orig.y + pt.y - drag.start.y) };
-      setEl(el.id, { path });
-    }
+
+  const onWheelCanvas = (e: React.WheelEvent<SVGSVGElement>) => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 1.1 : 0.9;
+    zoomBy(factor, clientToSvg(e.clientX, e.clientY));
   };
-  const [measureHover, setMeasureHover] = useState<{ x: number; y: number } | null>(null);
-  const onUp = (e: React.PointerEvent) => {
-    notePointer(e);
-    if (draw?.mode === 'room' && draw.a && draw.hover) {
-      const corners = roomWalls(draw.a, draw.hover).length ? [draw.a, { x: draw.hover.x, y: draw.a.y }, draw.hover, { x: draw.a.x, y: draw.hover.y }] : [];
-      if (corners.length) addWalls(corners, true);
-      setDraw(null);
-    }
-    // Commit one coalesced undo entry spanning the entire drag (pre-drag -> post-drag).
-    const du = dragUndoRef.current;
-    dragUndoRef.current = null;
-    if (drag?.moved && du) {
-      if (du.kind === 'bg') {
-        const after = { x: bgX, y: bgY };
-        if (after.x !== du.before.x || after.y !== du.before.y) {
-          write((dr, pl) => { const s = ensureSet(dr, pl); s.bgX = du.before.x as number; s.bgY = du.before.y as number; }, null);
-          write((dr, pl) => { const s = ensureSet(dr, pl); s.bgX = after.x; s.bgY = after.y; }, du.label);
-        }
-      } else if (du.kind === 'el' && du.id) {
-        const curEl = own.find((x) => x.id === du.id);
-        if (curEl) {
-          const after: Partial<PlanElement> = { x: curEl.x, y: curEl.y, rot: curEl.rot, w: curEl.w, h: curEl.h, ...(curEl.path ? { path: curEl.path.map((q) => ({ ...q })) } : {}) };
-          setEl(du.id, du.before as Partial<PlanElement>, null);
-          setEl(du.id, after, du.label);
-        }
-      } else if (du.kind === 'furniture' && du.id && shot) {
-        const curMoved = found?.diagram.moved?.[du.id];
-        if (curMoved) {
-          const after = { ...curMoved };
-          write((dr, pl) => {
-            const dg = ensureDiagram(dr, pl, shot.id);
-            if (!du.hadMoved) { if (dg.moved) delete dg.moved[du.id!]; }
-            else { dg.moved ??= {}; dg.moved[du.id!] = { x: du.before.x as number, y: du.before.y as number, rot: du.before.rot as number }; }
-          }, null);
-          write((dr, pl) => { const dg = ensureDiagram(dr, pl, shot.id); dg.moved ??= {}; dg.moved[du.id!] = after; }, du.label);
-        }
-      }
-    }
-    clearTimeout(press.current);
-    pointers.current.delete(e.pointerId);
-    if (pointers.current.size < 2) pinch.current = null;
-    setDrag(null);
+
+  // Drag & drop from left palette onto canvas
+  const onDropCanvas = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (ro) return;
+    const kind = e.dataTransfer.getData('application/x-op-kind') as PlanElementKind;
+    const presetId = e.dataTransfer.getData('application/x-op-preset') || undefined;
+    if (!kind) return;
+    const pt = clientToSvg(e.clientX, e.clientY);
+    addElement(kind, { x: snapFt(pt.x, snap), y: snapFt(pt.y, snap) }, presetId);
   };
+
+  // Keyboard shortcuts
   useEffect(() => {
-    const el = svg.current;
-    if (!el) return;
-    const wheel = (e: WheelEvent) => {
-      e.preventDefault();
-      if (e.ctrlKey || e.metaKey) {
-        const pt = toFeet(e.clientX, e.clientY);
-        setView((v) => {
-          const w = Math.max(8, Math.min(200, v.w * Math.exp(e.deltaY * 0.004)));
-          const k = w / v.w;
-          return { x: pt.x - (pt.x - v.x) * k, y: pt.y - (pt.y - v.y) * k, w };
+    const onKey = (ev: KeyboardEvent) => {
+      const target = ev.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
+        return;
+      }
+      const k = ev.key.toLowerCase();
+      if ((ev.ctrlKey || ev.metaKey) && k === 'd') {
+        ev.preventDefault();
+        duplicateSelected();
+        return;
+      }
+      if (ev.key === 'Delete' || ev.key === 'Backspace') {
+        if (selectedEl && !ro && (!selectedFromSet || onSet)) {
+          ev.preventDefault();
+          deleteElement(selectedEl.id, selectedFromSet ? 'set' : 'shot');
+        }
+        return;
+      }
+      if (ev.key === 'Escape') {
+        setMode('select');
+        setWallPreview(null);
+        setLiveMeasure(null);
+        setMeasuringBg(false);
+        setSelectedId(null);
+        return;
+      }
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (k === 'v') setMode('select');
+      else if (k === 'w' && !ro) {
+        if (!onSet) { setLayer('set'); toast('Switched to Set to draw walls'); }
+        setMode((m) => (m === 'wall' ? 'select' : 'wall'));
+      }
+      else if (k === 'm') setMode((m) => (m === 'measure' ? 'select' : 'measure'));
+      else if (k === 'r' && !ro) setRoomModalOpen(true);
+      else if (k === 'g') setShowGrid((x) => !x);
+      else if (k === 's') setSnap((x) => !x);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  // Quick Room 4-wall generator
+  const createRoomWalls = () => {
+    if (ro) return;
+    const w = Math.max(4, roomW);
+    const h = Math.max(4, roomH);
+    const c = centerOfView();
+    const geoms = roomWalls({ x: c.x - w / 2, y: c.y - h / 2 }, { x: c.x + w / 2, y: c.y + h / 2 });
+    const basePlan = plan ?? newPlan(scene.id);
+    const walls = geoms.map((g) => ({ ...newElement('wall', g.x, g.y, basePlan), ...g }));
+    update((draft) => {
+      const pl = ensurePlan(draft);
+      const st = ensureSet(draft, pl);
+      st.elements.push(...walls);
+    }, 'Create room');
+    setRoomModalOpen(false);
+    if (!onSet) toast('Created room walls on Set');
+  };
+
+  // Floor plan image / PDF import
+  const onPickFloorFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || ro) return;
+    try {
+      const blob = isPdf(file) ? await pdfFirstPageImage(file) : await prepareImage(file);
+      const mediaId = newId();
+      await putMedia(mediaId, blob);
+      update((draft) => {
+        const pl = ensurePlan(draft);
+        const st = ensureSet(draft, pl);
+        st.backgroundId = mediaId;
+        st.bgWidth = 40;
+        st.bgOpacity = 0.6;
+      }, 'Add floor plan');
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not import floor plan.');
+    }
+  };
+
+  // Export PNG of active canvas
+  const exportCanvasPng = async () => {
+    if (!svgRef.current) return;
+    try {
+      const bgBlob = bgId ? getMedia(bgId) : Promise.resolve(null);
+      const blob = await designerPng(svgRef.current, bgBlob, showGrid);
+      download(`${safeName(p.title)}-sc${scene.number}-${onSet ? 'set' : activeShot?.shotNumber ?? 'plan'}.png`, blob, 'image/png', { asIs: true });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not export PNG.');
+    }
+  };
+
+  // Print Shot Plans PDF
+  const printPlans = async () => {
+    try {
+      const pages: PlanPage[] = [];
+      if (set) {
+        const setPlan: ScenePlan = { id: 'set', sceneId: scene.id, elements: set.elements, backgroundId: set.backgroundId, bgWidth: set.bgWidth, bgOpacity: set.bgOpacity };
+        const png = await planPng(setPlan, undefined, 0, 1600, dist, p, { fitFloor: true });
+        const data = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(png); });
+        pages.push({
+          title: `Set: ${set.name}`,
+          facts: [scene.heading || scene.set || ''],
+          lists: [
+            { head: 'Walls & openings', items: [`${set.elements.filter((e) => e.kind === 'wall').length} walls`, `${set.elements.filter((e) => e.kind === 'door').length} doors`, `${set.elements.filter((e) => e.kind === 'window').length} windows`] },
+            { head: 'Furniture', items: set.elements.filter(isFurniture).map((e) => e.label) },
+          ],
+          image: { data, w: 1600, h: 900 },
         });
-      } else {
-        const r = el.getBoundingClientRect();
-        setView((v) => ({ ...v, x: v.x + e.deltaX * (v.w / r.width), y: v.y + e.deltaY * (v.w / r.width) }));
       }
-    };
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
-  });
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable="true"]')) return;
-      if (e.key === 'Escape' && measure) { setMeasure(null); return; }
-      if (draw && (e.key === 'Escape' || e.key === 'Enter')) { e.preventDefault(); finishWalls(); return; }
-      if (!sel) return;
-      const el = all.find((x) => x.id === sel);
-      if (!el) return;
-      if ((e.key === 'Delete' || e.key === 'Backspace') && own.some((x) => x.id === el.id)) { e.preventDefault(); remove(el); }
-      if (e.key.toLowerCase() === 'r') setEl(el.id, { rot: el.rot + (e.shiftKey ? -15 : 15) }, 'Rotate');
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  });
+      for (const s of shots) {
+        const dg = plan?.shots?.[s.id];
+        if (!dg) continue;
+        const pic = storyboardPlan(p, s);
+        if (!pic) continue;
+        const png = await planPng(pic.plan, pic.cameraId, 0, 1600, dist, p);
+        const data = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(png); });
+        const lights = dg.elements.filter((e) => e.kind === 'light').map((e) => `${e.label} (${effectiveLight(e).specLine})`);
+        const grip = dg.elements.filter((e) => e.kind === 'grip' || e.kind === 'support').map((e) => e.label);
+        pages.push({
+          title: `Shot ${s.shotNumber}`,
+          facts: [s.shotType, s.lens, s.move].filter(Boolean) as string[],
+          note: s.name || s.action || s.subject || undefined,
+          lists: [
+            { head: 'Cameras', items: dg.elements.filter((e) => e.kind === 'camera').map((e) => `${e.label} (${e.focal ?? 35}mm)`) },
+            { head: 'Lighting', items: lights },
+            { head: 'Grip & Support', items: grip },
+            { head: 'Actors', items: dg.elements.filter((e) => e.kind === 'actor').map((e) => e.label) },
+          ],
+          image: { data, w: 1600, h: 900 },
+        });
+      }
+      const doc = shotPlansPdf(p.title, `Scene ${scene.number}`, pages);
+      doc.save(`${safeName(p.title)}-sc${scene.number}-plans.pdf`);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not build PDF.');
+    }
+  };
 
-  // The plan's shape follows the canvas (tall on a phone held upright, wide on a desktop).
-  const [aspect, setAspect] = useState(0.7);
-  const fitRef = useRef(fit);
-  fitRef.current = fit;
-  useEffect(() => {
-    const el = svg.current;
-    if (!el) return;
-    const obs = new ResizeObserver(([e]) => {
-      const { width, height } = e.contentRect;
-      if (width > 0) setPxWide(width);
-      if (width > 0 && height > 0) {
-        const a = Math.max(0.4, Math.min(2.2, height / width));
-        if (Math.abs(a - aspectRef.current) > 0.05) { aspectRef.current = a; setAspect(a); fitRef.current(undefined, a); }
+  // New / Copy Shot confirm
+  const createShot = () => {
+    if (ro) return;
+    const num = (newShotNum.trim() || `${scene.number}${String.fromCharCode(65 + shots.length)}`).toUpperCase();
+    const s = blankShot(scene.id, shots.length, num);
+    update((draft) => {
+      (draft.shots ??= []).push(s);
+      const pl = ensurePlan(draft);
+      if (copyShotFrom && pl.shots?.[copyShotFrom]) {
+        const src = pl.shots[copyShotFrom];
+        const copied = copyDiagram(src, s.id);
+        (pl.shots ??= {})[s.id] = copied;
+        const cam = copied.elements.find((e) => e.kind === 'camera');
+        if (cam) {
+          s.lens = `${cam.focal ?? 35}mm`;
+          s.shotType = shotTypeFor(cam.focal ?? 35);
+          if (cam.path?.length) {
+            s.move = 'Track';
+            syncMoveFrames(draft, s.id, cam.path.length + 1);
+          }
+        }
       }
+      syncPlanGear(draft);
+    }, `Add shot ${num}`);
+    setShotId(s.id);
+    setLayer('shot');
+    setNewShotOpen(false);
+    setNewShotNum('');
+    setCopyShotFrom('');
+  };
+
+  // Geometry & lighting computation for canvas SVG
+  const stops = useMemo(() => beamStops(visibleElements), [visibleElements]);
+  const camStops = useMemo(() => lightStops(visibleElements), [visibleElements]);
+  const bar = scaleBar(dist);
+  const gridStep = 1;
+
+  // Smart canvas label placement
+  const labelSpots = useMemo(() => {
+    const labelable = visibleElements.filter((e) => {
+      if (e.hideLabel) return false;
+      if (e.kind === 'wall' || e.kind === 'text' || e.kind === 'light') return false;
+      return true;
     });
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [d.scenes.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const selected = all.find((x) => x.id === sel);
-  const selectedIsOwn = !!selected && own.some((x) => x.id === selected.id);
-  const grid = useMemo(() => {
-    const lines: JSX.Element[] = [];
-    const x0 = Math.floor(view.x), x1 = Math.ceil(view.x + view.w), y0 = Math.floor(view.y), y1 = Math.ceil(view.y + view.w * aspect);
-    const step = view.w > 90 ? 5 : 1;
-    for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) lines.push(<line key={`x${x}`} x1={x} y1={y0} x2={x} y2={y1} className={x % 5 === 0 ? 'g5' : 'g1'} />);
-    for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) lines.push(<line key={`y${y}`} x1={x0} y1={y} x2={x1} y2={y} className={y % 5 === 0 ? 'g5' : 'g1'} />);
-    return lines;
-  }, [view, aspect]);
-  // Labels sit beside things, clear of other things and other labels.
-  const labelH = 15 * u;
-  const labels = useMemo(() => placeLabels(all.filter((e) => e.kind !== 'wall' && e.kind !== 'text').map((e) => ({ id: e.id, x: e.x, y: e.y, r: footprint(e), text: labelText(e) })), labelH), [all, labelH]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sight = (o: Pt, deg: number) => sightReach(o, deg, CONE, walls, openings);
-  const beam = (o: Pt, deg: number) => beamPoints(o, deg, 60, 9, walls, openings).map((q) => `${q.x},${q.y}`).join(' ');
-  const sceneIdx = d.scenes.findIndex((s) => s.id === scene?.id);
+    const LS = Math.max(0.55, Math.min(1.05, vb.w / 32));
+    return placeLabels(
+      labelable.map((e) => ({
+        id: e.id,
+        x: e.x,
+        y: e.y,
+        r: footprint(e),
+        text: e.kind === 'camera' ? `${e.label.replace(/^Camera\s+/i, '')} · ${e.focal ?? 35}mm` : e.label,
+      })),
+      LS,
+    );
+  }, [visibleElements, vb.w]);
 
-  if (!d.scenes.length) return <Empty title="No scenes yet"><p className="muted">Write or import a script, then block each scene here.</p></Empty>;
+  const counts = useMemo(() => {
+    const c = { cam: 0, light: 0, grip: 0, actor: 0, set: 0 };
+    for (const e of allElements) {
+      if (e.kind === 'camera') c.cam++;
+      else if (e.kind === 'light') c.light++;
+      else if (e.kind === 'grip' || e.kind === 'support') c.grip++;
+      else if (e.kind === 'actor') c.actor++;
+      else c.set++;
+    }
+    return c;
+  }, [allElements]);
 
-  const addKinds = onSet ? SET_KINDS_ADD : SHOT_KINDS_ADD;
-  const [main, extra] = onSet ? [addKinds.slice(0, 4), addKinds.slice(4)] : [addKinds.slice(0, 3), addKinds.slice(3)];
-  const canAdd = !ro && (onSet || onScene || !!shot);
-  const prevWithDiagram = shot ? [...sceneShots.slice(0, sceneShots.indexOf(shot))].reverse().find((s) => diagramOf(p, s.id, plan)?.diagram.elements.length) : undefined;
-  const usedIn = set ? (p.plans ?? []).filter((x) => x.setId === set.id || (!x.setId && x.sceneId === scene?.id && autoSet?.id === set.id)).length : 0;
+  // Move element helper at movePos
+  const posOf = (e: PlanElement) => {
+    if (!movePos || !e.path?.length) return { x: e.x, y: e.y, rot: e.rot };
+    const k = e.path[Math.min(movePos, e.path.length) - 1];
+    return { x: k.x, y: k.y, rot: k.rot ?? e.rot };
+  };
+
+  // Toggle visibility layer
+  const toggleLayer = (lk: LayerKey) => {
+    setHiddenLayers((prev) => {
+      const next = new Set(prev);
+      if (next.has(lk)) next.delete(lk);
+      else next.add(lk);
+      return next;
+    });
+  };
+
+  const labelSize = Math.max(0.55, Math.min(1.05, vb.w / 32));
 
   return (
-    <div className="designer with-side">
-      <section className="main designer-main">
-        <div className="toolbar op-toolbar">
-          <span className="op-scene">
-            <button className="icon-btn" disabled={sceneIdx <= 0} onClick={() => setSceneId(d.scenes[sceneIdx - 1].id)} title="Previous scene" aria-label="Previous scene">‹</button>
-            <select value={scene?.id} onChange={(e) => setSceneId(e.target.value)} aria-label="Scene">
-              {d.scenes.map((s) => <option key={s.id} value={s.id}>{s.number}. {s.heading}{(p.plans ?? []).some((x) => x.sceneId === s.id && (x.elements.length || Object.keys(x.shots ?? {}).length)) ? ' ●' : ''}</option>)}
+    <div className={`designer op-studio${ambience === 'night' ? ' is-night' : ''}`}>
+      {/* Hidden image input for floor plan import */}
+      <input
+        ref={bgInputRef}
+        type="file"
+        accept="image/*,application/pdf,.pdf"
+        hidden
+        onChange={onPickFloorFile}
+      />
+
+      {/* TOP BAR */}
+      <div className="op-topbar">
+        <div className="op-top-left">
+          <div className="op-scene">
+            <select
+              aria-label="Scene"
+              value={scene.id}
+              onChange={(e) => setSceneId(e.target.value)}
+            >
+              {d.scenes.map((sc) => (
+                <option key={sc.id} value={sc.id}>
+                  Scene {sc.number} — {sc.heading || sc.set || 'Untitled'}
+                </option>
+              ))}
             </select>
-            <button className="icon-btn" disabled={sceneIdx < 0 || sceneIdx >= d.scenes.length - 1} onClick={() => setSceneId(d.scenes[sceneIdx + 1].id)} title="Next scene" aria-label="Next scene">›</button>
-          </span>
-          <div className="op-tabs" role="tablist" aria-label="Set and shots">
-            <button role="tab" aria-selected={onSet} className={onSet ? 'on' : ''} onClick={() => setTab('set')} title="The room: walls, doors, windows, furniture and the floor plan, shared by every shot">Set</button>
-            <span className="op-div" />
-            {sceneShots.map((s) => (
-              <button key={s.id} role="tab" aria-selected={tab === s.id} className={tab === s.id ? 'on' : ''} onClick={() => setTab(s.id)} title={s.name || s.action || `Shot ${s.shotNumber}`}>
-                {s.shotNumber}{s.shotType ? <small>{s.shotType}</small> : null}
-              </button>
-            ))}
-            {!!plan?.elements.length && <button role="tab" aria-selected={onScene} className={onScene ? 'on' : ''} onClick={() => setTab('scene')} title="This scene's drawing from before each shot had its own">Scene drawing</button>}
-            {!ro && <button className="op-add" onClick={startAdding}>＋ Shot</button>}
           </div>
-          <span className="spacer" />
-          {canAdd && <span className="designer-add">
-            {onSet && <>
-              <button className={draw?.mode === 'room' ? 'on' : ''} onClick={() => { setSel(null); setMeasure(null); setDraw(draw?.mode === 'room' ? null : { mode: 'room' }); }} title="Drag a rectangle on the plan: four walls, joined at the corners">▭ Room</button>
-              <button className={draw?.mode === 'walls' ? 'on' : ''} onClick={() => { setSel(null); setMeasure(null); if (draw?.mode === 'walls') finishWalls(); else setDraw({ mode: 'walls' }); }} title="Click each corner; click the first corner to close the room">⌐ Walls</button>
-            </>}
-            {main.map((k) => <button key={k} draggable title={`Add ${kindName(k, onSet).toLowerCase()} (or drag it onto the plan)`} onDragStart={(e) => { e.dataTransfer.setData(DRAG_KIND, k); e.dataTransfer.effectAllowed = 'copy'; }} onClick={() => add(k)}>＋ {kindName(k, onSet)}</button>)}
-            <More label="More to add">
-              {extra.map((k) => <button key={k} draggable onDragStart={(e) => { e.dataTransfer.setData(DRAG_KIND, k); e.dataTransfer.effectAllowed = 'copy'; }} onClick={() => add(k)}>＋ {kindName(k, onSet)}</button>)}
-            </More>
-          </span>}
-          <More label="Plan options" always>
-            <button onClick={() => fit()}>Fit to plan</button>
-            <button disabled={exporting} onClick={() => void exportPng(false)}>Export PNG — fit to content</button>
-            <button disabled={exporting} onClick={() => void exportPng(true)}>Export PNG with grid</button>
-            {!ro && <button onClick={() => fileRef.current?.click()}>{bgId ? 'Replace' : 'Add'} floor plan…</button>}
-            <button disabled={exporting} onClick={() => void printPlans()}>Print this scene's shot plans (PDF)</button>
-          </More>
-          <input ref={fileRef} type="file" accept="image/*,application/pdf,.pdf" hidden onChange={(e) => {
-            const f = e.target.files?.[0]; e.target.value = '';
-            if (f) void importFloorPlan(f);
-          }} />
+
+          <div className="seg" role="tablist" aria-label="Plan layer">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={onSet}
+              className={onSet ? 'on' : ''}
+              onClick={() => setLayer('set')}
+            >
+              Set
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={layer === 'shot'}
+              className={layer === 'shot' ? 'on' : ''}
+              onClick={() => setLayer('shot')}
+            >
+              {activeShot ? `Shot ${activeShot.shotNumber}` : 'Shot'}
+            </button>
+            {(plan?.elements?.length ?? 0) > 0 && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={onSceneLegacy}
+                className={onSceneLegacy ? 'on' : ''}
+                onClick={() => setLayer('scene')}
+              >
+                Scene drawing
+              </button>
+            )}
+          </div>
+
+          {/* Quick Shot Chips */}
+          {!onSet && !onSceneLegacy && !phone && (
+            <div className="op-shot-pills" aria-label="Shots in scene">
+              {shots.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`op-shot-chip${activeShot?.id === s.id ? ' on' : ''}`}
+                  onClick={() => setShotId(s.id)}
+                  title={s.subject || `Shot ${s.shotNumber}`}
+                >
+                  {s.shotNumber}
+                </button>
+              ))}
+              {!ro && (
+                <button
+                  type="button"
+                  className="op-shot-chip add"
+                  onClick={() => {
+                    setNewShotNum(`${scene.number}${String.fromCharCode(65 + shots.length)}`);
+                    setCopyShotFrom(activeShot?.id ?? '');
+                    setNewShotOpen(true);
+                  }}
+                  title="New shot setup"
+                >
+                  ＋
+                </button>
+              )}
+            </div>
+          )}
         </div>
-        <div className={`designer-canvas${measure || draw ? ' measuring' : ''}${movingBg ? ' moving-bg' : ''}`}>
-          <svg ref={svg} viewBox={`${view.x} ${view.y} ${view.w} ${view.w * aspect}`} preserveAspectRatio="xMidYMid meet"
-            onPointerDown={(e) => onDown(e)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-            onDragOver={(e) => { if (canAdd && e.dataTransfer.types.includes(DRAG_KIND)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
-            onDrop={(e) => { const k = e.dataTransfer.getData(DRAG_KIND) as PlanElementKind; if (!k || !canAdd) return; e.preventDefault(); add(k, toFeet(e.clientX, e.clientY)); }}
-            onDoubleClick={(e) => {
-              if (!canAdd || measure || draw || (e.target !== svg.current && !(e.target as Element).classList.contains('bg'))) return;
-              const at = toFeet(e.clientX, e.clientY);
-              openActions('Add here', addKinds.map((k) => ({ label: kindName(k, onSet), run: () => add(k, at) })), { x: e.clientX, y: e.clientY });
-            }}>
-            <style>{zoomCss(u, coarse)}</style>
-            {bgUrl && <image className="bg" href={bgUrl} x={bgX} y={bgY} width={bgWidth} opacity={bgOpacity} preserveAspectRatio="xMinYMin meet" />}
-            <g className="grid">{grid}</g>
-            {backdrop.map((el) => {
-              const canMove = movable(el) && !ro;
-              // A set door can be picked in a shot, to open or shut it for that shot (not moved).
-              const pick = !canMove && !!shot && el.kind === 'door';
-              return <ElementView key={`s${el.id}`} el={el} spot={labels.get(el.id)} u={u} coarse={coarse} sight={sight} beam={beam} color={actorColor(p, el)} onSet={false} locked={!canMove && !pick} still={pick} fromSet selected={el.id === sel}
-                moved={!!found?.diagram.moved?.[el.id] || (found?.diagram.doors ? el.id in found.diagram.doors : false)}
-                onDown={(e, kind) => { if (pick) { e.stopPropagation(); setSel(el.id); return; } if (canMove && kind !== 'length' && kind !== 'depth') onDown(e, { id: el.id, kind }); }}
-                onMenu={(at) => (canMove || pick) && itemMenu(el, at)} />;
-            })}
-            {own.filter((x) => x.path?.length).map((el) => (
-              <g key={`p${el.id}`} className="path">
-                <polyline points={[{ x: el.x, y: el.y }, ...el.path!].map((k) => `${k.x},${k.y}`).join(' ')} />
-                {el.path!.map((k, i) => (
-                  <g key={i} className="key" onPointerDown={(e) => onDown(e, { id: el.id, kind: 'key', key: i })}>
-                    <circle cx={k.x} cy={k.y} r={Math.max(0.3, (coarse ? 13 : 9) * u)} />
-                    <text x={k.x} y={k.y + 3.5 * u} textAnchor="middle">{i + 1}</text>
+
+        <div className="op-top-right">
+          {/* Day / Night Studio Ambience Toggle */}
+          <button
+            type="button"
+            disabled={ro}
+            className={`small op-ambience-btn${ambience === 'night' ? ' night' : ''}`}
+            onClick={toggleAmbience}
+            title={ambience === 'night' ? 'Night Studio Backdrop (beams pop) — Click for Day' : 'Day Ambience — Click for Night Studio Mode'}
+            aria-label={`Canvas ambience: ${ambience === 'night' ? 'Night' : 'Day'}`}
+          >
+            {ambience === 'night' ? '☾ Night' : '☀ Day'}
+          </button>
+
+          {/* Zoom Controls */}
+          <div className="op-zoom-group" aria-label="Zoom controls">
+            <button type="button" className="small ghost" onClick={() => zoomBy(1.2)} title="Zoom out">−</button>
+            <button type="button" className="small ghost op-zoom-pct" onClick={() => setVb(DEFAULT_VB)} title="Reset zoom">
+              {zoomPct}%
+            </button>
+            <button type="button" className="small ghost" onClick={() => zoomBy(0.8)} title="Zoom in">+</button>
+            <button type="button" className="small ghost" onClick={fitToView} title="Fit all to canvas">Fit</button>
+          </div>
+
+          {/* View Popover */}
+          <MoreMenu label="View options" icon="View ▾" buttonClassName="small op-view-btn">
+            <div className="keep-open op-view-menu">
+              <label className="check"><input type="checkbox" checked={showBeams} onChange={(e) => setShowBeams(e.target.checked)} /> Light Beams</label>
+              <label className="check"><input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} /> Grid ({dist === 'm' ? '0.3m' : '1ft'})</label>
+              <label className="check"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} /> Snap to Grid (S)</label>
+              <label className="check"><input type="checkbox" checked={showSpecs} onChange={(e) => setShowSpecs(e.target.checked)} /> Light Spec Labels</label>
+              <label className="check"><input type="checkbox" checked={showWallDims} onChange={(e) => setShowWallDims(e.target.checked)} /> Wall Dimensions</label>
+              <label className="check"><input type="checkbox" checked={showCompass} onChange={(e) => setShowCompass(e.target.checked)} /> Compass Overlay</label>
+            </div>
+          </MoreMenu>
+
+          {/* Export / Actions Menu */}
+          <MoreMenu label="Plot actions & exports" icon="Export ⋯" buttonClassName="small">
+            <button type="button" onClick={exportCanvasPng}>Export PNG…</button>
+            <button type="button" onClick={printPlans}>Print Shot Plans PDF…</button>
+            {selectedEl && !ro && (!selectedFromSet || onSet) && (
+              <button type="button" onClick={duplicateSelected}>Duplicate Selected (Ctrl+D)</button>
+            )}
+            {onSceneLegacy && !ro && (
+              <button
+                type="button"
+                className="danger-text"
+                onClick={async () => {
+                  if (await askConfirm('Clear legacy scene drawing?')) {
+                    update((draft) => {
+                      const pl = ensurePlan(draft);
+                      pl.elements = [];
+                    }, 'Clear legacy drawing');
+                  }
+                }}
+              >
+                Clear legacy drawing
+              </button>
+            )}
+          </MoreMenu>
+
+          <button
+            type="button"
+            className={`small ghost op-insp-toggle${rightOpen ? ' on' : ''}`}
+            onClick={() => setRightOpen((o) => !o)}
+            title={rightOpen ? 'Collapse inspector panel' : 'Open inspector panel'}
+            aria-label={rightOpen ? 'Collapse inspector' : 'Open inspector'}
+          >
+            {rightOpen ? 'Panel »' : '« Panel'}
+          </button>
+        </div>
+      </div>
+
+      {/* STUDIO 3-PANE WORKSPACE */}
+      <div className={`op-body${rightOpen ? ' has-right' : ''}`}>
+        {/* Left Add / Layers Rail */}
+        <OpenPlotPalette
+          open={leftOpen}
+          onToggleOpen={() => setLeftOpen((o) => !o)}
+          tab={paletteTab}
+          onTab={setPaletteTab}
+          mode={mode}
+          onMode={(m) => {
+            if (m === 'wall' && !onSet && !ro) {
+              setLayer('set');
+              toast('Switched to Set to draw walls');
+            }
+            setMode(m);
+          }}
+          onSet={onSet}
+          ro={ro}
+          onAddElement={(k) => addElement(k)}
+          onAddPreset={(k, pid) => addElement(k, undefined, pid)}
+          onOpenRoomModal={() => setRoomModalOpen(true)}
+          onDragPresetStart={(ev, payload) => {
+            ev.dataTransfer.setData('application/x-op-kind', payload.kind);
+            if (payload.presetId) ev.dataTransfer.setData('application/x-op-preset', payload.presetId);
+          }}
+          hiddenLayers={hiddenLayers}
+          onToggleLayer={toggleLayer}
+          setElements={setPlaced}
+          shotElements={shotElements}
+          movedIds={diagram?.moved}
+          selectedId={selectedId}
+          onSelect={(id, src) => {
+            setSelectedId(id);
+            setSelectedSource(src);
+            if (!phone) setRightOpen(true);
+          }}
+          onDelete={deleteElement}
+          colors={colors}
+        />
+
+        {/* Center Canvas */}
+        <div
+          className={`designer-canvas${ambience === 'night' ? ' op-night' : ''}${mode === 'wall' ? ' mode-wall' : ''}${mode === 'measure' ? ' mode-measure' : ''}`}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={onDropCanvas}
+        >
+          {showCompass && (
+            <div className="op-compass" aria-hidden title="Plan North">
+              <svg viewBox="0 0 28 28" width="24" height="24">
+                <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.2" />
+                <polygon points="14,4 17,15 14,13 11,15" fill="var(--accent)" />
+                <polygon points="14,24 17,15 14,17 11,15" fill="currentColor" fillOpacity="0.35" />
+                <text x="14" y="27" fontSize="6" textAnchor="middle" fill="currentColor" fontWeight="700">N</text>
+              </svg>
+            </div>
+          )}
+
+          {mode !== 'select' && (
+            <div className="op-mode-banner">
+              {mode === 'wall'
+                ? 'Draw Wall: Drag two points to draw a wall · Esc to cancel'
+                : 'Measure Tool: Drag anywhere to measure real distance · Esc to exit'}
+            </div>
+          )}
+
+          <svg
+            ref={svgRef}
+            className="op-svg"
+            viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
+            onPointerDown={onCanvasPointerDown}
+            onPointerMove={onCanvasPointerMove}
+            onPointerUp={onCanvasPointerUp}
+            onPointerCancel={onCanvasPointerUp}
+            onWheel={onWheelCanvas}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            {/* Dynamic Gradients & Soft Feather Filter */}
+            <defs>
+              <filter id="op-beam-blur" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="0.45" />
+              </filter>
+              {showBeams &&
+                visibleElements
+                  .filter((e) => e.kind === 'light')
+                  .map((e) => {
+                    const eff = effectiveLight(e);
+                    const gid = `op-beam-${cleanSvgId(e.id)}`;
+                    const peak = Math.min(0.68, (ambience === 'night' ? 0.56 : 0.4) * (eff.intensity / 100));
+                    const mid = peak * 0.42;
+                    return (
+                      <radialGradient
+                        key={gid}
+                        id={gid}
+                        gradientUnits="userSpaceOnUse"
+                        cx={e.x}
+                        cy={e.y}
+                        r={eff.range}
+                      >
+                        <stop offset="0%" stopColor={eff.color} stopOpacity={peak} />
+                        <stop offset="55%" stopColor={eff.color} stopOpacity={mid} />
+                        <stop offset="100%" stopColor={eff.color} stopOpacity={0} />
+                      </radialGradient>
+                    );
+                  })}
+            </defs>
+
+            {/* Grid */}
+            {showGrid && (
+              <g className="grid">
+                {(() => {
+                  const lines: React.ReactNode[] = [];
+                  const x0 = Math.floor(vb.x / gridStep) * gridStep;
+                  const y0 = Math.floor(vb.y / gridStep) * gridStep;
+                  const step = vb.w > 70 ? 5 : 1;
+                  for (let x = Math.floor(x0 / step) * step; x <= vb.x + vb.w; x += step) {
+                    const major = x % 5 === 0;
+                    lines.push(
+                      <line
+                        key={`gx${x}`}
+                        x1={x}
+                        y1={vb.y}
+                        x2={x}
+                        y2={vb.y + vb.h}
+                        className={major ? 'major' : 'minor'}
+                      />,
+                    );
+                  }
+                  for (let y = Math.floor(y0 / step) * step; y <= vb.y + vb.h; y += step) {
+                    const major = y % 5 === 0;
+                    lines.push(
+                      <line
+                        key={`gy${y}`}
+                        x1={vb.x}
+                        y1={y}
+                        x2={vb.x + vb.w}
+                        y2={y}
+                        className={major ? 'major' : 'minor'}
+                      />,
+                    );
+                  }
+                  return lines;
+                })()}
+              </g>
+            )}
+
+            {/* Floor plan underlay */}
+            {bgUrl && (
+              <image
+                className="bg"
+                href={bgUrl}
+                x={bgPos.x}
+                y={bgPos.y}
+                width={bgWidth}
+                height={bgWidth * bgAspect}
+                opacity={bgOpacity}
+                preserveAspectRatio="none"
+              />
+            )}
+
+            {/* Volumetric Light Beams */}
+            {showBeams &&
+              visibleElements
+                .filter((e) => e.kind === 'light')
+                .map((e) => {
+                  const eff = effectiveLight(e);
+                  const gid = `op-beam-${cleanSvgId(e.id)}`;
+                  const pts = beamPoints(e, e.rot, eff.spread, eff.range, stops.walls, stops.openings, eff.isOmni ? 40 : 32);
+                  const ptsStr = pts.map((q) => `${q.x},${q.y}`).join(' ');
+                  return (
+                    <g key={`beam-${e.id}`} className="op-beam-group">
+                      <polygon
+                        className="op-beam"
+                        points={ptsStr}
+                        fill={`url(#${gid})`}
+                        filter={eff.softness >= 0.42 ? 'url(#op-beam-blur)' : undefined}
+                        onPointerDown={(ev) => onElementPointerDown(ev, e, 'shot')}
+                      />
+                    </g>
+                  );
+                })}
+
+            {/* Walls, Doors, Windows & Room Furniture */}
+            {visibleElements
+              .filter((e) => e.kind === 'wall' || e.kind === 'door' || e.kind === 'window' || e.kind === 'prop')
+              .map((e) => {
+                const isSetEl = !!set?.elements.some((x) => x.id === e.id);
+                const src: 'set' | 'shot' = isSetEl ? 'set' : 'shot';
+                const sel = e.id === selectedId;
+                const w = e.w ?? 3;
+                const h = e.h ?? 0.5;
+                const wallFill = ambience === 'night' ? '#334155' : '#1f2937';
+                const propFill = ambience === 'night' ? '#1e293b' : '#cbd5e1';
+                const winFill = e.windowDiff === 'Blackout' ? '#18181b' : e.windowDiff && e.windowDiff !== 'Clear' ? '#bae6fd' : '#60a5fa';
+                const strokeInk = ambience === 'night' ? '#cbd5e1' : '#1f2937';
+
+                return (
+                  <g
+                    key={e.id}
+                    className={`op-el${sel ? ' sel' : ''}`}
+                    onPointerDown={(ev) => onElementPointerDown(ev, e, src)}
+                  >
+                    <g transform={`translate(${e.x} ${e.y}) rotate(${e.rot})`}>
+                      {e.kind === 'prop' ? (
+                        <PropSymbolGraphic e={e} fill={propFill} ink={strokeInk} />
+                      ) : (
+                        <rect
+                          x={-w / 2}
+                          y={-h / 2}
+                          width={w}
+                          height={h}
+                          fill={e.kind === 'wall' ? wallFill : e.kind === 'window' ? winFill : '#94a3b8'}
+                          stroke={sel ? 'var(--accent)' : strokeInk}
+                          strokeWidth={sel ? 0.12 : 0.06}
+                        />
+                      )}
+                      {e.kind === 'door' && (
+                        e.closed
+                          ? <path d={doorClosedPath({ ...e, x: 0, y: 0 })} fill="none" stroke={strokeInk} strokeWidth={0.14} />
+                          : <path d={doorSwingPath({ ...e, x: 0, y: 0 })} fill="none" stroke={strokeInk} strokeWidth={0.06} strokeDasharray="0.28 0.18" />
+                      )}
+                    </g>
+
+                    {/* Wall Length Dimension Pill */}
+                    {e.kind === 'wall' && showWallDims && wallLengthFt(e) >= 1.5 && (
+                      <text
+                        x={e.x}
+                        y={e.y}
+                        dy={-0.6}
+                        className="op-dim-badge"
+                        fontSize={Math.max(0.45, labelSize * 0.68)}
+                        textAnchor="middle"
+                        transform={`rotate(${Math.abs(e.rot % 180) > 90 ? e.rot + 180 : e.rot} ${e.x} ${e.y})`}
+                      >
+                        {showDistance(wallLengthFt(e), dist).toFixed(1)} {dist}
+                      </text>
+                    )}
+
+                    {/* Placement label for Prop / Door / Window */}
+                    {e.kind !== 'wall' && !e.hideLabel && labelSpots.get(e.id) && (
+                      <text
+                        x={labelSpots.get(e.id)!.x}
+                        y={labelSpots.get(e.id)!.y}
+                        fontSize={labelSize * 0.85}
+                        textAnchor={labelSpots.get(e.id)!.anchor}
+                        className="op-el-label"
+                      >
+                        {e.label}
+                      </text>
+                    )}
                   </g>
-                ))}
+                );
+              })}
+
+            {/* Grip & Camera Support items */}
+            {visibleElements
+              .filter((e) => e.kind === 'grip' || e.kind === 'support')
+              .map((e) => {
+                const sel = e.id === selectedId;
+                const ink = sel ? 'var(--accent)' : ambience === 'night' ? '#e2e8f0' : '#1e293b';
+                const sp = labelSpots.get(e.id);
+                return (
+                  <g
+                    key={e.id}
+                    className={`op-el${sel ? ' sel' : ''}`}
+                    onPointerDown={(ev) => onElementPointerDown(ev, e, 'shot')}
+                  >
+                    <g transform={`translate(${e.x} ${e.y}) rotate(${e.rot})`}>
+                      {e.kind === 'grip' ? (
+                        <GripSymbolGraphic e={e} ink={ink} />
+                      ) : (
+                        <SupportSymbolGraphic e={e} ink={ink} />
+                      )}
+                    </g>
+                    {sp && !e.hideLabel && (
+                      <text x={sp.x} y={sp.y} fontSize={labelSize * 0.82} textAnchor={sp.anchor} className="op-el-label">
+                        {e.label}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+
+            {/* Blocking Motion Paths for Cameras & Actors */}
+            {visibleElements
+              .filter((e) => e.path?.length)
+              .map((e) => {
+                const pts = [{ x: e.x, y: e.y }, ...e.path!];
+                const col = e.kind === 'camera' ? 'var(--accent)' : actorColor(p, e);
+                return (
+                  <g key={`path-${e.id}`}>
+                    <polyline
+                      points={pts.map((q) => `${q.x},${q.y}`).join(' ')}
+                      fill="none"
+                      stroke={col}
+                      strokeWidth={0.11}
+                      strokeDasharray="0.45 0.25"
+                    />
+                    {e.path!.map((k: PlanKey, idx: number) => (
+                      <circle
+                        key={idx}
+                        cx={k.x}
+                        cy={k.y}
+                        r={0.32}
+                        fill={col}
+                        stroke="#ffffff"
+                        strokeWidth={0.08}
+                        style={{ cursor: ro ? 'default' : 'grab' }}
+                        onPointerDown={(ev) => {
+                          ev.stopPropagation();
+                          if (ro) return;
+                          svgRef.current?.setPointerCapture(ev.pointerId);
+                          dragUndoRef.current = {
+                            kind: 'el',
+                            id: e.id,
+                            source: 'shot',
+                            label: 'Move path',
+                            before: {
+                              x: e.x,
+                              y: e.y,
+                              rot: e.rot,
+                              path: e.path!.map((q) => ({ ...q })),
+                            },
+                          };
+                          dragRef.current = { kind: 'key', id: e.id, index: idx };
+                          setHasDragged(false);
+                        }}
+                      />
+                    ))}
+                  </g>
+                );
+              })}
+
+            {/* Light Fixtures & Two-line Specs */}
+            {visibleElements
+              .filter((e) => e.kind === 'light')
+              .map((e) => {
+                const eff = effectiveLight(e);
+                const sel = e.id === selectedId;
+                const ink = sel ? 'var(--accent)' : ambience === 'night' ? '#f8fafc' : '#1e293b';
+                return (
+                  <g
+                    key={e.id}
+                    className={`op-el${sel ? ' sel' : ''}`}
+                    onPointerDown={(ev) => onElementPointerDown(ev, e, 'shot')}
+                  >
+                    <g transform={`translate(${e.x} ${e.y}) rotate(${e.rot})`}>
+                      <LightSymbolGraphic e={e} ink={ink} />
+                    </g>
+                    {!e.hideLabel && (
+                      <g className="op-light-label" transform={`translate(${e.x} ${e.y + 1.35})`}>
+                        <text x={0} y={0} fontSize={labelSize * 0.85} textAnchor="middle" className="op-el-label op-el-title">
+                          {e.label}
+                        </text>
+                        {showSpecs && (
+                          <text x={0} y={labelSize * 0.85} fontSize={labelSize * 0.66} textAnchor="middle" className="op-spec-line">
+                            {eff.specLine}
+                          </text>
+                        )}
+                      </g>
+                    )}
+                  </g>
+                );
+              })}
+
+            {/* Actors */}
+            {visibleElements
+              .filter((e) => e.kind === 'actor')
+              .map((e) => {
+                const pNow = posOf(e);
+                const r = actorSize(e) / 2;
+                const col = actorColor(p, e);
+                const sel = e.id === selectedId;
+                const rad = (pNow.rot * Math.PI) / 180;
+                const sp = labelSpots.get(e.id);
+                return (
+                  <g
+                    key={e.id}
+                    className={`op-el${sel ? ' sel' : ''}`}
+                    onPointerDown={(ev) => onElementPointerDown(ev, e, 'shot')}
+                  >
+                    <circle cx={pNow.x} cy={pNow.y} r={r} fill={col} stroke={sel ? 'var(--accent)' : '#ffffff'} strokeWidth={sel ? 0.16 : 0.1} />
+                    <line
+                      x1={pNow.x}
+                      y1={pNow.y}
+                      x2={pNow.x + Math.cos(rad) * r * 1.4}
+                      y2={pNow.y + Math.sin(rad) * r * 1.4}
+                      stroke="#ffffff"
+                      strokeWidth={0.18}
+                      strokeLinecap="round"
+                    />
+                    {sp && !e.hideLabel && (
+                      <text x={sp.x} y={sp.y} fontSize={labelSize * 0.92} textAnchor={sp.anchor} className="op-el-label op-el-title">
+                        {e.label}
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+
+            {/* Cameras */}
+            {visibleElements
+              .filter((e) => e.kind === 'camera')
+              .map((e) => {
+                const pNow = posOf(e);
+                const fov = fovDeg(e.focal ?? 35, sensorOf(e.sensor).w);
+                const sel = e.id === selectedId;
+                const sp = labelSpots.get(e.id);
+                return (
+                  <g
+                    key={e.id}
+                    className={`op-el${sel ? ' sel' : ''}`}
+                    onPointerDown={(ev) => onElementPointerDown(ev, e, 'shot')}
+                  >
+                    {/* FOV sight rays clipped to walls/closed doors/blackout windows */}
+                    {[pNow.rot - fov / 2, pNow.rot + fov / 2].map((deg, idx) => {
+                      const r = sightReach(pNow, deg, Math.max(vb.w, vb.h), camStops.walls, camStops.openings);
+                      const a = (deg * Math.PI) / 180;
+                      return (
+                        <line
+                          key={idx}
+                          x1={pNow.x}
+                          y1={pNow.y}
+                          x2={pNow.x + Math.cos(a) * r}
+                          y2={pNow.y + Math.sin(a) * r}
+                          stroke="var(--accent)"
+                          strokeWidth={sel ? 0.14 : 0.09}
+                          strokeDasharray="0.18 0.28"
+                          strokeLinecap="round"
+                        />
+                      );
+                    })}
+                    <g transform={`translate(${pNow.x} ${pNow.y}) rotate(${pNow.rot})`}>
+                      <rect
+                        x={-0.85}
+                        y={-0.55}
+                        width={1.25}
+                        height={1.1}
+                        rx={0.16}
+                        fill={ambience === 'night' ? '#0f172a' : '#1f2937'}
+                        stroke={sel ? 'var(--accent)' : '#ffffff'}
+                        strokeWidth={0.09}
+                      />
+                      <polygon points="0.4,-0.32 0.9,-0.52 0.9,0.52 0.4,0.32" fill="var(--accent)" />
+                    </g>
+                    {sp && !e.hideLabel && (
+                      <text x={sp.x} y={sp.y} fontSize={labelSize * 0.9} textAnchor={sp.anchor} className="op-el-label op-cam-label">
+                        {e.label.replace(/^Camera\s+/i, '')} · {e.focal ?? 35}mm
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+
+            {/* Text Annotations */}
+            {visibleElements
+              .filter((e) => e.kind === 'text')
+              .map((e) => {
+                const isSetEl = !!set?.elements.some((x) => x.id === e.id);
+                const sel = e.id === selectedId;
+                return (
+                  <text
+                    key={e.id}
+                    x={e.x}
+                    y={e.y}
+                    fontSize={labelSize}
+                    textAnchor="middle"
+                    className={`op-text-note${sel ? ' sel' : ''}`}
+                    onPointerDown={(ev) => onElementPointerDown(ev, e, isSetEl ? 'set' : 'shot')}
+                  >
+                    {e.label}
+                  </text>
+                );
+              })}
+
+            {/* Rotation & Size Handles on Selected Element */}
+            {selectedEl && !ro && (!selectedFromSet || onSet) && (
+              <g className="op-handles">
+                {(() => {
+                  const rotRad = (selectedEl.rot * Math.PI) / 180;
+                  const distHandle = selectedEl.kind === 'light' || selectedEl.kind === 'camera' || selectedEl.kind === 'actor'
+                    ? 1.9
+                    : Math.max((selectedEl.w ?? 3) / 2 + 1.1, 1.8);
+                  const hx = selectedEl.x + Math.cos(rotRad) * distHandle;
+                  const hy = selectedEl.y + Math.sin(rotRad) * distHandle;
+                  return (
+                    <>
+                      <line className="rot-handle" x1={selectedEl.x} y1={selectedEl.y} x2={hx} y2={hy} stroke="var(--accent)" strokeWidth={0.08} strokeDasharray="0.16 0.14" />
+                      <circle
+                        className="rot-handle"
+                        cx={hx}
+                        cy={hy}
+                        r={0.34}
+                        fill="var(--accent)"
+                        stroke="#ffffff"
+                        strokeWidth={0.08}
+                        style={{ cursor: 'grab' }}
+                        onPointerDown={(ev) => {
+                          ev.stopPropagation();
+                          svgRef.current?.setPointerCapture(ev.pointerId);
+                          dragUndoRef.current = {
+                            kind: 'el',
+                            id: selectedEl.id,
+                            source: selectedFromSet ? 'set' : 'shot',
+                            label: 'Rotate',
+                            before: { x: selectedEl.x, y: selectedEl.y, rot: selectedEl.rot },
+                          };
+                          dragRef.current = {
+                            kind: 'rot',
+                            id: selectedEl.id,
+                            source: selectedFromSet ? 'set' : 'shot',
+                            center: { x: selectedEl.x, y: selectedEl.y },
+                          };
+                          setHasDragged(false);
+                        }}
+                      />
+                    </>
+                  );
+                })()}
+
+                {isSized(selectedEl) &&
+                  (['length', ...(selectedEl.kind !== 'wall' ? (['depth'] as const) : [])] as ('length' | 'depth')[]).map((side) => {
+                    const rad = (selectedEl.rot * Math.PI) / 180;
+                    const ux = Math.cos(rad);
+                    const uy = Math.sin(rad);
+                    const hw = (selectedEl.w ?? 3) / 2;
+                    const hh = (selectedEl.h ?? 0.5) / 2;
+                    const dx = side === 'length' ? ux * hw : -uy * hh;
+                    const dy = side === 'length' ? uy * hw : ux * hh;
+                    return (
+                      <circle
+                        key={side}
+                        className="size-handle"
+                        cx={selectedEl.x + dx}
+                        cy={selectedEl.y + dy}
+                        r={0.28}
+                        fill="#ffffff"
+                        stroke="var(--accent)"
+                        strokeWidth={0.1}
+                        style={{ cursor: side === 'length' ? 'ew-resize' : 'ns-resize' }}
+                        onPointerDown={(ev) => {
+                          ev.stopPropagation();
+                          svgRef.current?.setPointerCapture(ev.pointerId);
+                          const orig = {
+                            x: selectedEl.x,
+                            y: selectedEl.y,
+                            w: selectedEl.w ?? 3,
+                            h: selectedEl.h ?? 0.5,
+                            rot: selectedEl.rot,
+                          };
+                          dragUndoRef.current = {
+                            kind: 'el',
+                            id: selectedEl.id,
+                            source: selectedFromSet ? 'set' : 'shot',
+                            label: 'Resize',
+                            before: orig,
+                          };
+                          dragRef.current = {
+                            kind: 'size',
+                            id: selectedEl.id,
+                            source: selectedFromSet ? 'set' : 'shot',
+                            side,
+                            orig,
+                          };
+                          setHasDragged(false);
+                        }}
+                      />
+                    );
+                  })}
               </g>
-            ))}
-            {selected?.kind === 'camera' && selectedIsOwn && own.filter((a) => a.kind === 'actor').map((a) => {
-              const ft = Math.hypot(a.x - selected.x, a.y - selected.y);
-              return (
-                <g key={`d${a.id}`} className="dist">
-                  <line x1={selected.x} y1={selected.y} x2={a.x} y2={a.y} />
-                  <text x={(selected.x + a.x) / 2} y={(selected.y + a.y) / 2 - 4 * u} textAnchor="middle">{fmtDist(ft, distance)}</text>
-                </g>
-              );
-            })}
-            {own.map((el) => <ElementView key={el.id} el={el} spot={labels.get(el.id)} u={u} coarse={coarse} sight={sight} beam={beam} color={actorColor(p, el)} onSet={onSet} selected={el.id === sel} resizable={!ro} onDown={(e, kind) => onDown(e, { id: el.id, kind })} onMenu={(at) => itemMenu(el, at)} />)}
-            {measure?.a && (() => { const b = measure.b ?? measureHover ?? measure.a; return (
+            )}
+
+            {/* Live Draw Wall Preview */}
+            {wallPreview && (
+              <g className="draw-preview">
+                <line
+                  x1={wallPreview.a.x}
+                  y1={wallPreview.a.y}
+                  x2={wallPreview.b.x}
+                  y2={wallPreview.b.y}
+                  stroke="var(--accent)"
+                  strokeWidth={0.45}
+                  strokeOpacity={0.65}
+                  strokeLinecap="round"
+                />
+                <circle className="draw-dot" cx={wallPreview.a.x} cy={wallPreview.a.y} r={0.28} fill="var(--accent)" />
+                <circle className="draw-dot" cx={wallPreview.b.x} cy={wallPreview.b.y} r={0.28} fill="var(--accent)" />
+                <text
+                  className="draw-size"
+                  x={(wallPreview.a.x + wallPreview.b.x) / 2}
+                  y={(wallPreview.a.y + wallPreview.b.y) / 2 - 0.7}
+                  fontSize={labelSize * 0.9}
+                  textAnchor="middle"
+                >
+                  {showDistance(Math.hypot(wallPreview.b.x - wallPreview.a.x, wallPreview.b.y - wallPreview.a.y), dist).toFixed(1)} {dist}
+                </text>
+              </g>
+            )}
+
+            {/* Background calibration measure points */}
+            {bgMeasurePts.length > 0 && (
               <g className="measure">
-                <line x1={measure.a.x} y1={measure.a.y} x2={b.x} y2={b.y} />
-                <circle cx={measure.a.x} cy={measure.a.y} r={0.3} /><circle cx={b.x} cy={b.y} r={0.3} />
+                <circle cx={bgMeasurePts[0].x} cy={bgMeasurePts[0].y} r={0.35} fill="var(--accent)" />
               </g>
-            ); })()}
-            {draw?.mode === 'room' && draw.a && draw.hover && (
-              <rect className="draw-preview" x={Math.min(draw.a.x, draw.hover.x)} y={Math.min(draw.a.y, draw.hover.y)} width={Math.abs(draw.hover.x - draw.a.x)} height={Math.abs(draw.hover.y - draw.a.y)} />
             )}
-            {draw?.mode === 'walls' && !!draw.pts?.length && (
-              <polyline className="draw-preview" points={[...draw.pts, ...(draw.hover ? [draw.hover] : [])].map((q) => `${q.x},${q.y}`).join(' ')} />
+
+            {/* Interactive Measure Tool Overlay */}
+            {liveMeasure && (
+              <g className="op-measure-live">
+                <line
+                  x1={liveMeasure.a.x}
+                  y1={liveMeasure.a.y}
+                  x2={liveMeasure.b.x}
+                  y2={liveMeasure.b.y}
+                  stroke="var(--accent)"
+                  strokeWidth={0.14}
+                  strokeDasharray="0.35 0.2"
+                />
+                <circle cx={liveMeasure.a.x} cy={liveMeasure.a.y} r={0.24} fill="var(--accent)" />
+                <circle cx={liveMeasure.b.x} cy={liveMeasure.b.y} r={0.24} fill="var(--accent)" />
+                <text
+                  x={(liveMeasure.a.x + liveMeasure.b.x) / 2}
+                  y={(liveMeasure.a.y + liveMeasure.b.y) / 2 - 0.7}
+                  fontSize={labelSize * 0.95}
+                  textAnchor="middle"
+                  className="op-measure-text"
+                >
+                  {showDistance(Math.hypot(liveMeasure.b.x - liveMeasure.a.x, liveMeasure.b.y - liveMeasure.a.y), dist).toFixed(1)} {dist}
+                </text>
+              </g>
             )}
-            {draw?.hover && <circle className="draw-dot" cx={draw.hover.x} cy={draw.hover.y} r={5 * u} />}
-            {draw?.mode === 'room' && draw.a && draw.hover && <text className="draw-size" x={Math.max(draw.a.x, draw.hover.x) + 6 * u} y={Math.max(draw.a.y, draw.hover.y) + 14 * u}>{fmtDist(Math.abs(draw.hover.x - draw.a.x), distance)} × {fmtDist(Math.abs(draw.hover.y - draw.a.y), distance)}</text>}
-            <g className="scale-bar" transform={`translate(${view.x + 16 * u} ${view.y + view.w * aspect - 18 * u})`}>
-              <line x1={0} y1={0} x2={scaleBar(distance).len} y2={0} /><text x={scaleBar(distance).len / 2} y={-5 * u} textAnchor="middle">{scaleBar(distance).label}</text>
+
+            {/* Scale Bar (Bottom-Left) */}
+            <g className="scale-bar">
+              <line
+                x1={vb.x + 1.2}
+                y1={vb.y + vb.h - 1.1}
+                x2={vb.x + 1.2 + bar.len}
+                y2={vb.y + vb.h - 1.1}
+                stroke={ambience === 'night' ? '#cbd5e1' : 'var(--text)'}
+                strokeWidth={0.12}
+              />
+              <text
+                x={vb.x + 1.2 + bar.len / 2}
+                y={vb.y + vb.h - 1.6}
+                fontSize={Math.max(0.5, labelSize * 0.7)}
+                textAnchor="middle"
+                fill={ambience === 'night' ? '#cbd5e1' : 'var(--text)'}
+              >
+                {bar.label}
+              </text>
             </g>
           </svg>
-          {draw ? (
-            <div className="designer-hint op-start small">
-              <span>{draw.mode === 'room' ? 'Drag a rectangle where the room\'s walls are.' : !draw.pts?.length ? 'Click the first corner.' : draw.pts.length < 3 ? 'Click the next corner.' : 'Click the next corner, or the first one to close the room.'} <span className="muted">Corners snap to walls already there; Shift draws freely.</span></span>
-              <button className="small" onClick={() => finishWalls()}>{draw.mode === 'walls' && (draw.pts?.length ?? 0) > 1 ? 'Done' : 'Cancel'}</button>
-            </div>
-          ) : movingBg && !measure ? (
-            <div className="designer-hint op-start small"><span>Drag anywhere to move the floor plan under the set.</span><button className="small" onClick={() => setMovingBg(false)}>Done</button></div>
-          ) : measure ? (
-            <p className="designer-hint small">{measure.a ? 'Now click the other end.' : 'Click one end of something you know the length of, like a wall on the floor plan.'} <span className="muted">Esc cancels.</span></p>
-          ) : shot && !own.length && prevWithDiagram && !ro ? (
-            <div className="designer-hint op-start small">
-              <span>{shot.shotNumber} has no diagram yet.</span>
-              <button className="small" onClick={() => startFrom(prevWithDiagram.id)}>Start from {prevWithDiagram.shotNumber}</button>
-              <span className="muted">or add things with the buttons above.</span>
-            </div>
-          ) : !all.length ? (
-            <p className="designer-hint muted small"><Hint>{onSet
-              ? 'Draw the room once here: ▭ Room drags out four walls, ⌐ Walls draws them corner by corner. Doors and windows dropped on a wall go into it. Or bring in a floor plan (Plan options ⋯). Every shot in this set is drawn on top of it.'
-              : sceneShots.length ? 'Add actors, cameras and lights with the buttons above, or double-click the grid. Drag to move, use the round handle to turn.'
-              : 'This scene has no shots yet. Add one with ＋ Shot, then place its camera, lights and actors.'}</Hint></p>
-          ) : null}
         </div>
-      </section>
-      <aside className="side designer-side" data-panel="Inspector">
-        {selected && selectedIsOwn ? (
-          <Inspector el={selected} ro={ro} scene={scene!} onSet={onSet} color={actorColor(p, selected)} onColor={(hex, label) => setActorColor(selected, hex, label)}
-            actors={own.filter((a) => a.kind === 'actor')} onChange={(patch, label) => setEl(selected.id, patch, label)} onRemove={() => remove(selected)} onAddPoint={() => addMovePoint(selected)} />
-        ) : selected && shot && selected.kind === 'door' ? (
-          <div className="inspector pad">
-            <div className="side-head"><b>{selected.label || 'Door'}</b></div>
-            <DoorState closed={!!selected.closed} ro={ro} onChange={(closed) => setShotDoor(selected.id, closed)} />
-            <p className="muted small">Door from the set{found?.diagram.doors && selected.id in found.diagram.doors ? `, ${selected.closed ? 'closed' : 'opened'} for this shot.` : '. Open or close it here for this shot only.'} A closed door stops light and the camera's frame lines.</p>
-            <button className="small link" onClick={() => setTab('set')}>Edit it on the Set tab</button>
-          </div>
-        ) : selected && shot ? (
-          <div className="inspector pad">
-            <div className="side-head"><b>{selected.label || 'Furniture'}</b></div>
-            <p className="muted small">Furniture from the set{found?.diagram.moved?.[selected.id] ? ', moved for this shot.' : '. Drag it to move it for this shot only.'}</p>
-            {!ro && found?.diagram.moved?.[selected.id] && <button className="small" onClick={() => putBack(selected.id)}>Put back where the set has it</button>}
-            <button className="small link" onClick={() => setTab('set')}>Edit it on the Set tab</button>
-          </div>
-        ) : onSet ? (
-          <SetPanel set={set} scene={scene!} usedIn={usedIn} ro={ro} bg={{ id: bgId, width: bgWidth, opacity: bgOpacity }} onSelect={setSel}
-            onPick={(id) => write((dr, pl) => { if (id) pl.setId = id; else { dr.sets ??= []; const s = newSet(setNameFrom(scene!.set), sceneLocation(dr as Project, scene!)?.id); dr.sets.push(s); pl.setId = s.id; } }, 'Choose set')}
-            onChange={(patch, label) => write((dr, pl) => { Object.assign(ensureSet(dr, pl), patch); }, label)}
-            onImport={() => fileRef.current?.click()}
-            onMeasure={() => { setSel(null); setMovingBg(false); setMeasure({}); }} measuring={!!measure}
-            movingBg={movingBg} onMoveBg={() => { setMeasure(null); setMovingBg((v) => !v); }} />
-        ) : onScene ? (
-          <div className="inspector pad">
-            <div className="side-head"><b>Scene drawing</b></div>
-            <p className="muted small">This scene's drawing from before each shot had its own diagram. What's here didn't belong to a particular shot, so it was kept. Use it as the start of a shot (＋ Shot → Copy of the scene drawing), then remove it.</p>
-            <ElementList els={own} onSet={false} onSelect={setSel} />
-            {!ro && <button className="small danger-text" onClick={async () => { if (await askConfirm('Remove the scene drawing?', { message: 'Shots and the set are not affected. Undo brings it back.', confirmLabel: 'Remove', danger: true })) write((_, pl) => { pl.elements = []; }, 'Remove scene drawing'); }}>Remove scene drawing</button>}
-          </div>
-        ) : shot ? (
-          <ShotPanel shot={shot} ro={ro} own={own} set={set} moved={found?.diagram.moved} onSelect={setSel} onEditSet={() => setTab('set')} onPutBack={putBack} />
-        ) : (
-          <div className="inspector pad"><p className="muted small">Add a shot (＋ Shot) to block it.</p></div>
+
+        {/* Right Contextual Inspector */}
+        {rightOpen && (
+          <aside className="designer-side op-inspector-pane" aria-label="Properties inspector">
+            {selectedEl ? (
+              <OpenPlotInspector
+                e={selectedEl}
+                fromSet={selectedFromSet}
+                onSet={onSet}
+                ro={ro}
+                shots={shots}
+                characters={characters}
+                moved={!!diagram?.moved?.[selectedEl.id]}
+                doorClosed={
+                  selectedEl.kind === 'door'
+                    ? (onSet ? !!selectedEl.closed : (diagram?.doors?.[selectedEl.id] ?? !!selectedEl.closed))
+                    : undefined
+                }
+                onToggleDoor={selectedEl.kind === 'door' ? () => toggleShotDoor(selectedEl.id) : undefined}
+                onResetMove={() => {
+                  if (!ro) {
+                    editTarget(({ diagram: dg }) => {
+                      if (dg?.moved) delete dg.moved[selectedEl.id];
+                    }, 'Reset furniture');
+                  }
+                }}
+                onEditSet={() => {
+                  setLayer('set');
+                  setSelectedSource('set');
+                }}
+                onChange={(patch, label) => updateElement(selectedEl.id, selectedFromSet ? 'set' : 'shot', patch, label)}
+                onColor={(ch, hex, label) => {
+                  if (ro) return;
+                  update((draft) => {
+                    (draft.characterColors ??= {})[characterKey(ch)] = hex;
+                  }, label);
+                }}
+                onMovePoint={() => {
+                  if (ro) return;
+                  const last = selectedEl.path?.length ? selectedEl.path[selectedEl.path.length - 1] : selectedEl;
+                  const next = [...(selectedEl.path ?? []), { x: snapFt(last.x + 2, snap), y: snapFt(last.y, snap), rot: selectedEl.rot }];
+                  updateElement(selectedEl.id, selectedFromSet ? 'set' : 'shot', { path: next }, 'Add move point');
+                }}
+                onDelete={() => deleteElement(selectedEl.id, selectedFromSet ? 'set' : 'shot')}
+                onDuplicate={duplicateSelected}
+                onSelectNone={() => setSelectedId(null)}
+              />
+            ) : onSet ? (
+              <SetPanel
+                set={set}
+                scene={scene}
+                usedIn={(p.plans ?? []).filter((pl) => pl.setId === set?.id).length}
+                ro={ro}
+                bg={{ id: bgId, width: bgWidth, opacity: bgOpacity }}
+                onPick={(id) => {
+                  if (ro) return;
+                  if (id === null) {
+                    update((draft) => {
+                      const pl = ensurePlan(draft);
+                      const loc = sceneLocation(draft as Project, scene);
+                      const created = newSet(setNameFrom(scene.set) || `Scene ${scene.number} Set`, loc?.id);
+                      (draft.sets ??= []).push(created);
+                      pl.setId = created.id;
+                    }, 'New set');
+                  } else {
+                    update((draft) => {
+                      const pl = ensurePlan(draft);
+                      pl.setId = id || undefined;
+                    }, 'Choose set');
+                  }
+                }}
+                onChange={(patch, label) => {
+                  if (ro) return;
+                  editTarget(({ set: st }) => {
+                    if (st) Object.assign(st, patch);
+                  }, label ?? 'Edit set');
+                }}
+                onImport={() => bgInputRef.current?.click()}
+                onMeasure={() => {
+                  setBgMeasurePts([]);
+                  setMeasuringBg(true);
+                  toast('Click two points of known distance on the floor plan');
+                }}
+                measuring={measuringBg}
+                movingBg={movingBg}
+                onMoveBg={() => setMovingBg((m) => !m)}
+                onSelect={(id) => {
+                  setSelectedId(id);
+                  setSelectedSource('set');
+                }}
+              />
+            ) : activeShot ? (
+              <ShotPanel
+                shot={activeShot}
+                els={shotElements}
+                set={set}
+                ro={ro}
+                shots={shots}
+                onEditSet={() => setLayer('set')}
+                onSelectShot={(id) => setShotId(id)}
+                onNewShot={() => {
+                  setNewShotNum(`${scene.number}${String.fromCharCode(65 + shots.length)}`);
+                  setCopyShotFrom(activeShot.id);
+                  setNewShotOpen(true);
+                }}
+                onSelect={(id) => {
+                  setSelectedId(id);
+                  setSelectedSource('shot');
+                }}
+                pos={movePos}
+                onPos={setMovePos}
+              />
+            ) : (
+              <div className="inspector pad">
+                <div className="side-head">
+                  <b>Shot Diagram</b>
+                  {!ro && (
+                    <button
+                      type="button"
+                      className="small link"
+                      onClick={() => {
+                        setNewShotNum(`${scene.number}A`);
+                        setNewShotOpen(true);
+                      }}
+                    >
+                      ＋ Shot
+                    </button>
+                  )}
+                </div>
+                <p className="muted small">Add a camera, light, actor, grip item, or create a shot setup to begin plotting.</p>
+              </div>
+            )}
+          </aside>
         )}
-      </aside>
-      {adding && (
-        <Modal title={`New shot ${scene ? nextShotNumber(scene.number, sceneShots.map((x) => x.shotNumber)) : ''}`} onClose={() => setAdding(null)} footer={
-          <>
-            <button onClick={() => setAdding(null)}>Cancel</button>
-            <button className="primary" onClick={() => createShot(adding.from)}>Add shot</button>
-          </>
-        }>
-          <p className="muted">What should it start with?</p>
-          <div className="op-choices" role="radiogroup">
-            {sourcesFor().map((o) => (
-              <button key={o.id} role="radio" aria-checked={adding.from === o.id} className={adding.from === o.id ? 'on' : ''} onClick={() => setAdding({ from: o.id })} onDoubleClick={() => createShot(o.id)}>
-                <span>{o.label}</span><small>{o.note}</small>
-              </button>
-            ))}
+      </div>
+
+      {/* BOTTOM STATUS BAR */}
+      <footer className="op-statusbar">
+        <div className="op-status-left">
+          {selectedEl ? (
+            <span>
+              Selected: <b>{selectedEl.label || KIND_LABEL[selectedEl.kind]}</b>
+              {selectedEl.kind === 'light' && ` · ${effectiveLight(selectedEl).specLine}`}
+              {selectedEl.kind === 'camera' && ` · ${selectedEl.focal ?? 35}mm`}
+            </span>
+          ) : (
+            <span>{onSet ? `Set: ${set?.name ?? 'Untitled'}` : `Shot ${activeShot?.shotNumber ?? '—'}`} · Snap {snap ? 'On' : 'Off'}</span>
+          )}
+        </div>
+        <div className="op-status-center">
+          <span>Cam {counts.cam}</span>
+          <span>Lights {counts.light}</span>
+          <span>Grip/Supp {counts.grip}</span>
+          <span>Actors {counts.actor}</span>
+          <span>Set {counts.set}</span>
+        </div>
+        {!phone && (
+          <div className="op-status-right muted">
+            Drag canvas = Pan · Scroll = Zoom · V Select · W Wall · M Measure · R Room
+          </div>
+        )}
+      </footer>
+
+      {/* QUICK ROOM BUILDER MODAL */}
+      {roomModalOpen && (
+        <Modal
+          title="Quick Room Builder"
+          onClose={() => setRoomModalOpen(false)}
+          footer={
+            <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" onClick={() => setRoomModalOpen(false)}>Cancel</button>
+              <button type="button" className="primary" onClick={createRoomWalls}>Create 4 Walls</button>
+            </div>
+          }
+        >
+          <p className="muted small">Creates a four-wall rectangular room centered in the viewport on the scene set.</p>
+          <div className="op-row-2">
+            <label className="field">
+              <span>Width ({dist})</span>
+              <input
+                type="number"
+                min={4}
+                max={120}
+                step={1}
+                value={Math.round(showDistance(roomW, dist))}
+                onChange={(e) => setRoomW(storeDistance(Math.max(4, Number(e.target.value) || 12), dist))}
+              />
+            </label>
+            <label className="field">
+              <span>Depth ({dist})</span>
+              <input
+                type="number"
+                min={4}
+                max={120}
+                step={1}
+                value={Math.round(showDistance(roomH, dist))}
+                onChange={(e) => setRoomH(storeDistance(Math.max(4, Number(e.target.value) || 12), dist))}
+              />
+            </label>
           </div>
         </Modal>
       )}
-    </div>
-  );
-}
 
-function labelText(el: PlanElement): string {
-  if (el.kind === 'camera') return `${el.label.replace(/^Camera\s+/i, '')} · ${el.focal}mm`;
-  if (el.kind === 'light') return `${el.lightType ?? 'Light'}${el.kelvin ? ` ${el.kelvin}K` : ''}`;
-  return el.label;
-}
-
-/** Sizes that stay the same on screen at any zoom (the plan itself is in feet). */
-function zoomCss(u: number, coarse: boolean): string {
-  const px = (n: number) => `${(n * u).toFixed(4)}px`;
-  return `.designer-canvas .el-label{font-size:${px(12)};stroke-width:${px(3)}}`
-    + `.designer-canvas .el-note{font-size:${px(14)}}`
-    + `.designer-canvas .scale-bar text{font-size:${px(11)}}.designer-canvas .scale-bar line{stroke-width:${px(1.5)}}`
-    + `.designer-canvas .path .key text{font-size:${px(coarse ? 12 : 10)}}.designer-canvas .path .key circle{stroke-width:${px(1.5)}}`
-    + `.designer-canvas .path polyline{stroke-width:${px(1.5)};stroke-dasharray:${px(6)} ${px(4)}}`
-    + `.designer-canvas .cone-line{stroke-width:${px(1.5)};stroke-dasharray:${px(2)} ${px(4)}}`
-    + `.designer-canvas .el.sel .cone-line{stroke-width:${px(2)}}`
-    + `.designer-canvas .rot-handle line{stroke-width:${px(1)};stroke-dasharray:${px(3)} ${px(3)}}`
-    + `.designer-canvas .size-handle{stroke-width:${px(1.5)}}`
-    + `.designer-canvas .dist line{stroke-width:${px(1)};stroke-dasharray:${px(2)} ${px(3)}}.designer-canvas .dist text{font-size:${px(11)};stroke-width:${px(3)}}`
-    + `.designer-canvas .draw-preview{stroke-width:${px(2)};stroke-dasharray:${px(6)} ${px(4)}}.designer-canvas .draw-size{font-size:${px(12)}}`
-    + `.designer-canvas .measure line{stroke-width:${px(2)}}`;
-}
-
-/** A distance for the plan: 8.5 ft, or 2.6 m. */
-const fmtDist = (ft: number, unit: 'ft' | 'm') => `${Math.round(showDistance(ft, unit) * 10) / 10} ${unit}`;
-
-function ElementView({ el, spot, selected, onDown, onMenu, onSet, locked, still, fromSet, moved, resizable, u, coarse, sight, beam, color }: {
-  /** `still`: can be picked but not moved or turned (a set door in a shot). */
-  el: PlanElement; spot?: LabelSpot; selected: boolean; onSet: boolean; locked?: boolean; still?: boolean; fromSet?: boolean; moved?: boolean; resizable?: boolean;
-  u: number; coarse: boolean; sight: (o: { x: number; y: number }, deg: number) => number; beam: (o: { x: number; y: number }, deg: number) => string; color: string;
-  onDown: (e: React.PointerEvent, kind: 'move' | 'rotate' | 'length' | 'depth' | 'size') => void; onMenu: (at: { x: number; y: number }) => void;
-}) {
-  const rot = el.rot;
-  const hr = (coarse ? 14 : 8) * u; // handle size on screen
-  // The turn handle: in front of people, cameras and lights; above things with a length and depth (whose length handle is in front).
-  const ha = ((isSized(el) ? rot - 90 : rot) * Math.PI) / 180, hd = isSized(el) ? (el.h ?? 0.5) / 2 + 26 * u : footprint(el) + 30 * u;
-  const handle = { x: el.x + Math.cos(ha) * hd, y: el.y + Math.sin(ha) * hd };
-  const label = spot && labelText(el) ? <text className="el-label" x={spot.x} y={spot.y} textAnchor={spot.anchor}>{labelText(el)}</text> : null;
-  const sq = (x: number, y: number, kind: 'length' | 'depth' | 'size', title: string) => {
-    const s = (coarse ? 20 : 11) * u;
-    return <rect className={`size-handle ${kind}`} x={x - s / 2} y={y - s / 2} width={s} height={s} rx={s * 0.2} onPointerDown={(e) => { e.stopPropagation(); onDown(e, kind); }}><title>{title}</title></rect>;
-  };
-  let body: JSX.Element;
-  if (el.kind === 'camera') {
-    // What the lens sees: two dotted lines at the edges of the frame, stopped by walls.
-    const fov = fovDeg(el.focal ?? 35, sensorOf(el.sensor).w);
-    const edge = (deg: number) => { const r = sight(el, deg), a = (deg * Math.PI) / 180; return <line className="cone-line" x1={el.x} y1={el.y} x2={el.x + Math.cos(a) * r} y2={el.y + Math.sin(a) * r} />; };
-    body = (
-      <>
-        {edge(rot - fov / 2)}{edge(rot + fov / 2)}
-        <g transform={`rotate(${rot} ${el.x} ${el.y})`}>
-          <rect className="cam-body" x={el.x - 0.9} y={el.y - 0.6} width={1.3} height={1.2} rx={0.15} />
-          <polygon className="cam-lens" points={`${el.x + 0.4},${el.y - 0.35} ${el.x + 0.9},${el.y - 0.55} ${el.x + 0.9},${el.y + 0.55} ${el.x + 0.4},${el.y + 0.35}`} />
-        </g>
-      </>
-    );
-  } else if (el.kind === 'actor') {
-    const r = actorSize(el) / 2, a = (rot * Math.PI) / 180, side = ((rot + 90) * Math.PI) / 180;
-    body = (
-      <>
-        <circle className="actor" cx={el.x} cy={el.y} r={r} style={{ fill: color }} />
-        <line className="facing" x1={el.x} y1={el.y} x2={el.x + Math.cos(a) * r * 1.45} y2={el.y + Math.sin(a) * r * 1.45} style={{ strokeWidth: Math.min(0.18, r * 0.25) }} />
-        {selected && !locked && resizable && sq(el.x + Math.cos(side) * r, el.y + Math.sin(side) * r, 'size', 'Drag to make the circle bigger or smaller')}
-      </>
-    );
-  } else if (el.kind === 'light') {
-    const c = kelvinColor(el.kelvin);
-    body = (
-      <>
-        {/* The beam stops where a wall is in the way (it passes through doors and windows). */}
-        <polygon className="beam" style={{ fill: c }} points={beam(el, rot)} />
-        <circle className="light" cx={el.x} cy={el.y} r={0.6} style={{ fill: c }} />
-      </>
-    );
-  } else if (el.kind === 'text') {
-    body = <text className="el-note" x={el.x} y={el.y} textAnchor="middle" transform={`rotate(${rot} ${el.x} ${el.y})`}>{el.label}</text>;
-  } else {
-    const w = el.w ?? 3, h = el.h ?? 0.5;
-    body = (
-      <g transform={`rotate(${rot} ${el.x} ${el.y})`}>
-        {el.kind === 'prop'
-          ? <path className="shape prop" d={furniturePath(el)} style={{ fill: el.color }} />
-          : <rect className={`shape ${el.kind}`} x={el.x - w / 2} y={el.y - h / 2} width={w} height={h} style={{ fill: el.color }} />}
-        {el.kind === 'door' && (el.closed ? <path className="door-leaf" d={doorClosedPath(el)} /> : <path className="door-swing" d={doorSwingPath(el)} />)}
-        {selected && !locked && resizable && isSized(el) && <>
-          {/* Just outside the edges, so the middle of a thin wall or door is still for moving it. */}
-          {sq(el.x + w / 2 + (coarse ? 14 : 9) * u, el.y, 'length', 'Drag to change the length')}
-          {sq(el.x, el.y + h / 2 + (coarse ? 14 : 9) * u, 'depth', 'Drag to change the depth')}
-        </>}
-      </g>
-    );
-  }
-  const title = onSet && el.kind === 'prop' ? 'Furniture' : KIND_LABEL[el.kind];
-  return (
-    <g className={`el el-${el.kind}${selected ? ' sel' : ''}${locked ? ' locked' : ''}${fromSet ? ' from-set' : ''}${moved ? ' moved' : ''}`}
-      onPointerDown={locked ? undefined : (e) => onDown(e, 'move')}
-      onContextMenu={locked ? undefined : (e) => { e.preventDefault(); e.stopPropagation(); onMenu({ x: e.clientX, y: e.clientY }); }}>
-      <title>{el.label ? `${el.label} (${title})` : title}{locked && fromSet ? ' · part of the set' : ''}</title>
-      {body}
-      {label}
-      {selected && !locked && !still && el.kind !== 'text' && (
-        <g className="rot-handle" onPointerDown={(e) => { e.stopPropagation(); onDown(e, 'rotate'); }}>
-          <line x1={el.x} y1={el.y} x2={handle.x} y2={handle.y} />
-          <circle cx={handle.x} cy={handle.y} r={hr} />
-        </g>
+      {/* NEW / COPY SHOT MODAL */}
+      {newShotOpen && (
+        <Modal
+          title="New Shot Setup"
+          onClose={() => setNewShotOpen(false)}
+          footer={
+            <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" onClick={() => setNewShotOpen(false)}>Cancel</button>
+              <button type="button" className="primary" onClick={createShot}>Create Shot</button>
+            </div>
+          }
+        >
+          <label className="field">
+            <span>Shot number</span>
+            <input
+              value={newShotNum}
+              onChange={(e) => setNewShotNum(e.target.value)}
+              placeholder={`${scene.number}A`}
+            />
+          </label>
+          {shots.length > 0 && (
+            <label className="field">
+              <span>Copy lighting & blocking from</span>
+              <select value={copyShotFrom} onChange={(e) => setCopyShotFrom(e.target.value)}>
+                <option value="">Start blank on set</option>
+                {shots.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    Shot {s.shotNumber}{s.subject ? ` — ${s.subject}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </Modal>
       )}
-    </g>
-  );
-}
-
-/** Open or closed, as two buttons side by side. */
-function DoorState({ closed, ro, onChange }: { closed: boolean; ro: boolean; onChange: (closed: boolean) => void }) {
-  return (
-    <div className="op-door-state" role="group" aria-label="Door open or closed">
-      <button className={!closed ? 'on' : ''} aria-pressed={!closed} disabled={ro} onClick={() => closed && onChange(false)}>Open</button>
-      <button className={closed ? 'on' : ''} aria-pressed={closed} disabled={ro} onClick={() => !closed && onChange(true)}>Closed</button>
-    </div>
-  );
-}
-
-function Inspector({ el, ro, scene, onSet, color, onColor, actors, onChange, onRemove, onAddPoint }: {
-  el: PlanElement; ro: boolean; scene: DerivedScene; onSet: boolean; color: string; onColor: (hex: string, label: string | null) => void; actors: PlanElement[];
-  onChange: (patch: Partial<PlanElement>, label?: string | null) => void; onRemove: () => void; onAddPoint: () => void;
-}) {
-  const dist = useUnits().distance;
-  const p = useProject();
-  const shot = el.shotId ? p.shots.find((s) => s.id === el.shotId) : undefined;
-  const fov = el.kind === 'camera' ? fovDeg(el.focal ?? 35, sensorOf(el.sensor).w) : 0;
-  return (
-    <div className="inspector pad">
-      <div className="side-head"><b>{kindName(el.kind, onSet)}</b>{!ro && <button className="small danger-text" onClick={onRemove}>Remove</button>}</div>
-      <label className="field"><span>Label</span><input disabled={ro} value={el.label} onChange={(e) => onChange({ label: e.target.value })} /></label>
-      {el.kind === 'actor' && (
-        <label className="field"><span>Character</span>
-          <select disabled={ro} value={el.character ?? ''} onChange={(e) => onChange({ character: e.target.value || undefined, label: e.target.value || el.label }, 'Set character')}>
-            <option value="">—</option>
-            {sceneCast(p, scene).map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </label>
-      )}
-      {el.kind === 'actor' && <>
-        <div className="field"><span>Colour</span>
-          <ColorMixer value={color} disabled={ro} onPreview={(hex) => onColor(hex, null)} onCommit={(hex, from) => { onColor(from, null); onColor(hex, el.character ? 'Character colour' : 'Actor colour'); }} />
-          <small className="muted">{el.character ? `${el.character} is this colour in every shot.` : 'Pick a character above to give them one colour in every shot.'}</small>
-        </div>
-        <label className="field"><span>Size across</span><NumberInput suffix={dist} className="cell-num small" decimals={2} disabled={ro} value={showDistance(actorSize(el), dist)} onChange={(n) => n && onChange({ w: Math.max(0.5, Math.min(10, storeDistance(n, dist))) }, 'Resize actor')} /></label>
-        <p className="muted small">Or drag the small square on the circle. Make it smaller to fit someone on a sofa or in a car seat.</p>
-      </>}
-      {el.kind === 'camera' && <>
-        <label className="field"><span>Lens — {el.focal}mm · {Math.round(fov)}° wide <RefLink page="dof" label="focus & depth" /></span>
-          <div className="row">
-            <select disabled={ro} value={FOCALS.includes(el.focal ?? 0) ? el.focal : ''} onChange={(e) => e.target.value && onChange({ focal: Number(e.target.value) }, 'Change lens')}>
-              <option value="">Other</option>
-              {FOCALS.map((f) => <option key={f} value={f}>{f}mm</option>)}
-            </select>
-            <NumberInput suffix="mm" className="cell-num small" min={4} decimals={1} disabled={ro} value={el.focal ?? 35} aria-label="Focal length" onChange={(n) => onChange({ focal: Math.max(4, n ?? 35) })} />
-          </div>
-        </label>
-        <label className="field"><span>Sensor</span>
-          <select disabled={ro} value={el.sensor ?? 's35'} onChange={(e) => onChange({ sensor: e.target.value }, 'Change sensor')}>
-            {SENSORS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
-        </label>
-        {actors.length > 0 && (
-          <div className="field"><span>Distance to</span>
-            <ul className="plan-list">{actors.map((a) => <li key={a.id}>{a.label || 'Actor'} <span className="muted">{fmtDist(Math.hypot(a.x - el.x, a.y - el.y), dist)}</span></li>)}</ul>
-            <small className="muted">From the camera to the middle of each actor, for focus marks.</small>
-          </div>
-        )}
-        <p className="muted small">{shot ? <>Camera for shot <b>{shot.shotNumber}</b>{shot.shotType ? ` · ${shot.shotType}` : ''}. Its lens is the shot's lens in the Shot List.</> : 'Not linked to a shot.'}</p>
-      </>}
-      {el.kind === 'light' && <>
-        <label className="field"><span>Type</span>
-          <select disabled={ro} value={el.lightType} onChange={(e) => onChange({ lightType: e.target.value }, 'Light type')}>{LIGHT_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
-        </label>
-        <label className="field"><span>Colour temperature {(el.kelvin ?? 5600) <= 3400 ? '(tungsten)' : (el.kelvin ?? 5600) >= 5000 ? '(daylight)' : ''}</span>
-          <span className="row nowrap"><input type="range" min={2000} max={10000} step={100} disabled={ro} value={el.kelvin ?? 5600} aria-label="Colour temperature" onChange={(e) => onChange({ kelvin: Number(e.target.value) })} /><NumberInput suffix="K" className="cell-num small" min={1000} max={20000} decimals={0} grouping={false} disabled={ro} value={el.kelvin ?? 5600} aria-label="Kelvin" onChange={(n) => n && onChange({ kelvin: n })} /></span>
-        </label>
-      </>}
-      {(el.kind === 'prop' || el.kind === 'wall' || el.kind === 'door' || el.kind === 'window') && (
-        <div className="row">
-          <label className="field"><span>Length</span><NumberInput suffix={dist} className="cell-num small" decimals={2} disabled={ro} value={showDistance(el.w ?? 3, dist)} onChange={(n) => n && onChange({ w: Math.max(0.25, storeDistance(n, dist)) })} /></label>
-          <label className="field"><span>Depth</span><NumberInput suffix={dist} className="cell-num small" decimals={2} disabled={ro} value={showDistance(el.h ?? 0.5, dist)} onChange={(n) => n && onChange({ h: Math.max(0.1, storeDistance(n, dist)) })} /></label>
-        </div>
-      )}
-      {el.kind === 'prop' && (
-        <label className="field"><span>Shape</span>
-          <select disabled={ro} value={el.shape ?? 'rect'} onChange={(e) => onChange({ shape: e.target.value === 'rect' ? undefined : e.target.value as PlanElement['shape'] }, 'Change shape')}>
-            {FURNITURE_SHAPES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-          </select>
-        </label>
-      )}
-      {el.kind === 'door' && (
-        <div className="field"><span>Door</span>
-          <div className="row">
-            <select disabled={ro} value={el.hinge ?? 'left'} aria-label="Hinge" onChange={(e) => onChange({ hinge: e.target.value === 'left' ? undefined : e.target.value as PlanElement['hinge'] }, 'Change door')}>
-              {DOOR_HINGES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-            </select>
-            {!ro && <button className="small" onClick={() => onChange({ swingFlip: el.swingFlip ? undefined : true }, 'Flip door swing')} title="Open to the other side of the wall">⇅ Flip swing</button>}
-          </div>
-          <DoorState closed={!!el.closed} ro={ro} onChange={(closed) => onChange({ closed: closed || undefined }, closed ? 'Close door' : 'Open door')} />
-          {onSet && <p className="muted small">How the door starts. Any shot can open or close it for itself.</p>}
-        </div>
-      )}
-      {isSized(el) && <p className="muted small">Drag the small squares on the plan to change the length and depth.</p>}
-      {onSet && el.kind === 'prop' && <p className="muted small">This is where it starts. Any shot can move it for itself.</p>}
-      <label className="field"><span>Facing</span>
-        <span className="row nowrap"><input type="range" min={-180} max={180} step={5} disabled={ro} value={((el.rot + 540) % 360) - 180} aria-label="Facing" onChange={(e) => onChange({ rot: Number(e.target.value) })} /><NumberInput suffix="°" className="cell-num small" min={0} max={359} decimals={0} disabled={ro} value={Math.round(((el.rot % 360) + 360) % 360)} aria-label="Facing in degrees" onChange={(n) => n != null && onChange({ rot: n })} /></span>
-      </label>
-      {(el.kind === 'camera' || el.kind === 'actor') && (
-        <div className="field"><span>Movement {el.path?.length ? `· ${el.path.length} point${el.path.length > 1 ? 's' : ''}` : ''}</span>
-          <div className="row">
-            {!ro && <button className="small" onClick={onAddPoint}>＋ Move point</button>}
-            {!ro && !!el.path?.length && <button className="small" onClick={() => onChange({ path: undefined }, 'Clear move')}>Clear</button>}
-          </div>
-          <p className="muted small">Drag the numbered points on the plan to shape the move.{el.kind === 'camera' && el.path?.length ? ` The storyboard has a panel for the start, each point and the end (${el.path.length + 1}).` : ''}</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ElementList({ els, onSet, onSelect }: { els: PlanElement[]; onSet: boolean; onSelect: (id: string) => void }) {
-  if (!els.length) return <p className="muted small">Nothing placed yet.</p>;
-  const walls = els.filter((e) => e.kind === 'wall');
-  return (
-    <ul className="plan-list">
-      {walls.length > 0 && <li><button className="link" onClick={() => onSelect(walls[0].id)}>{walls.length} wall{walls.length > 1 ? 's' : ''}</button></li>}
-      {els.filter((e) => e.kind !== 'wall').map((e) => (
-        <li key={e.id}><button className="link" onClick={() => onSelect(e.id)}>{e.label || kindName(e.kind, onSet)}</button> <span className="muted small">{e.kind === 'camera' ? `${e.focal}mm` : e.kind === 'light' && e.kelvin ? `${e.kelvin}K` : kindName(e.kind, onSet)}</span></li>
-      ))}
-    </ul>
-  );
-}
-
-function ShotPanel({ shot, ro, own, set, moved, onSelect, onEditSet, onPutBack }: { shot: Shot; ro: boolean; own: PlanElement[]; set?: PlanSet; moved?: ShotDiagram['moved']; onSelect: (id: string) => void; onEditSet: () => void; onPutBack: (id: string) => void }) {
-  const update = useStore((s) => s.update);
-  const setShot = (patch: Partial<Shot>, label: string | null = null) => !ro && update((dr) => { const s = dr.shots.find((x) => x.id === shot.id); if (s) Object.assign(s, patch); }, label);
-  const movedItems = set ? set.elements.filter((e) => moved?.[e.id]) : [];
-  return (
-    <div className="inspector pad op-shot">
-      <div className="side-head"><b>Shot {shot.shotNumber}</b></div>
-      <p className="muted small">From the Shot List. Changes here change it there: it's the same shot.</p>
-      <label className="field"><span>Description</span><input disabled={ro} value={shot.name} placeholder="What happens in this shot" onChange={(e) => setShot({ name: e.target.value })} /></label>
-      <div className="row">
-        <label className="field"><span>Size</span><input disabled={ro} value={shot.shotType} placeholder="WS, MS, CU…" onChange={(e) => setShot({ shotType: e.target.value })} /></label>
-        <label className="field"><span>Lens</span><input disabled={ro} value={shot.lens} placeholder="35mm" onChange={(e) => setShot({ lens: e.target.value })} /></label>
-      </div>
-      <label className="field"><span>Movement</span><input disabled={ro} value={shot.move} placeholder="Static, pan, dolly…" onChange={(e) => setShot({ move: e.target.value })} /></label>
-      <h4>In this shot</h4>
-      <ElementList els={own} onSet={false} onSelect={onSelect} />
-      {movedItems.length > 0 && <>
-        <h4>Furniture moved for this shot</h4>
-        <ul className="plan-list">
-          {movedItems.map((e) => <li key={e.id}><button className="link" onClick={() => onSelect(e.id)}>{e.label || 'Furniture'}</button>{!ro && <> <button className="small link muted" onClick={() => onPutBack(e.id)}>Put back</button></>}</li>)}
-        </ul>
-      </>}
-      <h4>Set</h4>
-      <div className="row op-row"><span>{set?.name ?? 'No set drawn yet'}</span><button className="small link" onClick={onEditSet}>{set ? 'Edit set' : 'Draw the set'}</button></div>
-    </div>
-  );
-}
-
-function SetPanel({ set, scene, usedIn, ro, bg, onSelect, onPick, onChange, onImport, onMeasure, measuring, movingBg, onMoveBg }: {
-  set?: PlanSet; scene: DerivedScene; usedIn: number; ro: boolean; bg: { id?: string; width: number; opacity: number };
-  onSelect: (id: string) => void; onPick: (id: string | null) => void; onChange: (patch: Partial<PlanSet>, label?: string | null) => void;
-  onImport: () => void; onMeasure: () => void; measuring: boolean; movingBg: boolean; onMoveBg: () => void;
-}) {
-  const p = useProject();
-  const dist = useUnits().distance;
-  const sets = p.sets ?? [];
-  const locName = (id?: string) => { const l = id ? p.locations.find((x) => x.id === id) : undefined; return l ? l.realName || l.setName : ''; };
-  const fallbackLoc = sceneLocation(p, scene);
-  return (
-    <div className="inspector pad op-set">
-      <div className="side-head"><b>{set ? `Set: ${set.name}` : 'Set'}</b></div>
-      {set && <p className="muted small">{[locName(set.locationId), `used in ${usedIn} scene${usedIn === 1 ? '' : 's'}`].filter(Boolean).join(' › ')}</p>}
-      {(sets.length > 0 || set) && !ro && (
-        <label className="field"><span>Scene {scene.number} is played in</span>
-          <select value={set?.id ?? ''} onChange={(e) => onPick(e.target.value === '__new' ? null : e.target.value)}>
-            {!set && <option value="">— not drawn yet —</option>}
-            {sets.map((s) => <option key={s.id} value={s.id}>{locName(s.locationId) ? `${locName(s.locationId)} › ${s.name}` : s.name}</option>)}
-            <option value="__new">＋ New set…</option>
-          </select>
-        </label>
-      )}
-      {set && <>
-        <label className="field"><span>Name</span><input disabled={ro} value={set.name} onChange={(e) => onChange({ name: e.target.value }, null)} /></label>
-        <label className="field"><span>Part of location</span>
-          <select disabled={ro} value={set.locationId ?? ''} onChange={(e) => onChange({ locationId: e.target.value || undefined }, 'Set location')}>
-            <option value="">None</option>
-            {p.locations.map((l) => <option key={l.id} value={l.id}>{l.realName || l.setName}</option>)}
-          </select>
-        </label>
-      </>}
-      {!set && <p className="muted small">Draw the room for {setNameFrom(scene.set) || 'this scene'}{fallbackLoc ? ` (${fallbackLoc.realName || fallbackLoc.setName})` : ''} once here. Every shot is drawn on top of it, and other scenes in the same room can use it too.</p>}
-
-      <h4>Floor plan</h4>
-      {bg.id ? <>
-        <div className="row op-row">{!ro && <button className="small" onClick={onImport}>Replace…</button>}{!ro && <button className="small danger-text" onClick={() => onChange({ backgroundId: undefined }, 'Remove floor plan')}>Remove</button>}</div>
-        {!ro && <button className={`small${measuring ? ' on' : ''}`} onClick={onMeasure} disabled={measuring}>{measuring ? 'Measuring… click two points' : 'Measure to scale…'}</button>}
-        <p className="muted small">Click both ends of a wall you know the length of, then type its real length.</p>
-        {!ro && <button className={`small${movingBg ? ' on' : ''}`} onClick={onMoveBg}>{movingBg ? 'Done moving' : 'Move floor plan'}</button>}
-        <label className="field"><span>Width</span><NumberInput suffix={dist} className="cell-num small" decimals={1} disabled={ro} value={showDistance(bg.width, dist)} onChange={(n) => n && n > 0 && onChange({ bgWidth: storeDistance(n, dist) })} /></label>
-        <label className="field"><span>Show underneath — {Math.round(bg.opacity * 100)}%</span><input type="range" min={0.1} max={1} step={0.05} disabled={ro} value={bg.opacity} onChange={(e) => onChange({ bgOpacity: Number(e.target.value) }, null)} /></label>
-      </> : (
-        <>
-          {!ro && <button className="small" onClick={onImport}>Add floor plan…</button>}
-          <p className="muted small">A picture or a PDF (its first page). Trace the walls over it, or just use it as a background.</p>
-        </>
-      )}
-
-      <h4>In the room</h4>
-      <ElementList els={set?.elements ?? []} onSet onSelect={onSelect} />
-      <p className="muted small"><Hint>{'Walls, doors and windows drawn here are the same in every shot. Furniture here is where it starts; a shot can move it.'}</Hint></p>
     </div>
   );
 }

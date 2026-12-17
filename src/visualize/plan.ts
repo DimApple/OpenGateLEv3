@@ -1,6 +1,7 @@
 import type { Draft } from 'immer';
 import type { PlanElement, PlanElementKind, Project, ScenePlan } from '../model/types';
 import { newId } from '../model/ids';
+import { FURNITURE_PRESETS, GRIP_PRESETS, LIGHT_FIXTURES, SUPPORT_PRESETS } from './fixtures';
 
 // Shot designer helpers: sensors, lens angles, new elements.
 
@@ -33,7 +34,7 @@ export function shotTypeFor(focal: number): string {
 }
 
 export const KIND_LABEL: Record<PlanElementKind, string> = {
-  actor: 'Actor', camera: 'Camera', light: 'Light', prop: 'Prop', wall: 'Wall', door: 'Door', window: 'Window', text: 'Label',
+  actor: 'Actor', camera: 'Camera', light: 'Light', grip: 'Grip', support: 'Support', prop: 'Prop', wall: 'Wall', door: 'Door', window: 'Window', text: 'Label',
 };
 
 export const LIGHT_TYPES = ['Fresnel', 'LED panel', 'Tube', 'Open face', 'HMI', 'Practical', 'Softbox', 'Bounce'];
@@ -43,10 +44,14 @@ export function newPlan(sceneId: string): ScenePlan {
 }
 
 /** Next camera letter on a plan: A, B, C… */
-export function nextCameraLetter(plan: ScenePlan): string {
-  const used = new Set(plan.elements.filter((e) => e.kind === 'camera').map((e) => e.label.replace(/^Camera\s+/i, '').trim()));
+export function nextCameraLetter(plan: ScenePlan, extra: PlanElement[] = []): string {
+  const used = new Set(
+    [...plan.elements, ...extra]
+      .filter((e) => e.kind === 'camera')
+      .map((e) => e.label.replace(/^Camera\s+/i, '').trim().toUpperCase()),
+  );
   for (let i = 0; i < 26; i++) { const l = String.fromCharCode(65 + i); if (!used.has(l)) return l; }
-  return String(plan.elements.length + 1);
+  return String(plan.elements.length + extra.length + 1);
 }
 
 export function newElement(kind: PlanElementKind, x: number, y: number, plan: ScenePlan): PlanElement {
@@ -54,13 +59,79 @@ export function newElement(kind: PlanElementKind, x: number, y: number, plan: Sc
   switch (kind) {
     case 'camera': return { ...base, label: `Camera ${nextCameraLetter(plan)}`, focal: 35, sensor: 's35', rot: -90 };
     case 'actor': return { ...base, label: 'Actor', rot: 90 };
-    case 'light': return { ...base, label: 'Light', lightType: 'LED panel', kelvin: 5600 };
+    case 'light': return { ...base, label: 'Light', lightType: 'LED panel', kelvin: 5600, modifier: 'None', diffusion: 'None', intensity: 100, stand: 'C-Stand' };
+    case 'grip': return { ...base, label: '4x4 Neg', gripType: 'neg-fill', preset: 'neg-fill', gripRole: 'block', w: 4, h: 0.35, color: '#18181b' };
+    case 'support': return { ...base, label: 'Dolly', supportType: 'dolly', preset: 'dolly', w: 4.5, h: 2.8, color: '#475569', rot: -90 };
     case 'prop': return { ...base, label: 'Prop', w: 3, h: 2 };
     case 'wall': return { ...base, label: '', w: 12, h: 0.5 };
     case 'door': return { ...base, label: 'Door', w: 3, h: 0.5 };
-    case 'window': return { ...base, label: 'Window', w: 4, h: 0.5 };
+    case 'window': return { ...base, label: 'Window', w: 4, h: 0.5, windowDiff: 'Clear' };
     case 'text': return { ...base, label: 'Note' };
   }
+}
+
+export function newPresetElement(
+  kind: 'light' | 'grip' | 'support' | 'prop',
+  presetId: string,
+  x: number,
+  y: number,
+): PlanElement {
+  const base = { id: newId(), x, y, rot: 0 };
+  if (kind === 'light') {
+    const f = LIGHT_FIXTURES.find((item) => item.id === presetId) ?? LIGHT_FIXTURES[0];
+    return {
+      ...base,
+      kind: 'light',
+      label: f.name,
+      fixtureId: f.id,
+      lightType: f.name,
+      kelvin: f.defaultKelvin,
+      modifier: f.defaultModifier,
+      diffusion: 'None',
+      stand: f.defaultStand,
+      intensity: 100,
+      wattage: f.wattage,
+      rot: 90,
+    };
+  }
+  if (kind === 'grip') {
+    const g = GRIP_PRESETS.find((item) => item.id === presetId) ?? GRIP_PRESETS[0];
+    return {
+      ...base,
+      kind: 'grip',
+      label: g.shortLabel,
+      gripType: g.id,
+      preset: g.id,
+      gripRole: g.gripRole,
+      w: g.w,
+      h: g.h,
+      color: g.color,
+    };
+  }
+  if (kind === 'support') {
+    const s = SUPPORT_PRESETS.find((item) => item.id === presetId) ?? SUPPORT_PRESETS[0];
+    return {
+      ...base,
+      kind: 'support',
+      label: s.shortLabel,
+      supportType: s.id,
+      preset: s.id,
+      w: s.w,
+      h: s.h,
+      color: s.color,
+      rot: -90,
+    };
+  }
+  const p = FURNITURE_PRESETS.find((item) => item.id === presetId) ?? FURNITURE_PRESETS[0];
+  return {
+    ...base,
+    kind: 'prop',
+    label: p.name,
+    preset: p.id,
+    w: p.w,
+    h: p.h,
+    shape: p.shape,
+  };
 }
 
 /** Kelvin → a display colour (warm tungsten to cool daylight). */

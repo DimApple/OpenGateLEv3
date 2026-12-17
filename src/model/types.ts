@@ -1112,7 +1112,7 @@ export interface CharacterRelationship {
 
 // ---------- Shot designer ----------
 
-export type PlanElementKind = 'actor' | 'camera' | 'light' | 'prop' | 'wall' | 'door' | 'window' | 'text';
+export type PlanElementKind = 'actor' | 'camera' | 'light' | 'grip' | 'support' | 'prop' | 'wall' | 'door' | 'window' | 'text';
 /** A point on a movement path (feet; rotation in degrees). */
 export interface PlanKey { x: number; y: number; rot?: number }
 
@@ -1125,7 +1125,7 @@ export interface PlanElement {
   rot: number;
   label: string;
   color?: string;
-  /** Size in feet (walls: length × thickness; props: footprint). */
+  /** Size in feet (walls: length × thickness; props/grip/support: footprint). */
   w?: number;
   h?: number;
   /** Cameras: lens and sensor, and the shot this camera is. */
@@ -1136,9 +1136,26 @@ export interface PlanElement {
   path?: PlanKey[];
   /** Actors: the character they are. */
   character?: string;
-  /** Lights: fixture type and colour temperature. */
+  /** Lights: curated fixture preset, type, colour temperature, modifier, diffusion, eggcrate, mount, dimmer, and beam geometry. */
   lightType?: string;
+  fixtureId?: string;
   kelvin?: number;
+  modifier?: string;
+  diffusion?: string;
+  eggcrate?: boolean;
+  stand?: string;
+  intensity?: number;
+  beamSpread?: number;
+  beamRange?: number;
+  height?: number;
+  wattage?: number;
+  /** Grip & Ragging: item key and how it interacts with light beams. */
+  gripType?: string;
+  gripRole?: 'block' | 'diffuse' | 'bounce' | 'none';
+  /** Camera support / movement rig key (tripod, dolly, slider, jib, etc.). */
+  supportType?: string;
+  /** Curated furniture, grip, or support preset id. */
+  preset?: string;
   /** Furniture and props: outline (rectangle when not set). */
   shape?: 'rect' | 'round' | 'l';
   /** Doors: hinge on the left (when not set) or right, or a pair of doors. */
@@ -1147,6 +1164,10 @@ export interface PlanElement {
   swingFlip?: boolean;
   /** Doors: shut (open when not set). A shut door stops light and the camera's view like a wall. */
   closed?: boolean;
+  /** Windows: glazing treatment affecting transmitted light / beams. */
+  windowDiff?: string;
+  /** Hide automatic canvas label when cluttering a diagram. */
+  hideLabel?: boolean;
 }
 
 /**
@@ -1169,6 +1190,8 @@ export interface ScenePlan {
   backgroundId?: Id;
   bgWidth?: number;
   bgOpacity?: number;
+  /** Optional canvas lighting ambience for Set view ('day' follows theme, 'night' uses dark studio floor). */
+  ambience?: 'day' | 'night';
 }
 
 /** One shot's diagram: its cameras, lights, actors, props and labels, on top of the scene's set. */
@@ -1178,6 +1201,8 @@ export interface ShotDiagram {
   moved?: Record<Id, { x: number; y: number; rot: number }>;
   /** Set doors opened or shut for this shot only, by the door's id (true = shut). */
   doors?: Record<Id, boolean>;
+  /** Canvas lighting ambience for this shot ('day' follows theme, 'night' uses dark studio floor). */
+  ambience?: 'day' | 'night';
 }
 
 /**

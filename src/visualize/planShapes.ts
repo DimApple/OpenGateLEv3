@@ -67,15 +67,30 @@ export function doorClosedPath(e: Pick<PlanElement, 'x' | 'y' | 'w' | 'hinge'>):
  * What stops light and the camera's view, from everything on a plan: walls and shut doors stop it;
  * windows and open doors let it through the wall they sit in.
  */
-export function lightStops<E extends Pick<PlanElement, 'kind' | 'closed'>>(els: E[]): { walls: E[]; openings: E[] } {
+export function lightStops<E extends Pick<PlanElement, 'kind' | 'closed' | 'windowDiff'>>(els: E[]): { walls: E[]; openings: E[] } {
   return {
-    walls: els.filter((e) => e.kind === 'wall' || (e.kind === 'door' && e.closed)),
-    openings: els.filter((e) => e.kind === 'window' || (e.kind === 'door' && !e.closed)),
+    walls: els.filter((e) => e.kind === 'wall' || (e.kind === 'door' && e.closed) || (e.kind === 'window' && e.windowDiff === 'Blackout')),
+    openings: els.filter((e) => (e.kind === 'window' && e.windowDiff !== 'Blackout') || (e.kind === 'door' && !e.closed)),
+  };
+}
+
+/** Light blockers including blackout windows, neg fills, flags, and bounce boards, plus diffuse grip frames. */
+export function beamStops<E extends Pick<PlanElement, 'kind' | 'closed' | 'windowDiff' | 'gripRole'>>(els: E[]): {
+  walls: E[];
+  openings: E[];
+  diffusers: E[];
+} {
+  const base = lightStops(els);
+  return {
+    walls: [...base.walls, ...els.filter((e) => e.kind === 'grip' && (e.gripRole === 'block' || e.gripRole === 'bounce'))],
+    openings: base.openings,
+    diffusers: els.filter((e) => e.kind === 'grip' && e.gripRole === 'diffuse'),
   };
 }
 
 /** Things whose length and depth can be changed by dragging. */
-export const isSized = (e: Pick<PlanElement, 'kind'>) => e.kind === 'prop' || e.kind === 'wall' || e.kind === 'door' || e.kind === 'window';
+export const isSized = (e: Pick<PlanElement, 'kind'>) =>
+  e.kind === 'prop' || e.kind === 'wall' || e.kind === 'door' || e.kind === 'window' || e.kind === 'grip' || e.kind === 'support';
 
 /**
  * New size and centre when a length or depth handle is dragged to `pt` (feet). The opposite edge stays
@@ -221,10 +236,24 @@ export function sightReach(o: Pt, deg: number, max: number, walls: Box[], openin
  * by walls like a camera's frame, so the light falls short where a wall is in the way.
  */
 export function beamPoints(o: Pt, deg: number, spread: number, max: number, walls: Box[], openings: Box[] = [], steps = 24): Pt[] {
+  if (spread >= 359) {
+    const n = Math.max(steps, 32);
+    const pts: Pt[] = [];
+    for (let i = 0; i < n; i++) {
+      const d = (360 * i) / n, a = (d * Math.PI) / 180, r = sightReach(o, d, max, walls, openings);
+      pts.push({ x: r4(o.x + Math.cos(a) * r), y: r4(o.y + Math.sin(a) * r) });
+    }
+    return pts;
+  }
   const pts: Pt[] = [{ x: o.x, y: o.y }];
   for (let i = 0; i <= steps; i++) {
     const d = deg - spread / 2 + (spread * i) / steps, a = (d * Math.PI) / 180, r = sightReach(o, d, max, walls, openings);
     pts.push({ x: r4(o.x + Math.cos(a) * r), y: r4(o.y + Math.sin(a) * r) });
   }
   return pts;
+}
+
+/** Wall length in feet (always its longer dimension). */
+export function wallLengthFt(e: Pick<PlanElement, 'w' | 'h'>): number {
+  return r4(Math.max(e.w ?? 0, e.h ?? 0));
 }

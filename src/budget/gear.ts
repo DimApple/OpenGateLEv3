@@ -36,13 +36,21 @@ export function planGear(p: Pick<Project, 'plans'> & Partial<Pick<Project, 'shot
     for (const layer of [plan.elements, ...shotLayers]) {
       const perLayer = new Map<string, number>();
       for (const e of layer ?? []) {
-        if (e.kind !== 'camera' && e.kind !== 'light') continue;
-        const key = e.kind === 'camera' ? `cam:${e.label.replace(/^Camera\s+/i, '').trim() || e.label}` : `light:${e.lightType ?? 'Light'}`;
+        if (e.kind !== 'camera' && e.kind !== 'light' && e.kind !== 'grip' && e.kind !== 'support') continue;
+        const key = e.kind === 'camera'
+          ? `cam:${e.label.replace(/^Camera\s+/i, '').trim() || e.label}`
+          : e.kind === 'light'
+            ? `light:${e.lightType ?? 'Light'}`
+            : e.kind === 'grip'
+              ? `grip:${e.gripType ?? e.preset ?? (e.label || 'Grip')}`
+              : `support:${e.supportType ?? e.preset ?? (e.label || 'Support')}`;
         perLayer.set(key, (perLayer.get(key) ?? 0) + 1);
+        const category: GearCategory = e.kind === 'camera' ? 'camera' : e.kind === 'light' ? 'lighting' : e.kind === 'grip' ? 'grip' : 'support';
+        const fallbackName = e.kind === 'camera' ? `${e.label} package` : e.kind === 'light' ? `${e.lightType ?? 'Light'}` : e.label || (e.kind === 'grip' ? 'Grip' : 'Camera Support');
         const cur = out.get(key) ?? {
           key,
-          name: e.kind === 'camera' ? `${e.label} package` : `${e.lightType ?? 'Light'}`,
-          category: (e.kind === 'camera' ? 'camera' : 'lighting') as GearCategory,
+          name: fallbackName,
+          category,
           qty: 0,
           sceneIds: [],
         };
