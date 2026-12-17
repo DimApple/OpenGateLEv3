@@ -10,17 +10,20 @@ import {
   SUPPORT_PRESETS,
   effectiveLight,
 } from '../../visualize/fixtures';
+import { POWER_PRESETS, type PowerLoad } from '../../visualize/power';
 import { PresetIconSvg } from '../../visualize/planSymbols';
 import { actorColor, isFurniture } from '../../visualize/openplot';
 
 export type PaletteTab = 'add' | 'layers';
-export type CanvasMode = 'select' | 'wall' | 'measure';
-export type LayerKey = 'cameras' | 'lights' | 'gripSupport' | 'actors' | 'set' | 'labels';
+export type CanvasMode = 'select' | 'wall' | 'measure' | 'cable' | 'meter';
+export type LayerKey = 'cameras' | 'lights' | 'gripSupport' | 'power' | 'meter' | 'actors' | 'set' | 'labels';
 
 export const LAYER_DEF: { id: LayerKey; label: string }[] = [
   { id: 'cameras', label: 'Cameras' },
   { id: 'lights', label: 'Lights & Beams' },
   { id: 'gripSupport', label: 'Grip & Support' },
+  { id: 'power', label: 'Power & Cables' },
+  { id: 'meter', label: 'Light Meter' },
   { id: 'actors', label: 'Actors' },
   { id: 'set', label: 'Set & Furniture' },
   { id: 'labels', label: 'Labels' },
@@ -32,6 +35,8 @@ export function layerOf(kind: PlanElementKind): LayerKey {
     case 'light': return 'lights';
     case 'grip':
     case 'support': return 'gripSupport';
+    case 'power': return 'power';
+    case 'meter': return 'meter';
     case 'actor': return 'actors';
     case 'text': return 'labels';
     default: return 'set';
@@ -67,7 +72,7 @@ export interface OpenPlotPaletteProps {
   onSet: boolean;
   ro: boolean;
   onAddElement: (kind: PlanElementKind) => void;
-  onAddPreset: (kind: 'light' | 'grip' | 'support' | 'prop', presetId: string) => void;
+  onAddPreset: (kind: 'light' | 'grip' | 'support' | 'power' | 'prop', presetId: string) => void;
   onOpenRoomModal: () => void;
   onDragPresetStart: (e: React.DragEvent, payload: { kind: PlanElementKind; presetId?: string }) => void;
   hiddenLayers: Set<LayerKey>;
@@ -75,6 +80,7 @@ export interface OpenPlotPaletteProps {
   setElements: PlanElement[];
   shotElements: PlanElement[];
   movedIds?: Record<string, unknown>;
+  powerLoadBySource?: Map<string, PowerLoad>;
   selectedId: string | null;
   onSelect: (id: string, target: 'set' | 'shot') => void;
   onDelete: (id: string, target: 'set' | 'shot') => void;
@@ -100,6 +106,7 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
     setElements,
     shotElements,
     movedIds,
+    powerLoadBySource,
     selectedId,
     onSelect,
     onDelete,
@@ -117,6 +124,8 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
       cameras: [],
       lights: [],
       gripSupport: [],
+      power: [],
+      meter: [],
       actors: [],
       set: [],
       labels: [],
@@ -145,6 +154,13 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
     );
   }
 
+  const infraPower = POWER_PRESETS.filter((x) => x.infrastructure);
+  const portablePower = POWER_PRESETS.filter((x) => !x.infrastructure);
+  const visiblePower = [
+    ...infraPower,
+    ...(onSet ? [] : portablePower),
+  ].filter((pw) => !q || pw.name.toLowerCase().includes(q) || pw.shortLabel.toLowerCase().includes(q) || 'power'.includes(q));
+
   return (
     <aside className="op-rail" aria-label="Add and Layers panel">
       <div className="op-rail-head">
@@ -169,7 +185,7 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
 
       {tab === 'add' ? (
         <div className="op-rail-body">
-          {/* Primary drawing/interaction modes */}
+          {/* Primary drawing/interaction modes (3x2 grid) */}
           <div className="op-mode-row" role="toolbar" aria-label="Canvas modes">
             <button
               type="button"
@@ -201,6 +217,26 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
             </button>
             <button
               type="button"
+              disabled={ro || onSet}
+              className={`op-mode-btn${mode === 'cable' ? ' on' : ''}`}
+              onClick={() => onMode(mode === 'cable' ? 'select' : 'cable')}
+              title="Connect Power Cable (C)"
+            >
+              <span>Cable</span>
+              <kbd>C</kbd>
+            </button>
+            <button
+              type="button"
+              disabled={onSet}
+              className={`op-mode-btn${mode === 'meter' ? ' on' : ''}`}
+              onClick={() => onMode(mode === 'meter' ? 'select' : 'meter')}
+              title="Interactive Light Meter (L)"
+            >
+              <span>Meter</span>
+              <kbd>L</kbd>
+            </button>
+            <button
+              type="button"
               disabled={ro}
               className="op-mode-btn"
               onClick={onOpenRoomModal}
@@ -215,7 +251,7 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
             <input
               type="search"
               className="op-search"
-              placeholder="Filter lights, grip, gear, room…"
+              placeholder="Filter lights, grip, power, room…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Filter items to add"
@@ -231,8 +267,8 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
               </button>
               {!collapsed.staging && (
                 <div className="op-tile-grid">
-                  {(['camera', 'actor', 'text'] as PlanElementKind[])
-                    .filter((k) => !q || KIND_LABEL[k].toLowerCase().includes(q))
+                  {(['camera', 'actor', 'meter', 'text'] as PlanElementKind[])
+                    .filter((k) => !q || KIND_LABEL[k].toLowerCase().includes(q) || (k === 'meter' && 'light meter'.includes(q)))
                     .map((k) => (
                       <button
                         key={k}
@@ -244,7 +280,7 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
                         onClick={() => onAddElement(k)}
                       >
                         <PresetIconSvg kind={k} />
-                        <span>{KIND_LABEL[k]}</span>
+                        <span>{k === 'meter' ? 'Light Meter' : KIND_LABEL[k]}</span>
                       </button>
                     ))}
                 </div>
@@ -290,6 +326,36 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Power & Distro */}
+          {visiblePower.length > 0 && (
+            <div className="op-cat">
+              <button type="button" className="op-cat-head" onClick={() => toggleGroup('power')}>
+                <span>Power & Distro</span>
+                <span>{collapsed.power ? '+' : '−'}</span>
+              </button>
+              {!collapsed.power && (
+                <div className="op-tile-grid">
+                  {visiblePower.map((pw) => (
+                    <button
+                      key={pw.id}
+                      type="button"
+                      disabled={ro}
+                      className="op-tile"
+                      draggable={!ro}
+                      onDragStart={(e) => onDragPresetStart(e, { kind: 'power', presetId: pw.id })}
+                      onClick={() => onAddPreset('power', pw.id)}
+                      title={`${pw.name} · ${pw.maxWatts}W (${pw.maxAmps}A)`}
+                    >
+                      <PresetIconSvg kind="power" id={pw.id} />
+                      <span>{pw.shortLabel}</span>
+                      <small className="op-tile-meta">{pw.maxAmps}A</small>
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
@@ -443,6 +509,7 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
                   <ul className="op-layer-list">
                     {list.map(({ el, source }) => {
                       const isSel = el.id === selectedId;
+                      const pLoad = el.kind === 'power' ? powerLoadBySource?.get(el.id) : undefined;
                       const dotColor =
                         el.kind === 'light'
                           ? effectiveLight(el).color
@@ -450,23 +517,33 @@ export function OpenPlotPalette(props: OpenPlotPaletteProps) {
                             ? actorColor({ characterColors: colors }, el)
                             : el.kind === 'camera'
                               ? 'var(--accent)'
-                              : undefined;
+                              : el.kind === 'power'
+                                ? (pLoad?.status === 'overload' ? '#ef4444' : pLoad?.status === 'warn' ? '#f59e0b' : '#10b981')
+                                : el.kind === 'meter'
+                                  ? '#0ea5e9'
+                                  : undefined;
                       const meta =
                         el.kind === 'camera'
                           ? `${el.focal ?? 35}mm`
                           : el.kind === 'light'
                             ? `${effectiveLight(el).intensity}%`
-                            : source === 'set' && !onSet
-                              ? isFurniture(el) && movedIds?.[el.id]
-                                ? 'moved'
-                                : 'set'
-                              : '';
+                            : el.kind === 'power' && pLoad
+                              ? (pLoad.status === 'overload' ? 'OVER' : `${pLoad.watts}W`)
+                              : source === 'set' && !onSet
+                                ? isFurniture(el) && movedIds?.[el.id]
+                                  ? 'moved'
+                                  : 'set'
+                                : '';
                       return (
                         <li key={el.id} className={`op-layer-row${isSel ? ' sel' : ''}`}>
                           <button type="button" className="op-layer-item" onClick={() => onSelect(el.id, source)}>
                             <span className="op-layer-dot" style={dotColor ? { background: dotColor } : undefined} />
                             <span className="op-layer-label">{el.label || KIND_LABEL[el.kind]}</span>
-                            {meta && <small className="op-layer-meta">{meta}</small>}
+                            {meta && (
+                              <small className={`op-layer-meta${pLoad?.status === 'overload' ? ' overload' : ''}`}>
+                                {meta}
+                              </small>
+                            )}
                           </button>
                           {!ro && (source === 'shot' || onSet) && (
                             <button

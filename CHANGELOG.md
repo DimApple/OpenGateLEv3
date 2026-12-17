@@ -2,11 +2,18 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.28
+
 - **OpenPlot Lighting Studio overhaul (Shot Designer):**
   - Redesigned the Shot Designer into a collapsible 3-pane studio with an **Add | Layers** left rail, interactive top-down canvas with zoom/Fit, View options, bottom status bar, and contextual right inspector across all 6 built-in OpenGate themes.
   - Added a curated film lighting fixture library (COB/Monolight, LED Panels & Mats, RGB/Pixel Tubes, Tungsten Fresnels & HMIs, Practicals & Bounce) with Beam Modifiers (`Dome / Softbox`, `Octabox`, `Lantern`, `Fresnel Lens`, `Strip Bank`, `Barndoors`, `Snoot`, `Parabolic`), Diffusion steps, Eggcrate/Grid, Mount/Stand presets, Dimmer %, and Kelvin/gel tinting.
   - Upgraded floor-plan light beams to feathered radial gradients with real-time shadow clipping from walls, shut doors, **Blackout** windows, and **Grip & Ragging** blockers (Neg Fill, Solid Flags, Bounce Boards) plus **Camera Support** rigs synced automatically into the Gear Manifest.
   - Added architectural top-down SVG symbols (fixtures + modifiers, grip flags/silks/C-stands, dollies/tracks/jibs, 18 room furniture presets), a **Day / Night** canvas ambience toggle for low-key lighting setups, Layer visibility eye controls, Wall Length dimensions, Compass overlay, Quick Room builder (`R`), interactive Measure tool (`M`), and schema v13 backward-compatible project fields.
+- **OpenPlot Power Distribution & Interactive Light Meter:**
+  - Added **Power & Distro** tools (`15A Wall Outlet`, `20A Circuit`, `Lunchbox / Quad Box`, `60A Distro Box`, `Battery Station`, `2.2kW Inverter Gen`, `6.5kW Studio Gen`), an interactive **Cable (`C`)** mode to wire lights and daisy-chained distros directly on the canvas, live active/peak wattage and amperage load bars with 80% caution & `>100%` red overload alerts, automatic cable estimation (`25ft Stinger (12/3)`) and generator/distro sync into the Gear Manifest (excluding built-in Set outlets), and circuit load summaries in Shot Plans PDFs.
+  - Added an interactive incident **Light Meter (`L`)** with live floating HUD exposure readout (`fc`, `lux`, 1/3-stop cine `T-stop`, blended Kelvin, Key:Fill ratio), pinnable Meter Probes with per-light breakdown (`Hit` / `Diffused` / `Blocked` / `Out of cone`) reacting accurately to inverse-square falloff, walls, Neg Fill shadow blockers, and Silk/frost attenuation.
+- **OpenPlot Bug Fixes:**
+  - Fixed Set furniture moves/rotations in Shot view so they record per-shot overrides (`ShotDiagram.moved`) instead of mutating shared Set coordinates, added single-step drag undo/redo via `hasDraggedRef`, enabled per-shot rotation handles for Set furniture, locked non-positional Set element fields in Shot view, cleaned up dangling `powerSourceId` references on delete, allowed clicking directly inside light cones when placing Light Meter probes, and ensured high-contrast Night scale bars across both Light and Dark app themes.
 
 ## Levi Edition 1.1.0-alpha.27
 

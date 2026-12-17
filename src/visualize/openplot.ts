@@ -44,7 +44,18 @@ export function placedSetElements(set: PlanSet | undefined, moved?: ShotDiagram[
 
 /** A copy of a diagram for another shot: new ids, cameras belong to the new shot, moved furniture kept. */
 export function copyDiagram(src: Pick<ShotDiagram, 'elements' | 'moved' | 'doors' | 'ambience'> | undefined, shotId: Id | undefined): ShotDiagram {
-  const elements = (src?.elements ?? []).map((e) => ({ ...clone(e), id: newId(), ...(e.kind === 'camera' ? { shotId } : {}) }));
+  const idMap = new Map<Id, Id>();
+  for (const e of src?.elements ?? []) idMap.set(e.id, newId());
+  const elements = (src?.elements ?? []).map((e) => {
+    const nextId = idMap.get(e.id) ?? newId();
+    const mappedSource = e.powerSourceId ? (idMap.get(e.powerSourceId) ?? e.powerSourceId) : undefined;
+    return {
+      ...clone(e),
+      id: nextId,
+      ...(e.kind === 'camera' ? { shotId } : {}),
+      ...(mappedSource !== undefined ? { powerSourceId: mappedSource } : {}),
+    };
+  });
   return {
     elements,
     ...(src?.moved && Object.keys(src.moved).length ? { moved: clone(src.moved) } : {}),
@@ -140,6 +151,8 @@ export function footprint(e: PlanElement): number {
     case 'actor': return actorSize(e) / 2;
     case 'camera': return 1;
     case 'light': return 0.65;
+    case 'power': return 0.7;
+    case 'meter': return 0.75;
     case 'grip':
     case 'support': return Math.min(Math.max(e.w ?? 2, e.h ?? 1.5) / 2, 1.8);
     case 'text': return 0;

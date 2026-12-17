@@ -1112,7 +1112,7 @@ export interface CharacterRelationship {
 
 // ---------- Shot designer ----------
 
-export type PlanElementKind = 'actor' | 'camera' | 'light' | 'grip' | 'support' | 'prop' | 'wall' | 'door' | 'window' | 'text';
+export type PlanElementKind = 'actor' | 'camera' | 'light' | 'grip' | 'support' | 'power' | 'meter' | 'prop' | 'wall' | 'door' | 'window' | 'text';
 /** A point on a movement path (feet; rotation in degrees). */
 export interface PlanKey { x: number; y: number; rot?: number }
 
@@ -1149,6 +1149,17 @@ export interface PlanElement {
   beamRange?: number;
   height?: number;
   wattage?: number;
+  /** Power distribution source/distro key and circuit load capacity; powerSourceId links lights & downstream distros. */
+  powerType?: string;
+  circuit?: string;
+  maxWatts?: number;
+  maxAmps?: number;
+  voltage?: number;
+  powerSourceId?: Id;
+  /** Interactive Light Meter probe settings. */
+  meterIso?: number;
+  meterShutter?: number;
+  meterUnit?: 'fc' | 'lux';
   /** Grip & Ragging: item key and how it interacts with light beams. */
   gripType?: string;
   gripRole?: 'block' | 'diffuse' | 'bounce' | 'none';

@@ -1219,7 +1219,7 @@ select.fest-tier { min-width: 9.5em; }
 
 .op-mode-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
 }
 
@@ -1678,3 +1678,234 @@ select.fest-tier { min-width: 9.5em; }
   }
   .op-status-right { display: none; }
 }
+
+/* OpenPlot Step 2: Power Distribution & Interactive Light Meter */
+.designer.op-studio .designer-canvas.mode-crosshair .op-svg {
+  cursor: crosshair;
+}
+
+.op-layer-meta.overload {
+  color: #ef4444;
+  font-weight: 700;
+}
+
+.op-cable {
+  fill: none;
+  stroke: #d97706;
+  stroke-width: 0.085;
+  stroke-dasharray: 0.32 0.2;
+  stroke-linecap: round;
+  pointer-events: none;
+  opacity: 0.88;
+}
+.op-cable.feeder {
+  stroke-width: 0.13;
+  stroke-dasharray: none;
+}
+.op-cable.warn { stroke: #f59e0b; }
+.op-cable.overload {
+  stroke: #ef4444;
+  stroke-width: 0.12;
+  opacity: 1;
+}
+.op-cable-label {
+  fill: #d97706;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--panel-2);
+  stroke-width: 0.22px;
+  pointer-events: none;
+}
+.designer-canvas.op-night .op-cable-label {
+  fill: #fbbf24;
+  stroke: #0d0e13;
+}
+.op-cable-group.overload .op-cable-label,
+.designer.op-studio .designer-canvas .op-overload-text {
+  fill: #ef4444;
+  font-weight: 700;
+}
+.designer.op-studio .designer-canvas .op-meter-svg-label {
+  fill: #0ea5e9;
+  font-weight: 700;
+}
+
+.op-pwr-box,
+.op-load-panel,
+.op-meter-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border: 1px solid var(--hairline, var(--border));
+}
+
+.op-static-val {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--panel);
+  border: 1px solid var(--hairline, var(--border));
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.op-alert {
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.op-alert.warn {
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.op-alert.overload {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.op-load-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  overflow: hidden;
+  border: 1px solid var(--hairline, var(--border));
+}
+.op-load-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 120ms ease;
+}
+.op-load-fill.ok { background: #10b981; }
+.op-load-fill.warn { background: #f59e0b; }
+.op-load-fill.overload { background: #ef4444; }
+
+.op-load-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.op-load-badge.ok { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.op-load-badge.warn { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
+.op-load-badge.overload { background: rgba(239, 68, 68, 0.18); color: #ef4444; }
+
+.op-meter-hud {
+  position: absolute;
+  left: 12px;
+  bottom: 42px;
+  z-index: 6;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 170px;
+}
+.designer-canvas.op-night .op-meter-hud {
+  background: rgba(15, 23, 42, 0.9);
+  border-color: rgba(14, 165, 233, 0.45);
+  color: #f8fafc;
+}
+.op-meter-hud-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.op-meter-hud-top strong {
+  font-size: 16px;
+  color: #0ea5e9;
+  font-variant-numeric: tabular-nums;
+}
+.op-meter-hud-sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.op-meter-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.op-meter-stop {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0ea5e9;
+  font-variant-numeric: tabular-nums;
+}
+.op-meter-fc {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.op-meter-table {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.op-meter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--panel-2);
+  font-size: 11.5px;
+}
+.op-meter-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.op-meter-val {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.op-meter-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+.op-meter-badge.hit { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.op-meter-badge.diffused { background: rgba(14, 165, 233, 0.16); color: #0ea5e9; }
+.op-meter-badge.blocked { background: rgba(239, 68, 68, 0.16); color: #ef4444; }
+.op-meter-badge.out-of-cone,
+.op-meter-badge.out-of-range { background: var(--panel); color: var(--muted); }
+
+.op-status-overload {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.op-status-overload:hover {
+  background: #ef4444;
+  color: #ffffff;
+}
+

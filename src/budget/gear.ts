@@ -1,6 +1,7 @@
 import type { Draft } from 'immer';
 import type { BudgetLine, GearCategory, GearItem, Project } from '../model/types';
 import { newId } from '../model/ids';
+import { findPowerPreset, isInfrastructurePower, powerLoadSummary } from '../visualize/power';
 import { gearDaysOf } from './fromBreakdown';
 
 // The gear manifest: what the shoot needs, whether you own, rent, borrow or buy each item,
@@ -25,28 +26,38 @@ export const SOURCE_LABEL: Record<GearItem['source'], string> = { own: 'Own it',
  * Gear the plans call for, keyed so the manifest can keep your choices (own / rent, rates) between edits.
  * Each shot has its own diagram; a scene needs as many of a light type as its busiest shot uses.
  */
-export function planGear(p: Pick<Project, 'plans'> & Partial<Pick<Project, 'shots'>>): { key: string; name: string; category: GearCategory; qty: number; sceneIds: string[] }[] {
+export function planGear(p: Pick<Project, 'plans'> & Partial<Pick<Project, 'shots' | 'sets'>>): { key: string; name: string; category: GearCategory; qty: number; sceneIds: string[] }[] {
   const out = new Map<string, { key: string; name: string; category: GearCategory; qty: number; sceneIds: string[] }>();
   const validShots = p.shots ? new Set(p.shots.map((s) => s.id)) : null;
   for (const plan of p.plans ?? []) {
     const perScene = new Map<string, number>();
+    const setElements = (plan.setId ? p.sets?.find((s) => s.id === plan.setId)?.elements : undefined) ?? [];
     const shotLayers = Object.entries(plan.shots ?? {})
       .filter(([sid]) => !validShots || validShots.has(sid))
       .map(([, s]) => s.elements);
     for (const layer of [plan.elements, ...shotLayers]) {
       const perLayer = new Map<string, number>();
       for (const e of layer ?? []) {
-        if (e.kind !== 'camera' && e.kind !== 'light' && e.kind !== 'grip' && e.kind !== 'support') continue;
+        if (e.kind !== 'camera' && e.kind !== 'light' && e.kind !== 'grip' && e.kind !== 'support' && e.kind !== 'power') continue;
+        if (e.kind === 'power' && isInfrastructurePower(e)) continue;
         const key = e.kind === 'camera'
           ? `cam:${e.label.replace(/^Camera\s+/i, '').trim() || e.label}`
           : e.kind === 'light'
             ? `light:${e.lightType ?? 'Light'}`
             : e.kind === 'grip'
               ? `grip:${e.gripType ?? e.preset ?? (e.label || 'Grip')}`
-              : `support:${e.supportType ?? e.preset ?? (e.label || 'Support')}`;
+              : e.kind === 'support'
+                ? `support:${e.supportType ?? e.preset ?? (e.label || 'Support')}`
+                : `power:${e.powerType ?? e.preset ?? (e.label || 'Power')}`;
         perLayer.set(key, (perLayer.get(key) ?? 0) + 1);
-        const category: GearCategory = e.kind === 'camera' ? 'camera' : e.kind === 'light' ? 'lighting' : e.kind === 'grip' ? 'grip' : 'support';
-        const fallbackName = e.kind === 'camera' ? `${e.label} package` : e.kind === 'light' ? `${e.lightType ?? 'Light'}` : e.label || (e.kind === 'grip' ? 'Grip' : 'Camera Support');
+        const category: GearCategory = e.kind === 'camera' ? 'camera' : e.kind === 'light' ? 'lighting' : e.kind === 'grip' ? 'grip' : e.kind === 'support' ? 'support' : 'power';
+        const fallbackName = e.kind === 'camera'
+          ? `${e.label} package`
+          : e.kind === 'light'
+            ? `${e.lightType ?? 'Light'}`
+            : e.kind === 'power'
+              ? (findPowerPreset(e.powerType ?? e.preset)?.name ?? (e.label || 'Power Distro'))
+              : e.label || (e.kind === 'grip' ? 'Grip' : 'Camera Support');
         const cur = out.get(key) ?? {
           key,
           name: fallbackName,
@@ -57,6 +68,23 @@ export function planGear(p: Pick<Project, 'plans'> & Partial<Pick<Project, 'shot
         if (!cur.sceneIds.includes(plan.sceneId)) cur.sceneIds.push(plan.sceneId);
         out.set(key, cur);
       }
+
+      const powerEls = [...setElements.filter((x) => x.kind === 'power'), ...(layer ?? [])];
+      const stingers = powerLoadSummary(powerEls).stingers25ft;
+      if (stingers > 0) {
+        const sKey = 'power:stinger-25ft';
+        perLayer.set(sKey, stingers);
+        const cur = out.get(sKey) ?? {
+          key: sKey,
+          name: '25ft Stinger (12/3)',
+          category: 'power' as GearCategory,
+          qty: 0,
+          sceneIds: [],
+        };
+        if (!cur.sceneIds.includes(plan.sceneId)) cur.sceneIds.push(plan.sceneId);
+        out.set(sKey, cur);
+      }
+
       for (const [key, n] of perLayer) perScene.set(key, Math.max(perScene.get(key) ?? 0, n));
     }
     for (const [key, n] of perScene) { const cur = out.get(key)!; cur.qty = Math.max(cur.qty, key.startsWith('cam:') ? 1 : n); }

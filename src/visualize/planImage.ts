@@ -3,6 +3,8 @@ import { actorColor, actorSize, footprint, placeLabels } from './openplot';
 import type { PlanElement, Project, ScenePlan } from '../model/types';
 import { getMedia } from '../store/media';
 import { effectiveLight } from './fixtures';
+import { measureLightAt } from './lightMeter';
+import { powerLoadSummary } from './power';
 import { fovDeg, sensorOf } from './plan';
 
 // The Shot Designer's top-down plan as a print-friendly picture, for a storyboard panel's set plan
@@ -54,8 +56,23 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
   for (let y = Math.ceil(y0 / 5) * 5; y <= y1; y += 5) out.push(`<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#e5e7eb" stroke-width="0.06"/>`);
   // Where each thing is drawn (actors and the highlighted camera at this move position), and its label beside it, clear of the rest.
   const shown = (e: PlanElement) => (e.kind === 'actor' ? at(e, e.path?.length ? Math.min(pos, e.path.length) : 0) : e.kind === 'camera' && e.id === cameraId ? at(e, pos) : e);
+  const pwrSummary = els.some((e) => e.kind === 'power') ? powerLoadSummary(els) : null;
+  const meterMap = new Map(
+    els
+      .filter((e) => e.kind === 'meter')
+      .map((e) => [e.id, measureLightAt(e, els, { iso: e.meterIso ?? 800, shutterDenom: e.meterShutter ?? 48, unit: e.meterUnit ?? 'fc' })]),
+  );
   const camText = (e: PlanElement) => `${e.label.replace(/^Camera\s+/i, '')} · ${e.focal ?? 35}mm`;
-  const textOf = (e: PlanElement) => (e.hideLabel ? '' : e.kind === 'camera' ? camText(e) : e.kind === 'wall' || e.kind === 'light' || e.kind === 'text' ? '' : e.label);
+  const textOf = (e: PlanElement) => {
+    if (e.hideLabel) return '';
+    if (e.kind === 'camera') return camText(e);
+    if (e.kind === 'meter') {
+      const m = meterMap.get(e.id);
+      return m ? `${m.tStopLabel} · ${m.fc} fc` : e.label;
+    }
+    if (e.kind === 'wall' || e.kind === 'light' || e.kind === 'text') return '';
+    return e.label;
+  };
   const LS = Math.max(0.5, Math.min(1.2, W / 30)); // label size follows the drawing's size, so a small room isn't all text
   const spots = placeLabels(els.filter((e) => textOf(e)).map((e) => { const q = shown(e); return { id: e.id, x: q.x, y: q.y, r: footprint(e), text: textOf(e) }; }), LS);
   const spotLabel = (e: PlanElement, color = INK, size = LS) => {
@@ -63,6 +80,15 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
     if (sp) out.push(`<text x="${sp.x}" y="${sp.y}" font-family="Helvetica, Arial, sans-serif" font-size="${size}" fill="${color}" text-anchor="${sp.anchor}" paint-order="stroke" stroke="#ffffff" stroke-width="0.2">${esc(textOf(e))}</text>`);
   };
   const label = (x: number, y: number, t: string, color = INK, size = 0.9) => out.push(`<text x="${x}" y="${y}" font-family="Helvetica, Arial, sans-serif" font-size="${size}" fill="${color}" text-anchor="middle">${esc(t)}</text>`);
+
+  if (pwrSummary?.cables.length) {
+    for (const c of pwrSummary.cables) {
+      const col = c.status === 'overload' ? '#ef4444' : c.status === 'warn' ? '#f59e0b' : '#d97706';
+      const mx = (c.from.x + c.to.x) / 2;
+      const my = (c.from.y + c.to.y) / 2 + Math.min(1.4, c.lengthFt * 0.14);
+      out.push(`<path d="M ${c.from.x} ${c.from.y} Q ${mx} ${my} ${c.to.x} ${c.to.y}" fill="none" stroke="${col}" stroke-width="${c.isFeeder ? 0.12 : 0.08}" stroke-dasharray="${c.isFeeder ? '' : '0.32 0.2'}"/>`);
+    }
+  }
 
   for (const e of els) {
     if (e.kind === 'wall' || e.kind === 'door' || e.kind === 'window' || e.kind === 'prop') {
@@ -83,6 +109,15 @@ export function planSvg(plan: ScenePlan, cameraId?: string, pos = 0, distance: '
       const w = e.w ?? 4.5, h = e.h ?? 2.6;
       out.push(`<g transform="rotate(${e.rot} ${e.x} ${e.y})"><rect x="${e.x - w / 2}" y="${e.y - h / 2}" width="${w}" height="${h}" rx="0.2" fill="#475569" fill-opacity="0.25" stroke="${INK}" stroke-width="0.06" stroke-dasharray="0.25 0.15"/></g>`);
       spotLabel(e, '#4b5563', LS * 0.85);
+    } else if (e.kind === 'power') {
+      const load = pwrSummary?.bySource.get(e.id);
+      const stCol = load?.status === 'overload' ? '#ef4444' : load?.status === 'warn' ? '#f59e0b' : '#10b981';
+      out.push(`<rect x="${e.x - 0.55}" y="${e.y - 0.55}" width="1.1" height="1.1" rx="0.16" fill="#1e293b" stroke="${stCol}" stroke-width="0.1"/>`);
+      spotLabel(e, stCol === '#ef4444' ? '#dc2626' : '#334155', LS * 0.85);
+    } else if (e.kind === 'meter') {
+      out.push(`<circle cx="${e.x}" cy="${e.y}" r="0.52" fill="#0ea5e9" fill-opacity="0.25" stroke="#0284c7" stroke-width="0.09"/>`);
+      out.push(`<circle cx="${e.x}" cy="${e.y}" r="0.2" fill="#ffffff" stroke="${INK}" stroke-width="0.06"/>`);
+      spotLabel(e, '#0369a1', LS * 0.88);
     }
   }
   for (const e of els.filter((x) => x.kind === 'light')) {

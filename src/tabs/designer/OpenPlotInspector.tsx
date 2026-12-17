@@ -15,6 +15,8 @@ import {
   WINDOW_DIFFUSIONS,
   effectiveLight,
 } from '../../visualize/fixtures';
+import { POWER_PRESETS, nearestPowerSource, type PowerSummary } from '../../visualize/power';
+import { DEFAULT_METER_SETTINGS, measureLightAt } from '../../visualize/lightMeter';
 import { DOOR_HINGES, isSized } from '../../visualize/planShapes';
 import { actorColor, isFurniture, setNameFrom } from '../../visualize/openplot';
 import { NumberInput, useUnits } from '../../components/NumberInput';
@@ -29,12 +31,17 @@ export interface InspectorProps {
   ro: boolean;
   shots: Shot[];
   characters: string[];
+  allElements: PlanElement[];
+  setIds: Set<string>;
+  powerSummary: PowerSummary;
   moved?: boolean;
   doorClosed?: boolean;
   onToggleDoor?: () => void;
   onResetMove?: () => void;
   onEditSet: () => void;
   onChange: (p: Partial<PlanElement>, label?: string | null) => void;
+  onUpdateOther: (id: string, source: 'set' | 'shot', patch: Partial<PlanElement>, label?: string | null) => void;
+  onSelectElement: (id: string, source: 'set' | 'shot') => void;
   onColor: (ch: string, hex: string, label?: string | null) => void;
   onMovePoint: () => void;
   onDelete: () => void;
@@ -50,12 +57,17 @@ export function OpenPlotInspector(props: InspectorProps) {
     ro,
     shots,
     characters,
+    allElements,
+    setIds,
+    powerSummary,
     moved,
     doorClosed,
     onToggleDoor,
     onResetMove,
     onEditSet,
     onChange,
+    onUpdateOther,
+    onSelectElement,
     onColor,
     onMovePoint,
     onDelete,
@@ -65,12 +77,42 @@ export function OpenPlotInspector(props: InspectorProps) {
   const proj = useProject();
   const dist = useUnits().distance;
 
-  const isWallOrWin = (e.kind === 'wall' || e.kind === 'window') && fromSet && !onSet;
+  const isLockedSetEl = fromSet && !onSet && !isFurniture(e) && e.kind !== 'door';
   const isMovableSetProp = fromSet && !onSet && isFurniture(e);
-  const lock = ro || isWallOrWin;
+  const lock = ro || isLockedSetEl;
+  const metaLock = lock || isMovableSetProp;
 
   const eff = e.kind === 'light' ? effectiveLight(e) : null;
   const fov = e.kind === 'camera' ? fovDeg(e.focal ?? 35, sensorOf(e.sensor).w) : 0;
+
+  const powerSources = allElements.filter((x) => x.kind === 'power');
+  const myPowerLoad = e.kind === 'power' ? powerSummary.bySource.get(e.id) : undefined;
+  const connectedSourceLoad = e.powerSourceId ? powerSummary.bySource.get(e.powerSourceId) : undefined;
+
+  // Detect descendants of a power source so we never allow cyclic upstream selection
+  const powerDescendants = new Set<string>();
+  if (e.kind === 'power') {
+    powerDescendants.add(e.id);
+    let added = true;
+    while (added) {
+      added = false;
+      for (const ps of powerSources) {
+        if (ps.powerSourceId && powerDescendants.has(ps.powerSourceId) && !powerDescendants.has(ps.id)) {
+          powerDescendants.add(ps.id);
+          added = true;
+        }
+      }
+    }
+  }
+
+  const meterReading =
+    e.kind === 'meter'
+      ? measureLightAt(e, allElements, {
+          iso: e.meterIso ?? DEFAULT_METER_SETTINGS.iso,
+          shutterDenom: e.meterShutter ?? DEFAULT_METER_SETTINGS.shutterDenom,
+          unit: e.meterUnit ?? DEFAULT_METER_SETTINGS.unit,
+        })
+      : null;
 
   return (
     <div className="inspector pad op-insp">
@@ -80,12 +122,12 @@ export function OpenPlotInspector(props: InspectorProps) {
           {fromSet && !onSet && <span className="pill small">On set</span>}
         </div>
         <div className="row op-insp-actions">
-          {!lock && (
+          {!lock && e.kind !== 'meter' && (
             <button type="button" className="small ghost" onClick={() => onChange({ rot: ((e.rot ?? 0) + 45) % 360 }, 'Rotate')} title="Rotate +45°">
               ↻45°
             </button>
           )}
-          {!lock && (
+          {!metaLock && (
             <button type="button" className="small ghost" onClick={onDuplicate} title="Duplicate (Ctrl+D)">
               Dup
             </button>
@@ -96,7 +138,7 @@ export function OpenPlotInspector(props: InspectorProps) {
         </div>
       </div>
 
-      {isWallOrWin && (
+      {isLockedSetEl && (
         <div className="op-set-banner">
           <span className="muted small">Part of the scene set layout.</span>
           <button type="button" className="small link" onClick={onEditSet}>
@@ -110,7 +152,7 @@ export function OpenPlotInspector(props: InspectorProps) {
         <label className="field">
           <span>{e.kind === 'text' ? 'Note text' : 'Label'}</span>
           <input
-            disabled={lock}
+            disabled={metaLock}
             value={e.label}
             onChange={(ev) => onChange({ label: ev.target.value }, null)}
           />
@@ -368,6 +410,341 @@ export function OpenPlotInspector(props: InspectorProps) {
               Reset optics to {eff.modifier.id} auto
             </button>
           )}
+
+          {/* Power Connection & Draw */}
+          <div className="op-pwr-box">
+            <div className="op-row-2">
+              <label className="field">
+                <span>Watts</span>
+                <NumberInput
+                  suffix="W"
+                  className="cell-num small"
+                  min={0}
+                  max={20000}
+                  decimals={0}
+                  grouping={false}
+                  disabled={lock}
+                  value={eff.wattage}
+                  onChange={(n) => onChange({ wattage: n ?? 0 })}
+                />
+              </label>
+              <label className="field">
+                <span>Active Draw</span>
+                <div className="op-static-val">
+                  {Math.round(eff.wattage * (eff.intensity / 100))} W
+                </div>
+              </label>
+            </div>
+            <label className="field">
+              <span>Power Source</span>
+              <div className="row" style={{ gap: 4 }}>
+                <select
+                  disabled={lock}
+                  value={e.powerSourceId && powerSources.some((ps) => ps.id === e.powerSourceId) ? e.powerSourceId : ''}
+                  onChange={(ev) => onChange({ powerSourceId: ev.target.value || undefined }, 'Power connection')}
+                  style={{ flex: 1, minWidth: 0 }}
+                >
+                  <option value="">Unplugged</option>
+                  {powerSources.map((ps) => {
+                    const pl = powerSummary.bySource.get(ps.id);
+                    const tag = pl ? ` (${pl.watts}/${pl.maxWatts}W${pl.status === 'overload' ? ' OVER' : ''})` : '';
+                    return (
+                      <option key={ps.id} value={ps.id}>
+                        {ps.label}{tag}
+                      </option>
+                    );
+                  })}
+                </select>
+                {!lock && powerSources.length > 0 && (
+                  <button
+                    type="button"
+                    className="small"
+                    title="Plug into nearest power source"
+                    onClick={() => {
+                      const near = nearestPowerSource(e, allElements);
+                      if (near) onChange({ powerSourceId: near.id }, 'Plug nearest power');
+                    }}
+                  >
+                    Nearest
+                  </button>
+                )}
+              </div>
+            </label>
+            {connectedSourceLoad?.status === 'overload' && (
+              <div className="op-alert overload">
+                Circuit overloaded ({connectedSourceLoad.watts}/{connectedSourceLoad.maxWatts}W)
+              </div>
+            )}
+            {connectedSourceLoad?.status === 'warn' && (
+              <div className="op-alert warn">
+                Above 80% continuous load ({connectedSourceLoad.pct}%)
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Power Distribution Source Inspector */}
+      {e.kind === 'power' && myPowerLoad && (
+        <>
+          <label className="field">
+            <span>Power Preset</span>
+            <select
+              disabled={lock}
+              value={e.powerType ?? e.preset ?? 'wall-outlet'}
+              onChange={(ev) => {
+                const pw = POWER_PRESETS.find((x) => x.id === ev.target.value);
+                if (!pw) return;
+                onChange({
+                  powerType: pw.id,
+                  preset: pw.id,
+                  maxAmps: pw.maxAmps,
+                  voltage: pw.voltage,
+                  maxWatts: pw.maxWatts,
+                  label: POWER_PRESETS.some((x) => x.shortLabel === e.label) ? pw.shortLabel : e.label,
+                }, 'Power source');
+              }}
+            >
+              {POWER_PRESETS.map((pw) => (
+                <option key={pw.id} value={pw.id}>
+                  {pw.name} ({pw.maxAmps}A · {pw.maxWatts}W)
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Load Bar */}
+          <div className="op-load-panel">
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <b>{myPowerLoad.watts} / {myPowerLoad.maxWatts} W</b>
+              <span className={`op-load-badge ${myPowerLoad.status}`}>
+                {myPowerLoad.status === 'overload'
+                  ? `OVERLOAD ${myPowerLoad.pct}%`
+                  : myPowerLoad.status === 'warn'
+                    ? `CAUTION ${myPowerLoad.pct}%`
+                    : `OK ${myPowerLoad.pct}%`}
+              </span>
+            </div>
+            <div className="op-load-bar" role="progressbar" aria-valuenow={myPowerLoad.pct} aria-valuemin={0} aria-valuemax={100}>
+              <div
+                className={`op-load-fill ${myPowerLoad.status}`}
+                style={{ width: `${Math.min(100, myPowerLoad.pct)}%` }}
+              />
+            </div>
+            <div className="row muted small" style={{ justifyContent: 'space-between' }}>
+              <span>{myPowerLoad.amps} / {myPowerLoad.maxAmps} A ({myPowerLoad.voltage}V)</span>
+              <span>Peak: {myPowerLoad.peakWatts}W</span>
+            </div>
+          </div>
+
+          <div className="op-row-2">
+            <label className="field">
+              <span>Circuit / Panel</span>
+              <input
+                disabled={lock}
+                placeholder="e.g. Circuit A"
+                value={e.circuit ?? ''}
+                onChange={(ev) => onChange({ circuit: ev.target.value || undefined }, null)}
+              />
+            </label>
+            <div className="field">
+              <span>Voltage</span>
+              <div className="op-pill-row">
+                {[120, 230].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    disabled={lock}
+                    className={`small op-pill${myPowerLoad.voltage === v ? ' on' : ''}`}
+                    onClick={() => onChange({
+                      voltage: v,
+                      maxWatts: Math.round(myPowerLoad.maxAmps * v),
+                    }, 'Voltage')}
+                  >
+                    {v}V
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="op-row-2">
+            <label className="field">
+              <span>Max Amps</span>
+              <NumberInput
+                suffix="A"
+                className="cell-num small"
+                min={1}
+                max={400}
+                decimals={1}
+                grouping={false}
+                disabled={lock}
+                value={myPowerLoad.maxAmps}
+                onChange={(n) => n && n > 0 && onChange({ maxAmps: n, maxWatts: Math.round(n * myPowerLoad.voltage) })}
+              />
+            </label>
+            <label className="field">
+              <span>Max Watts</span>
+              <NumberInput
+                suffix="W"
+                className="cell-num small"
+                min={100}
+                max={100000}
+                decimals={0}
+                grouping={false}
+                disabled={lock}
+                value={myPowerLoad.maxWatts}
+                onChange={(n) => n && n > 0 && onChange({ maxWatts: n, maxAmps: Number((n / myPowerLoad.voltage).toFixed(1)) })}
+              />
+            </label>
+          </div>
+
+          {(!fromSet || onSet) && (
+            <label className="field">
+              <span>Fed By Upstream Source</span>
+              <select
+                disabled={lock}
+                value={e.powerSourceId ?? ''}
+                onChange={(ev) => onChange({ powerSourceId: ev.target.value || undefined }, 'Daisy-chain power')}
+              >
+                <option value="">Independent source</option>
+                {powerSources
+                  .filter((ps) => !powerDescendants.has(ps.id))
+                  .map((ps) => (
+                    <option key={ps.id} value={ps.id}>{ps.label}</option>
+                  ))}
+              </select>
+            </label>
+          )}
+
+          <div className="field">
+            <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>Connected Loads ({myPowerLoad.loads.length})</span>
+              {!lock && !onSet && (
+                <button
+                  type="button"
+                  className="small link"
+                  onClick={() => {
+                    const unplugged = allElements
+                      .filter((x) => x.kind === 'light' && !x.powerSourceId)
+                      .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y));
+                    if (unplugged[0]) {
+                      onUpdateOther(unplugged[0].id, setIds.has(unplugged[0].id) ? 'set' : 'shot', { powerSourceId: e.id }, 'Plug nearest light');
+                    }
+                  }}
+                >
+                  + Plug nearest light
+                </button>
+              )}
+            </div>
+            {myPowerLoad.loads.length > 0 ? (
+              <ul className="op-elist">
+                {myPowerLoad.loads.map((item) => (
+                  <li key={item.id} className="row" style={{ gap: 4, alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectElement(item.id, setIds.has(item.id) ? 'set' : 'shot')}
+                      style={{ flex: 1 }}
+                    >
+                      <b>{item.label}</b>
+                      <span className="muted">{item.watts}W</span>
+                    </button>
+                    {!lock && (
+                      <button
+                        type="button"
+                        className="small ghost"
+                        title="Unplug"
+                        aria-label={`Unplug ${item.label}`}
+                        onClick={() => onUpdateOther(item.id, setIds.has(item.id) ? 'set' : 'shot', { powerSourceId: undefined }, 'Unplug')}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted small">Nothing plugged in. Use Cable (C) or select a light to connect.</p>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* Light Meter Inspector */}
+      {e.kind === 'meter' && meterReading && (
+        <>
+          <div className="op-meter-card">
+            <div className="op-meter-main">
+              <strong className="op-meter-stop">{meterReading.tStopLabel}</strong>
+              <span className="op-meter-fc">
+                {(e.meterUnit ?? 'fc') === 'lux' ? `${meterReading.lux} lux` : `${meterReading.fc} fc`}
+              </span>
+            </div>
+            <div className="row muted small" style={{ justifyContent: 'space-between' }}>
+              <span>{meterReading.kelvin}K blended</span>
+              <span>
+                {meterReading.contrastRatio ? `Ratio ${meterReading.contrastRatio} (${meterReading.stopsDiff} stops)` : 'Single / Ambient'}
+              </span>
+            </div>
+          </div>
+
+          <div className="op-row-3">
+            <label className="field">
+              <span>ISO</span>
+              <select
+                disabled={lock}
+                value={e.meterIso ?? 800}
+                onChange={(ev) => onChange({ meterIso: Number(ev.target.value) }, 'Meter ISO')}
+              >
+                {[100, 200, 400, 800, 1600, 3200, 6400].map((v) => (
+                  <option key={v} value={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Shutter</span>
+              <select
+                disabled={lock}
+                value={e.meterShutter ?? 48}
+                onChange={(ev) => onChange({ meterShutter: Number(ev.target.value) }, 'Meter shutter')}
+              >
+                {[48, 50, 60, 100, 120, 250].map((v) => (
+                  <option key={v} value={v}>1/{v}s</option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Unit</span>
+              <select
+                disabled={lock}
+                value={e.meterUnit ?? 'fc'}
+                onChange={(ev) => onChange({ meterUnit: ev.target.value as 'fc' | 'lux' }, 'Meter unit')}
+              >
+                <option value="fc">fc</option>
+                <option value="lux">lux</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="field">
+            <span>Per-Light Breakdown</span>
+            {meterReading.contributions.length > 0 ? (
+              <div className="op-meter-table">
+                {meterReading.contributions.map((c) => (
+                  <div key={c.id} className="op-meter-row">
+                    <span className="op-meter-name" title={c.label}>{c.label}</span>
+                    <span className="muted small">{c.distFt} ft</span>
+                    <span className="op-meter-val">
+                      {(e.meterUnit ?? 'fc') === 'lux' ? `${c.lux} lx` : `${c.fc} fc`}
+                    </span>
+                    <span className={`op-meter-badge ${c.status}`}>{c.status}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="muted small">Place lights in this shot to measure incident illumination.</p>
+            )}
+          </div>
         </>
       )}
 
@@ -534,7 +911,7 @@ export function OpenPlotInspector(props: InspectorProps) {
             <label className="field">
               <span>Preset</span>
               <select
-                disabled={lock}
+                disabled={metaLock}
                 value={e.preset ?? ''}
                 onChange={(ev) => {
                   const p = FURNITURE_PRESETS.find((x) => x.id === ev.target.value);
@@ -551,7 +928,7 @@ export function OpenPlotInspector(props: InspectorProps) {
             <label className="field">
               <span>Outline</span>
               <select
-                disabled={lock}
+                disabled={metaLock}
                 value={e.shape ?? 'rect'}
                 onChange={(ev) => onChange({ shape: ev.target.value as PlanElement['shape'], preset: undefined }, 'Shape')}
               >
@@ -581,7 +958,7 @@ export function OpenPlotInspector(props: InspectorProps) {
               max={200}
               decimals={2}
               grouping={false}
-              disabled={lock || (isMovableSetProp && !onSet)}
+              disabled={metaLock}
               value={showDistance(e.w ?? 3, dist)}
               onChange={(n) => n && n > 0 && onChange({ w: storeDistance(n, dist) }, null)}
             />
@@ -595,7 +972,7 @@ export function OpenPlotInspector(props: InspectorProps) {
               max={100}
               decimals={2}
               grouping={false}
-              disabled={lock || (isMovableSetProp && !onSet)}
+              disabled={metaLock}
               value={showDistance(e.h ?? 0.5, dist)}
               onChange={(n) => n && n > 0 && onChange({ h: storeDistance(n, dist) }, null)}
             />
@@ -687,7 +1064,7 @@ export function OpenPlotInspector(props: InspectorProps) {
         <label className="check op-check">
           <input
             type="checkbox"
-            disabled={lock}
+            disabled={metaLock}
             checked={!!e.hideLabel}
             onChange={(ev) => onChange({ hideLabel: ev.target.checked || undefined }, 'Label visibility')}
           />

@@ -71,9 +71,13 @@ import {
   wallLengthFt,
 } from '../../visualize/planShapes';
 import { effectiveLight } from '../../visualize/fixtures';
+import { isInfrastructurePower, powerLoadSummary } from '../../visualize/power';
+import { DEFAULT_METER_SETTINGS, measureLightAt } from '../../visualize/lightMeter';
 import {
   GripSymbolGraphic,
   LightSymbolGraphic,
+  MeterSymbolGraphic,
+  PowerSymbolGraphic,
   PropSymbolGraphic,
   SupportSymbolGraphic,
 } from '../../visualize/planSymbols';
@@ -98,7 +102,7 @@ const cleanSvgId = (s: string) => s.replace(/[^a-zA-Z0-9_-]/g, '');
 type DragState =
   | { kind: 'pan'; startClient: Pt; startVb: ViewBox }
   | { kind: 'el'; id: string; source: 'set' | 'shot'; offset: Pt; movedProp: boolean }
-  | { kind: 'rot'; id: string; source: 'set' | 'shot'; center: Pt }
+  | { kind: 'rot'; id: string; source: 'set' | 'shot'; center: Pt; movedProp: boolean }
   | { kind: 'size'; id: string; source: 'set' | 'shot'; side: 'length' | 'depth'; orig: { x: number; y: number; w: number; h: number; rot: number } }
   | { kind: 'key'; id: string; index: number }
   | { kind: 'bg'; startPt: Pt; startPos: Pt }
@@ -204,11 +208,18 @@ function ShotDesignerStudio({
 
   // Canvas View Options
   const [showBeams, setShowBeams] = useState(true);
+  const [showPower, setShowPower] = useState(true);
+  const [showMeters, setShowMeters] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
   const [snap, setSnap] = useState(true);
   const [showSpecs, setShowSpecs] = useState(true);
   const [showWallDims, setShowWallDims] = useState(true);
   const [showCompass, setShowCompass] = useState(true);
+
+  // Cable & Live Meter tool state
+  const [cablePickId, setCablePickId] = useState<string | null>(null);
+  const [cableHoverPt, setCableHoverPt] = useState<Pt | null>(null);
+  const [meterHoverPt, setMeterHoverPt] = useState<Pt | null>(null);
 
   // Day/Night canvas ambience (persisted on ShotDiagram or ScenePlan; default Day)
   const ambience: 'day' | 'night' = onSet
@@ -237,18 +248,32 @@ function ShotDesignerStudio({
   const bgInputRef = useRef<HTMLInputElement>(null);
   const dragRef = useRef<DragState | null>(null);
   const dragUndoRef = useRef<DragUndoSnapshot | null>(null);
+  const hasDraggedRef = useRef(false);
   const pinchRef = useRef<{ dist: number; vb: ViewBox } | null>(null);
   const touchPtsRef = useRef<Map<number, Pt>>(new Map());
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [hasDragged, setHasDragged] = useState(false);
 
-  // Clear selection when switching scene or shot
+  // Clear transient selections when switching scene/shot/layer
   useEffect(() => {
     setSelectedId(null);
     setMovePos(0);
     setLiveMeasure(null);
     setWallPreview(null);
-  }, [scene.id, shotId, layer]);
+    setCablePickId(null);
+    setCableHoverPt(null);
+    setMeterHoverPt(null);
+    if (onSet && (mode === 'cable' || mode === 'meter')) setMode('select');
+  }, [scene.id, shotId, layer]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (mode !== 'cable') {
+      setCablePickId(null);
+      setCableHoverPt(null);
+    }
+    if (mode !== 'meter') {
+      setMeterHoverPt(null);
+    }
+  }, [mode]);
 
   const bgId = set?.backgroundId ?? plan?.backgroundId;
   const bgWidth = set?.bgWidth ?? plan?.bgWidth ?? 40;
@@ -274,6 +299,8 @@ function ShotDesignerStudio({
     return onSet ? set.elements : placedSetElements(set, diagram?.moved, diagram?.doors);
   }, [set, diagram, onSet]);
 
+  const setIds = useMemo(() => new Set((set?.elements ?? []).map((x) => x.id)), [set?.elements]);
+
   const shotElements = useMemo(() => {
     if (onSet) return [] as PlanElement[];
     if (onSceneLegacy) return plan?.elements ?? [];
@@ -290,6 +317,36 @@ function ShotDesignerStudio({
     [allElements, hiddenLayers],
   );
 
+  // Power distribution summary & Light meter probe readings
+  const powerSummary = useMemo(() => powerLoadSummary(allElements), [allElements]);
+
+  const meterReadings = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof measureLightAt>>();
+    for (const el of allElements) {
+      if (el.kind === 'meter') {
+        map.set(
+          el.id,
+          measureLightAt(el, allElements, {
+            iso: el.meterIso ?? DEFAULT_METER_SETTINGS.iso,
+            shutterDenom: el.meterShutter ?? DEFAULT_METER_SETTINGS.shutterDenom,
+            unit: el.meterUnit ?? DEFAULT_METER_SETTINGS.unit,
+          }),
+        );
+      }
+    }
+    return map;
+  }, [allElements]);
+
+  const liveHoverReading = useMemo(() => {
+    if (mode !== 'meter' || !meterHoverPt) return null;
+    return measureLightAt(meterHoverPt, allElements, DEFAULT_METER_SETTINGS);
+  }, [mode, meterHoverPt, allElements]);
+
+  const cablePickEl = useMemo(
+    () => (cablePickId ? allElements.find((x) => x.id === cablePickId) : undefined),
+    [cablePickId, allElements],
+  );
+
   const colors = p.characterColors ?? {};
   const characters = useMemo(() => sceneCast(p, scene), [p, scene]);
 
@@ -302,8 +359,8 @@ function ShotDesignerStudio({
 
   const selectedFromSet = useMemo(() => {
     if (!selectedEl) return false;
-    return onSet || (!!set && set.elements.some((x) => x.id === selectedEl.id));
-  }, [selectedEl, onSet, set]);
+    return onSet || setIds.has(selectedEl.id);
+  }, [selectedEl, onSet, setIds]);
 
   // Ensure plan & set exist inside Immer mutations
   const ensurePlan = (dDraft: Draft<Project>): ScenePlan => {
@@ -380,7 +437,8 @@ function ShotDesignerStudio({
   const addElement = (kind: PlanElementKind, at?: Pt, presetId?: string) => {
     if (ro) return;
     const pt = at ?? centerOfView();
-    const goesToSet = onSet || kind === 'wall' || kind === 'door' || kind === 'window';
+    const isInfra = kind === 'power' && isInfrastructurePower({ kind: 'power', preset: presetId, powerType: presetId });
+    const goesToSet = onSet || kind === 'wall' || kind === 'door' || kind === 'window' || isInfra;
 
     let newItem: PlanElement | null = null;
     let autoCreatedShot: string | null = null;
@@ -389,8 +447,8 @@ function ShotDesignerStudio({
       const pl = ensurePlan(draft);
       if (goesToSet) {
         const st = ensureSet(draft, pl);
-        const created = presetId && kind === 'prop'
-          ? newPresetElement('prop', presetId, pt.x, pt.y)
+        const created = presetId && (kind === 'prop' || kind === 'power')
+          ? newPresetElement(kind, presetId, pt.x, pt.y)
           : newElement(kind, pt.x, pt.y, { ...pl, elements: st.elements });
         if (created.kind === 'door' || created.kind === 'window') {
           const into = snapIntoWall(created, pt, st.elements.filter((x) => x.kind === 'wall'));
@@ -399,7 +457,7 @@ function ShotDesignerStudio({
         newItem = created;
         st.elements.push(created);
       } else if (onSceneLegacy) {
-        const created = presetId && (kind === 'light' || kind === 'grip' || kind === 'support' || kind === 'prop')
+        const created = presetId && (kind === 'light' || kind === 'grip' || kind === 'support' || kind === 'power' || kind === 'prop')
           ? newPresetElement(kind, presetId, pt.x, pt.y)
           : newElement(kind, pt.x, pt.y, pl);
         if (created.kind === 'camera') {
@@ -411,7 +469,7 @@ function ShotDesignerStudio({
         const sid = ensureActiveShotId(draft);
         if (!activeShot) autoCreatedShot = sid;
         const dg = ensureShotDiagram(pl, sid);
-        const created = presetId && (kind === 'light' || kind === 'grip' || kind === 'support' || kind === 'prop')
+        const created = presetId && (kind === 'light' || kind === 'grip' || kind === 'support' || kind === 'power' || kind === 'prop')
           ? newPresetElement(kind, presetId, pt.x, pt.y)
           : newElement(kind, pt.x, pt.y, { ...pl, elements: dg.elements });
         if (created.kind === 'camera') {
@@ -447,7 +505,7 @@ function ShotDesignerStudio({
       setSelectedSource(goesToSet ? 'set' : 'shot');
       if (!phone) setRightOpen(true);
       if (goesToSet && !onSet) {
-        toast(`Added ${KIND_LABEL[kind]} to Set`);
+        toast(`Added ${added.label || KIND_LABEL[kind]} to Set`);
       }
       const lk = layerOf(added.kind);
       if (hiddenLayers.has(lk)) {
@@ -463,7 +521,7 @@ function ShotDesignerStudio({
   const updateElement = (id: string, source: 'set' | 'shot', patch: Partial<PlanElement>, label: string | null = 'Edit element') => {
     if (ro) return;
     editTarget(({ draft, set: st, plan: pl, diagram: dg, sid }) => {
-      if (source === 'set' || onSet) {
+      if (onSet) {
         if (!st) return;
         const target = st.elements.find((e) => e.id === id);
         if (target) Object.assign(target, patch);
@@ -475,6 +533,18 @@ function ShotDesignerStudio({
         return;
       }
       if (!dg) return;
+      if (source === 'set') {
+        const base = st?.elements.find((e) => e.id === id);
+        if (base && isFurniture(base) && (patch.x !== undefined || patch.y !== undefined || patch.rot !== undefined)) {
+          const cur = dg.moved?.[id] ?? { x: base.x, y: base.y, rot: base.rot };
+          (dg.moved ??= {})[id] = {
+            x: patch.x ?? cur.x,
+            y: patch.y ?? cur.y,
+            rot: patch.rot ?? cur.rot,
+          };
+        }
+        return;
+      }
       const target = dg.elements.find((e) => e.id === id);
       if (target) {
         Object.assign(target, patch);
@@ -490,16 +560,6 @@ function ShotDesignerStudio({
             if ('path' in patch) syncMoveFrames(draft, s.id, (target.path?.length ?? 0) + 1);
           }
         }
-      } else if (st && (patch.x !== undefined || patch.y !== undefined || patch.rot !== undefined)) {
-        const base = st.elements.find((e) => e.id === id);
-        if (base && isFurniture(base)) {
-          const cur = dg.moved?.[id] ?? { x: base.x, y: base.y, rot: base.rot };
-          (dg.moved ??= {})[id] = {
-            x: patch.x ?? cur.x,
-            y: patch.y ?? cur.y,
-            rot: patch.rot ?? cur.rot,
-          };
-        }
       }
     }, label);
   };
@@ -507,19 +567,32 @@ function ShotDesignerStudio({
   const deleteElement = (id: string, source: 'set' | 'shot') => {
     if (ro) return;
     editTarget(({ draft, set: st, plan: pl, diagram: dg, sid }) => {
+      const clearDanglingPower = (els?: PlanElement[]) => {
+        if (!els) return;
+        for (const el of els) {
+          if (el.powerSourceId === id) el.powerSourceId = undefined;
+        }
+      };
+
       if ((source === 'set' || onSet) && st) {
         st.elements = st.elements.filter((e) => e.id !== id);
+        clearDanglingPower(st.elements);
+        clearDanglingPower(pl.elements);
+        for (const dItem of Object.values(pl.shots ?? {})) clearDanglingPower(dItem.elements);
       } else if (onSceneLegacy) {
         pl.elements = pl.elements.filter((e) => e.id !== id);
+        clearDanglingPower(pl.elements);
       } else if (dg) {
         const target = dg.elements.find((e) => e.id === id);
         dg.elements = dg.elements.filter((e) => e.id !== id);
+        clearDanglingPower(dg.elements);
         if (target?.kind === 'camera' && (target.shotId ?? sid)) {
           syncMoveFrames(draft, (target.shotId ?? sid)!, 1);
         }
       }
     }, 'Delete element');
     if (selectedId === id) setSelectedId(null);
+    if (cablePickId === id) setCablePickId(null);
   };
 
   const duplicateSelected = () => {
@@ -619,6 +692,71 @@ function ShotDesignerStudio({
     };
   };
 
+  // Cable connection handler in Cable (C) mode
+  const handleCableClick = (el: PlanElement) => {
+    if (ro || onSet) return;
+    if (el.kind !== 'light' && el.kind !== 'power') {
+      toast('Cable tool connects Lights or Distros to Power Sources');
+      return;
+    }
+    if (!cablePickEl) {
+      setCablePickId(el.id);
+      return;
+    }
+    if (cablePickEl.id === el.id) {
+      setCablePickId(null);
+      return;
+    }
+
+    let sourceEl: PlanElement | undefined;
+    let loadEl: PlanElement | undefined;
+    if (cablePickEl.kind === 'light' && el.kind === 'power') {
+      loadEl = cablePickEl;
+      sourceEl = el;
+    } else if (cablePickEl.kind === 'power' && el.kind === 'light') {
+      sourceEl = cablePickEl;
+      loadEl = el;
+    } else if (cablePickEl.kind === 'power' && el.kind === 'power') {
+      // Connect child distro/lunchbox to clicked upstream power source (or vice versa if child is infra? don't plug wall outlet into distro)
+      if (!isInfrastructurePower(cablePickEl)) {
+        loadEl = cablePickEl;
+        sourceEl = el;
+      } else if (!isInfrastructurePower(el)) {
+        loadEl = el;
+        sourceEl = cablePickEl;
+      }
+    }
+
+    if (!sourceEl || !loadEl) {
+      toast('Pick one light/distro and one power source');
+      setCablePickId(el.id);
+      return;
+    }
+
+    // Prevent cycles when daisy-chaining power elements
+    if (loadEl.kind === 'power') {
+      const seen = new Set<string>([loadEl.id]);
+      let curId = sourceEl.powerSourceId;
+      while (curId) {
+        if (seen.has(curId)) {
+          toast('Cannot create a circular power loop');
+          return;
+        }
+        seen.add(curId);
+        curId = allElements.find((x) => x.id === curId)?.powerSourceId;
+      }
+      if (setIds.has(loadEl.id) && !onSet) {
+        toast('Built-in set outlets cannot be fed from shot generators');
+        return;
+      }
+    }
+
+    updateElement(loadEl.id, setIds.has(loadEl.id) ? 'set' : 'shot', { powerSourceId: sourceEl.id }, 'Connect power cable');
+    toast(`Plugged ${loadEl.label} into ${sourceEl.label}`);
+    // Keep source selected if user started from power source so they can plug multiple lights rapidly
+    if (cablePickEl.kind === 'light') setCablePickId(null);
+  };
+
   // Pointer handlers on canvas
   const onCanvasPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     notePointer(e);
@@ -670,7 +808,20 @@ function ShotDesignerStudio({
       e.currentTarget.setPointerCapture(e.pointerId);
       dragUndoRef.current = { kind: 'bg', label: 'Move floor plan', before: { x: bgPos.x, y: bgPos.y } };
       dragRef.current = { kind: 'bg', startPt: pt, startPos: bgPos };
-      setHasDragged(false);
+      hasDraggedRef.current = false;
+      return;
+    }
+
+    if (mode === 'cable') {
+      setCablePickId(null);
+      return;
+    }
+
+    if (mode === 'meter') {
+      if (!ro && !onSet) {
+        const snapped = { x: snapFt(pt.x, snap), y: snapFt(pt.y, snap) };
+        addElement('meter', snapped);
+      }
       return;
     }
 
@@ -694,14 +845,24 @@ function ShotDesignerStudio({
     // Background click -> pan + deselect on click release
     e.currentTarget.setPointerCapture(e.pointerId);
     dragRef.current = { kind: 'pan', startClient: { x: e.clientX, y: e.clientY }, startVb: vb };
-    setHasDragged(false);
+    hasDraggedRef.current = false;
   };
 
   const onElementPointerDown = (e: React.PointerEvent, el: PlanElement, source: 'set' | 'shot') => {
-    e.stopPropagation();
     notePointer(e);
     if (isPalm(e)) return;
-    if (mode !== 'select' || movingBg || measuringBg) return;
+    if (movingBg || measuringBg) return;
+
+    if (mode === 'wall' || mode === 'measure' || mode === 'meter') return;
+
+    e.stopPropagation();
+
+    if (mode === 'cable') {
+      handleCableClick(el);
+      return;
+    }
+
+    if (mode !== 'select') return;
 
     setSelectedId(el.id);
     setSelectedSource(source);
@@ -750,7 +911,7 @@ function ShotDesignerStudio({
       offset: { x: pt.x - el.x, y: pt.y - el.y },
       movedProp,
     };
-    setHasDragged(false);
+    hasDraggedRef.current = false;
   };
 
   const openElementMenu = (el: PlanElement, source: 'set' | 'shot', pos: { x: number; y: number }) => {
@@ -764,6 +925,9 @@ function ShotDesignerStudio({
       ...(!ro && !(source === 'set' && !onSet)
         ? [
             { label: 'Rotate +45°', run: () => updateElement(el.id, source, { rot: ((el.rot ?? 0) + 45) % 360 }, 'Rotate') },
+            ...(el.kind === 'light' && el.powerSourceId
+              ? [{ label: 'Unplug power', run: () => updateElement(el.id, source, { powerSourceId: undefined }, 'Unplug') }]
+              : []),
             { label: 'Duplicate', run: duplicateSelected },
             { label: 'Delete', danger: true, run: () => deleteElement(el.id, source) },
           ]
@@ -789,6 +953,11 @@ function ShotDesignerStudio({
   };
 
   const onCanvasPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const pt = clientToSvg(e.clientX, e.clientY);
+
+    if (mode === 'meter') setMeterHoverPt(pt);
+    if (mode === 'cable' && cablePickId) setCableHoverPt(pt);
+
     if (e.pointerType === 'touch' && touchPtsRef.current.has(e.pointerId)) {
       touchPtsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (touchPtsRef.current.size === 2 && pinchRef.current) {
@@ -813,8 +982,7 @@ function ShotDesignerStudio({
     const dr = dragRef.current;
     if (!dr) return;
     clearTimeout(longPressTimerRef.current);
-    setHasDragged(true);
-    const pt = clientToSvg(e.clientX, e.clientY);
+    hasDraggedRef.current = true;
     const useSnap = snap && !e.shiftKey;
 
     if (dr.kind === 'pan') {
@@ -902,7 +1070,7 @@ function ShotDesignerStudio({
   const commitDragUndo = () => {
     const snapBefore = dragUndoRef.current;
     dragUndoRef.current = null;
-    if (!snapBefore || !hasDragged || ro) return;
+    if (!snapBefore || !hasDraggedRef.current || ro) return;
 
     if (snapBefore.kind === 'bg') {
       const after = { x: bgPos.x, y: bgPos.y };
@@ -997,7 +1165,7 @@ function ShotDesignerStudio({
       return;
     }
 
-    if (dr.kind === 'pan' && !hasDragged) {
+    if (dr.kind === 'pan' && !hasDraggedRef.current) {
       setSelectedId(null);
       return;
     }
@@ -1047,6 +1215,9 @@ function ShotDesignerStudio({
         setWallPreview(null);
         setLiveMeasure(null);
         setMeasuringBg(false);
+        setCablePickId(null);
+        setCableHoverPt(null);
+        setMeterHoverPt(null);
         setSelectedId(null);
         return;
       }
@@ -1057,6 +1228,8 @@ function ShotDesignerStudio({
         setMode((m) => (m === 'wall' ? 'select' : 'wall'));
       }
       else if (k === 'm') setMode((m) => (m === 'measure' ? 'select' : 'measure'));
+      else if (k === 'c' && !ro && !onSet) setMode((m) => (m === 'cable' ? 'select' : 'cable'));
+      else if (k === 'l' && !onSet) setMode((m) => (m === 'meter' ? 'select' : 'meter'));
       else if (k === 'r' && !ro) setRoomModalOpen(true);
       else if (k === 'g') setShowGrid((x) => !x);
       else if (k === 's') setSnap((x) => !x);
@@ -1141,8 +1314,22 @@ function ShotDesignerStudio({
         if (!pic) continue;
         const png = await planPng(pic.plan, pic.cameraId, 0, 1600, dist, p);
         const data = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(png); });
+        const combinedEls = pic.plan.elements;
+        const pwr = powerLoadSummary(combinedEls);
         const lights = dg.elements.filter((e) => e.kind === 'light').map((e) => `${e.label} (${effectiveLight(e).specLine})`);
         const grip = dg.elements.filter((e) => e.kind === 'grip' || e.kind === 'support').map((e) => e.label);
+        const powerItems = combinedEls
+          .filter((e) => e.kind === 'power')
+          .map((e) => {
+            const ld = pwr.bySource.get(e.id);
+            return ld ? `${e.label}: ${ld.watts}/${ld.maxWatts}W (${ld.amps}A${ld.status === 'overload' ? ' OVERLOAD' : ''})` : e.label;
+          });
+        const meterItems = dg.elements
+          .filter((e) => e.kind === 'meter')
+          .map((e) => {
+            const mr = measureLightAt(e, combinedEls, { iso: e.meterIso ?? 800, shutterDenom: e.meterShutter ?? 48, unit: e.meterUnit ?? 'fc' });
+            return `${e.label}: ${mr.tStopLabel} · ${mr.fc} fc (${mr.kelvin}K)`;
+          });
         pages.push({
           title: `Shot ${s.shotNumber}`,
           facts: [s.shotType, s.lens, s.move].filter(Boolean) as string[],
@@ -1151,6 +1338,8 @@ function ShotDesignerStudio({
             { head: 'Cameras', items: dg.elements.filter((e) => e.kind === 'camera').map((e) => `${e.label} (${e.focal ?? 35}mm)`) },
             { head: 'Lighting', items: lights },
             { head: 'Grip & Support', items: grip },
+            ...(powerItems.length ? [{ head: 'Power & Load', items: powerItems }] : []),
+            ...(meterItems.length ? [{ head: 'Meter Readings', items: meterItems }] : []),
             { head: 'Actors', items: dg.elements.filter((e) => e.kind === 'actor').map((e) => e.label) },
           ],
           image: { data, w: 1600, h: 900 },
@@ -1199,6 +1388,7 @@ function ShotDesignerStudio({
   const camStops = useMemo(() => lightStops(visibleElements), [visibleElements]);
   const bar = scaleBar(dist);
   const gridStep = 1;
+  const labelSize = Math.max(0.46, Math.min(0.88, vb.w / 38));
 
   // Smart canvas label placement
   const labelSpots = useMemo(() => {
@@ -1207,39 +1397,44 @@ function ShotDesignerStudio({
       if (e.kind === 'wall' || e.kind === 'text' || e.kind === 'light') return false;
       return true;
     });
-    const LS = Math.max(0.55, Math.min(1.05, vb.w / 32));
     return placeLabels(
       labelable.map((e) => ({
         id: e.id,
         x: e.x,
         y: e.y,
         r: footprint(e),
-        text: e.kind === 'camera' ? `${e.label.replace(/^Camera\s+/i, '')} · ${e.focal ?? 35}mm` : e.label,
+        text:
+          e.kind === 'camera'
+            ? `${e.label.replace(/^Camera\s+/i, '')} · ${e.focal ?? 35}mm`
+            : e.kind === 'meter'
+              ? `${meterReadings.get(e.id)?.tStopLabel ?? 'Meter'} · ${meterReadings.get(e.id)?.fc ?? 0} fc`
+              : e.kind === 'power'
+                ? `${e.label} (${powerSummary.bySource.get(e.id)?.watts ?? 0}W)`
+                : e.label,
       })),
-      LS,
+      labelSize,
     );
-  }, [visibleElements, vb.w]);
+  }, [visibleElements, labelSize, meterReadings, powerSummary]);
 
   const counts = useMemo(() => {
-    const c = { cam: 0, light: 0, grip: 0, actor: 0, set: 0 };
+    const c = { cam: 0, light: 0, grip: 0, power: 0, actor: 0, set: 0 };
     for (const e of allElements) {
       if (e.kind === 'camera') c.cam++;
       else if (e.kind === 'light') c.light++;
       else if (e.kind === 'grip' || e.kind === 'support') c.grip++;
+      else if (e.kind === 'power') c.power++;
       else if (e.kind === 'actor') c.actor++;
       else c.set++;
     }
     return c;
   }, [allElements]);
 
-  // Move element helper at movePos
   const posOf = (e: PlanElement) => {
     if (!movePos || !e.path?.length) return { x: e.x, y: e.y, rot: e.rot };
     const k = e.path[Math.min(movePos, e.path.length) - 1];
     return { x: k.x, y: k.y, rot: k.rot ?? e.rot };
   };
 
-  // Toggle visibility layer
   const toggleLayer = (lk: LayerKey) => {
     setHiddenLayers((prev) => {
       const next = new Set(prev);
@@ -1248,8 +1443,6 @@ function ShotDesignerStudio({
       return next;
     });
   };
-
-  const labelSize = Math.max(0.55, Math.min(1.05, vb.w / 32));
 
   return (
     <div className={`designer op-studio${ambience === 'night' ? ' is-night' : ''}`}>
@@ -1370,6 +1563,8 @@ function ShotDesignerStudio({
           <MoreMenu label="View options" icon="View ▾" buttonClassName="small op-view-btn">
             <div className="keep-open op-view-menu">
               <label className="check"><input type="checkbox" checked={showBeams} onChange={(e) => setShowBeams(e.target.checked)} /> Light Beams</label>
+              <label className="check"><input type="checkbox" checked={showPower} onChange={(e) => setShowPower(e.target.checked)} /> Power Cables & Load</label>
+              <label className="check"><input type="checkbox" checked={showMeters} onChange={(e) => setShowMeters(e.target.checked)} /> Light Meter Probes</label>
               <label className="check"><input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} /> Grid ({dist === 'm' ? '0.3m' : '1ft'})</label>
               <label className="check"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} /> Snap to Grid (S)</label>
               <label className="check"><input type="checkbox" checked={showSpecs} onChange={(e) => setShowSpecs(e.target.checked)} /> Light Spec Labels</label>
@@ -1445,6 +1640,7 @@ function ShotDesignerStudio({
           setElements={setPlaced}
           shotElements={shotElements}
           movedIds={diagram?.moved}
+          powerLoadBySource={powerSummary.bySource}
           selectedId={selectedId}
           onSelect={(id, src) => {
             setSelectedId(id);
@@ -1457,7 +1653,7 @@ function ShotDesignerStudio({
 
         {/* Center Canvas */}
         <div
-          className={`designer-canvas${ambience === 'night' ? ' op-night' : ''}${mode === 'wall' ? ' mode-wall' : ''}${mode === 'measure' ? ' mode-measure' : ''}`}
+          className={`designer-canvas${ambience === 'night' ? ' op-night' : ''}${mode !== 'select' ? ' mode-crosshair' : ''}`}
           onDragOver={(e) => e.preventDefault()}
           onDrop={onDropCanvas}
         >
@@ -1476,7 +1672,27 @@ function ShotDesignerStudio({
             <div className="op-mode-banner">
               {mode === 'wall'
                 ? 'Draw Wall: Drag two points to draw a wall · Esc to cancel'
-                : 'Measure Tool: Drag anywhere to measure real distance · Esc to exit'}
+                : mode === 'measure'
+                  ? 'Measure Tool: Drag anywhere to measure real distance · Esc to exit'
+                  : mode === 'cable'
+                    ? cablePickEl
+                      ? `Cable: Pick target to connect with ${cablePickEl.label} · Esc to cancel`
+                      : 'Cable Tool: Click a Light or Distro, then a Power Source · Esc to exit'
+                    : 'Light Meter: Hover to read live exposure · Click to pin probe · Esc to exit'}
+            </div>
+          )}
+
+          {/* Interactive Live Light Meter HUD */}
+          {mode === 'meter' && liveHoverReading && (
+            <div className="op-meter-hud" role="status" aria-label="Live light meter reading">
+              <div className="op-meter-hud-top">
+                <strong>{liveHoverReading.tStopLabel}</strong>
+                <span>{liveHoverReading.fc} fc · {liveHoverReading.lux} lux</span>
+              </div>
+              <div className="op-meter-hud-sub">
+                <span>ISO {DEFAULT_METER_SETTINGS.iso} · 1/{DEFAULT_METER_SETTINGS.shutterDenom}s</span>
+                <span>{liveHoverReading.kelvin}K{liveHoverReading.contrastRatio ? ` · ${liveHoverReading.contrastRatio}` : ''}</span>
+              </div>
             </div>
           )}
 
@@ -1590,17 +1806,44 @@ function ShotDesignerStudio({
                         points={ptsStr}
                         fill={`url(#${gid})`}
                         filter={eff.softness >= 0.42 ? 'url(#op-beam-blur)' : undefined}
-                        onPointerDown={(ev) => onElementPointerDown(ev, e, 'shot')}
+                        style={{ pointerEvents: 'none' }}
                       />
                     </g>
                   );
                 })}
 
+            {/* Power Stinger & Feeder Cables */}
+            {showPower &&
+              !hiddenLayers.has('power') &&
+              powerSummary.cables.map((c) => {
+                const mx = (c.from.x + c.to.x) / 2;
+                const my = (c.from.y + c.to.y) / 2 + Math.min(1.6, c.lengthFt * 0.14);
+                return (
+                  <g key={`cable-${c.fromId}-${c.toId}`} className={`op-cable-group ${c.status}`}>
+                    <path
+                      className={`op-cable ${c.status}${c.isFeeder ? ' feeder' : ''}`}
+                      d={`M ${c.from.x} ${c.from.y} Q ${mx} ${my} ${c.to.x} ${c.to.y}`}
+                    />
+                    {c.lengthFt >= 8 && (
+                      <text
+                        x={mx}
+                        y={(c.from.y + c.to.y) / 2 + Math.min(0.85, c.lengthFt * 0.08)}
+                        fontSize={Math.max(0.4, labelSize * 0.62)}
+                        textAnchor="middle"
+                        className="op-cable-label"
+                      >
+                        {c.watts}W · {c.lengthFt}ft
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+
             {/* Walls, Doors, Windows & Room Furniture */}
             {visibleElements
               .filter((e) => e.kind === 'wall' || e.kind === 'door' || e.kind === 'window' || e.kind === 'prop')
               .map((e) => {
-                const isSetEl = !!set?.elements.some((x) => x.id === e.id);
+                const isSetEl = setIds.has(e.id);
                 const src: 'set' | 'shot' = isSetEl ? 'set' : 'shot';
                 const sel = e.id === selectedId;
                 const w = e.w ?? 3;
@@ -1642,9 +1885,9 @@ function ShotDesignerStudio({
                       <text
                         x={e.x}
                         y={e.y}
-                        dy={-0.6}
+                        dy={-0.75}
                         className="op-dim-badge"
-                        fontSize={Math.max(0.45, labelSize * 0.68)}
+                        fontSize={Math.max(0.42, labelSize * 0.65)}
                         textAnchor="middle"
                         transform={`rotate(${Math.abs(e.rot % 180) > 90 ? e.rot + 180 : e.rot} ${e.x} ${e.y})`}
                       >
@@ -1697,6 +1940,68 @@ function ShotDesignerStudio({
                 );
               })}
 
+            {/* Power Sources & Distro */}
+            {visibleElements
+              .filter((e) => e.kind === 'power')
+              .map((e) => {
+                const isSetEl = setIds.has(e.id);
+                const sel = e.id === selectedId || e.id === cablePickId;
+                const ld = powerSummary.bySource.get(e.id);
+                const sp = labelSpots.get(e.id);
+                const ink = sel ? 'var(--accent)' : ambience === 'night' ? '#e2e8f0' : '#1e293b';
+                return (
+                  <g
+                    key={e.id}
+                    className={`op-el${sel ? ' sel' : ''}`}
+                    onPointerDown={(ev) => onElementPointerDown(ev, e, isSetEl ? 'set' : 'shot')}
+                  >
+                    <g transform={`translate(${e.x} ${e.y}) rotate(${e.rot})`}>
+                      <PowerSymbolGraphic e={e} status={ld?.status ?? 'ok'} ink={ink} />
+                    </g>
+                    {sp && !e.hideLabel && (
+                      <text
+                        x={sp.x}
+                        y={sp.y}
+                        fontSize={labelSize * 0.82}
+                        textAnchor={sp.anchor}
+                        className={`op-el-label${ld?.status === 'overload' ? ' op-overload-text' : ''}`}
+                      >
+                        {e.label} ({ld?.watts ?? 0}W)
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+
+            {/* Pinned Light Meter Probes */}
+            {showMeters &&
+              visibleElements
+                .filter((e) => e.kind === 'meter')
+                .map((e) => {
+                  const sel = e.id === selectedId;
+                  const mr = meterReadings.get(e.id);
+                  const sp = labelSpots.get(e.id);
+                  const unit = e.meterUnit ?? 'fc';
+                  const badge = mr ? `${mr.tStopLabel} · ${unit === 'lux' ? `${mr.lux} lx` : `${mr.fc} fc`}` : e.label;
+                  const ink = sel ? 'var(--accent)' : ambience === 'night' ? '#f8fafc' : '#0f172a';
+                  return (
+                    <g
+                      key={e.id}
+                      className={`op-el${sel ? ' sel' : ''}`}
+                      onPointerDown={(ev) => onElementPointerDown(ev, e, 'shot')}
+                    >
+                      <g transform={`translate(${e.x} ${e.y})`}>
+                        <MeterSymbolGraphic ink={ink} />
+                      </g>
+                      {sp && !e.hideLabel && (
+                        <text x={sp.x} y={sp.y} fontSize={labelSize * 0.84} textAnchor={sp.anchor} className="op-el-label op-meter-svg-label">
+                          {badge}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+
             {/* Blocking Motion Paths for Cameras & Actors */}
             {visibleElements
               .filter((e) => e.path?.length)
@@ -1739,7 +2044,7 @@ function ShotDesignerStudio({
                             },
                           };
                           dragRef.current = { kind: 'key', id: e.id, index: idx };
-                          setHasDragged(false);
+                          hasDraggedRef.current = false;
                         }}
                       />
                     ))}
@@ -1752,7 +2057,7 @@ function ShotDesignerStudio({
               .filter((e) => e.kind === 'light')
               .map((e) => {
                 const eff = effectiveLight(e);
-                const sel = e.id === selectedId;
+                const sel = e.id === selectedId || e.id === cablePickId;
                 const ink = sel ? 'var(--accent)' : ambience === 'night' ? '#f8fafc' : '#1e293b';
                 return (
                   <g
@@ -1764,7 +2069,7 @@ function ShotDesignerStudio({
                       <LightSymbolGraphic e={e} ink={ink} />
                     </g>
                     {!e.hideLabel && (
-                      <g className="op-light-label" transform={`translate(${e.x} ${e.y + 1.35})`}>
+                      <g className="op-light-label" transform={`translate(${e.x} ${e.y + 1.25})`}>
                         <text x={0} y={0} fontSize={labelSize * 0.85} textAnchor="middle" className="op-el-label op-el-title">
                           {e.label}
                         </text>
@@ -1828,7 +2133,6 @@ function ShotDesignerStudio({
                     className={`op-el${sel ? ' sel' : ''}`}
                     onPointerDown={(ev) => onElementPointerDown(ev, e, 'shot')}
                   >
-                    {/* FOV sight rays clipped to walls/closed doors/blackout windows */}
                     {[pNow.rot - fov / 2, pNow.rot + fov / 2].map((deg, idx) => {
                       const r = sightReach(pNow, deg, Math.max(vb.w, vb.h), camStops.walls, camStops.openings);
                       const a = (deg * Math.PI) / 180;
@@ -1872,7 +2176,7 @@ function ShotDesignerStudio({
             {visibleElements
               .filter((e) => e.kind === 'text')
               .map((e) => {
-                const isSetEl = !!set?.elements.some((x) => x.id === e.id);
+                const isSetEl = setIds.has(e.id);
                 const sel = e.id === selectedId;
                 return (
                   <text
@@ -1889,16 +2193,31 @@ function ShotDesignerStudio({
                 );
               })}
 
+            {/* Live Cable Preview while picking */}
+            {mode === 'cable' && cablePickEl && cableHoverPt && (
+              <line
+                className="draw-preview"
+                x1={cablePickEl.x}
+                y1={cablePickEl.y}
+                x2={cableHoverPt.x}
+                y2={cableHoverPt.y}
+                stroke="#f59e0b"
+                strokeWidth={0.14}
+                strokeDasharray="0.35 0.2"
+              />
+            )}
+
             {/* Rotation & Size Handles on Selected Element */}
-            {selectedEl && !ro && (!selectedFromSet || onSet) && (
+            {selectedEl && !ro && (!selectedFromSet || onSet || isFurniture(selectedEl)) && (
               <g className="op-handles">
-                {(() => {
+                {selectedEl.kind !== 'meter' && (() => {
                   const rotRad = (selectedEl.rot * Math.PI) / 180;
-                  const distHandle = selectedEl.kind === 'light' || selectedEl.kind === 'camera' || selectedEl.kind === 'actor'
+                  const distHandle = selectedEl.kind === 'light' || selectedEl.kind === 'camera' || selectedEl.kind === 'actor' || selectedEl.kind === 'power'
                     ? 1.9
                     : Math.max((selectedEl.w ?? 3) / 2 + 1.1, 1.8);
                   const hx = selectedEl.x + Math.cos(rotRad) * distHandle;
                   const hy = selectedEl.y + Math.sin(rotRad) * distHandle;
+                  const movedProp = selectedFromSet && !onSet && isFurniture(selectedEl);
                   return (
                     <>
                       <line className="rot-handle" x1={selectedEl.x} y1={selectedEl.y} x2={hx} y2={hy} stroke="var(--accent)" strokeWidth={0.08} strokeDasharray="0.16 0.14" />
@@ -1914,20 +2233,29 @@ function ShotDesignerStudio({
                         onPointerDown={(ev) => {
                           ev.stopPropagation();
                           svgRef.current?.setPointerCapture(ev.pointerId);
-                          dragUndoRef.current = {
-                            kind: 'el',
-                            id: selectedEl.id,
-                            source: selectedFromSet ? 'set' : 'shot',
-                            label: 'Rotate',
-                            before: { x: selectedEl.x, y: selectedEl.y, rot: selectedEl.rot },
-                          };
+                          dragUndoRef.current = movedProp
+                            ? {
+                                kind: 'furniture',
+                                id: selectedEl.id,
+                                label: 'Rotate furniture',
+                                before: { x: selectedEl.x, y: selectedEl.y, rot: selectedEl.rot },
+                                hadMoved: !!diagram?.moved?.[selectedEl.id],
+                              }
+                            : {
+                                kind: 'el',
+                                id: selectedEl.id,
+                                source: selectedFromSet ? 'set' : 'shot',
+                                label: 'Rotate',
+                                before: { x: selectedEl.x, y: selectedEl.y, rot: selectedEl.rot },
+                              };
                           dragRef.current = {
                             kind: 'rot',
                             id: selectedEl.id,
                             source: selectedFromSet ? 'set' : 'shot',
                             center: { x: selectedEl.x, y: selectedEl.y },
+                            movedProp,
                           };
-                          setHasDragged(false);
+                          hasDraggedRef.current = false;
                         }}
                       />
                     </>
@@ -1935,6 +2263,7 @@ function ShotDesignerStudio({
                 })()}
 
                 {isSized(selectedEl) &&
+                  (!selectedFromSet || onSet) &&
                   (['length', ...(selectedEl.kind !== 'wall' ? (['depth'] as const) : [])] as ('length' | 'depth')[]).map((side) => {
                     const rad = (selectedEl.rot * Math.PI) / 180;
                     const ux = Math.cos(rad);
@@ -1978,7 +2307,7 @@ function ShotDesignerStudio({
                             side,
                             orig,
                           };
-                          setHasDragged(false);
+                          hasDraggedRef.current = false;
                         }}
                       />
                     );
@@ -2080,6 +2409,9 @@ function ShotDesignerStudio({
                 ro={ro}
                 shots={shots}
                 characters={characters}
+                allElements={allElements}
+                setIds={setIds}
+                powerSummary={powerSummary}
                 moved={!!diagram?.moved?.[selectedEl.id]}
                 doorClosed={
                   selectedEl.kind === 'door'
@@ -2099,6 +2431,11 @@ function ShotDesignerStudio({
                   setSelectedSource('set');
                 }}
                 onChange={(patch, label) => updateElement(selectedEl.id, selectedFromSet ? 'set' : 'shot', patch, label)}
+                onUpdateOther={(id, src, patch, label) => updateElement(id, src, patch, label)}
+                onSelectElement={(id, src) => {
+                  setSelectedId(id);
+                  setSelectedSource(src);
+                }}
                 onColor={(ch, hex, label) => {
                   if (ro) return;
                   update((draft) => {
@@ -2197,7 +2534,7 @@ function ShotDesignerStudio({
                     </button>
                   )}
                 </div>
-                <p className="muted small">Add a camera, light, actor, grip item, or create a shot setup to begin plotting.</p>
+                <p className="muted small">Add a camera, light, power source, grip item, or create a shot setup to begin plotting.</p>
               </div>
             )}
           </aside>
@@ -2212,6 +2549,7 @@ function ShotDesignerStudio({
               Selected: <b>{selectedEl.label || KIND_LABEL[selectedEl.kind]}</b>
               {selectedEl.kind === 'light' && ` · ${effectiveLight(selectedEl).specLine}`}
               {selectedEl.kind === 'camera' && ` · ${selectedEl.focal ?? 35}mm`}
+              {selectedEl.kind === 'meter' && meterReadings.get(selectedEl.id) && ` · ${meterReadings.get(selectedEl.id)!.tStopLabel}`}
             </span>
           ) : (
             <span>{onSet ? `Set: ${set?.name ?? 'Untitled'}` : `Shot ${activeShot?.shotNumber ?? '—'}`} · Snap {snap ? 'On' : 'Off'}</span>
@@ -2220,13 +2558,31 @@ function ShotDesignerStudio({
         <div className="op-status-center">
           <span>Cam {counts.cam}</span>
           <span>Lights {counts.light}</span>
-          <span>Grip/Supp {counts.grip}</span>
-          <span>Actors {counts.actor}</span>
-          <span>Set {counts.set}</span>
+          <span>Grip {counts.grip}</span>
+          {(counts.power > 0 || powerSummary.totalWatts > 0) && (
+            <span>
+              Power {powerSummary.totalWatts}W ({powerSummary.totalAmps}A)
+            </span>
+          )}
+          {powerSummary.overloadedIds.length > 0 && (
+            <button
+              type="button"
+              className="op-status-overload"
+              onClick={() => {
+                const badId = powerSummary.overloadedIds[0];
+                setSelectedId(badId);
+                setSelectedSource(setIds.has(badId) ? 'set' : 'shot');
+                if (!phone) setRightOpen(true);
+              }}
+              title="Click to inspect overloaded circuit"
+            >
+              ⚠ Overload ({powerSummary.overloadedIds.length})
+            </button>
+          )}
         </div>
         {!phone && (
           <div className="op-status-right muted">
-            Drag canvas = Pan · Scroll = Zoom · V Select · W Wall · M Measure · R Room
+            V Select · W Wall · M Measure · C Cable · L Meter · R Room
           </div>
         )}
       </footer>

@@ -449,9 +449,106 @@ export function PresetIconSvg({ kind, id }: { kind: string; id?: string }) {
       </svg>
     );
   }
+  if (kind === 'power') {
+    if (id === 'wall-outlet' || id === 'breaker-20a') {
+      return (
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7">
+          <rect x="5" y="4" width="14" height="16" rx="2" />
+          <circle cx="12" cy="9.5" r="2.2" />
+          <circle cx="12" cy="15.5" r="1.4" />
+        </svg>
+      );
+    }
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <rect x="4" y="6" width="16" height="12" rx="2" />
+        <path d="M13 8.5L9.5 13h3l-1 3.5L15 12h-3z" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (kind === 'meter') {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7">
+        <circle cx="12" cy="12" r="7" />
+        <circle cx="12" cy="12" r="2.5" fill="currentColor" fillOpacity="0.3" />
+        <line x1="12" y1="2" x2="12" y2="5" />
+        <line x1="12" y1="19" x2="12" y2="22" />
+        <line x1="2" y1="12" x2="5" y2="12" />
+        <line x1="19" y1="12" x2="22" y2="12" />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7">
       <rect x="4" y="6" width="16" height="12" rx="2" />
     </svg>
+  );
+}
+
+/** Architectural top-down power source / distro symbol, centered at (0, 0). */
+export function PowerSymbolGraphic({
+  e,
+  status = 'ok',
+  ink = 'currentColor',
+}: {
+  e: PlanElement;
+  status?: 'ok' | 'warn' | 'overload';
+  ink?: string;
+}) {
+  const id = e.powerType ?? e.preset ?? 'wall-outlet';
+  const statusCol = status === 'overload' ? '#ef4444' : status === 'warn' ? '#f59e0b' : '#10b981';
+
+  if (id === 'wall-outlet' || id === 'breaker-20a') {
+    return (
+      <g>
+        <rect x={-0.42} y={-0.42} width={0.84} height={0.84} rx={0.14} fill="#1e293b" stroke={statusCol} strokeWidth={0.1} />
+        <circle cx={-0.14} cy={-0.06} r={0.07} fill="#f8fafc" />
+        <circle cx={0.14} cy={-0.06} r={0.07} fill="#f8fafc" />
+        <circle cx={0} cy={0.18} r={0.06} fill={statusCol} />
+      </g>
+    );
+  }
+
+  if (id === 'generator-7k' || id === 'generator-2k' || id === 'battery-station') {
+    const big = id === 'generator-7k';
+    const w = big ? 2.2 : 1.5;
+    const h = big ? 1.4 : 1.1;
+    return (
+      <g>
+        <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={0.18} fill="#1e293b" stroke={statusCol} strokeWidth={0.1} />
+        <path
+          d="M 0.14 -0.35 L -0.22 0.05 L 0.06 0.05 L -0.14 0.38 L 0.24 -0.02 L -0.04 -0.02 Z"
+          fill={statusCol}
+        />
+        <rect x={-w / 2 - 0.08} y={-h * 0.25} width={0.14} height={h * 0.5} rx={0.04} fill={ink} />
+      </g>
+    );
+  }
+
+  /* Lunchbox / 60A Distro Box */
+  const isDistro = id === 'distro-60a';
+  const s = isDistro ? 1.15 : 0.9;
+  return (
+    <g>
+      <rect x={-s / 2} y={-s / 2} width={s} height={s} rx={0.14} fill="#334155" stroke={statusCol} strokeWidth={0.1} />
+      <circle cx={-s * 0.22} cy={-s * 0.22} r={0.09} fill="#f8fafc" />
+      <circle cx={s * 0.22} cy={-s * 0.22} r={0.09} fill="#f8fafc" />
+      <circle cx={-s * 0.22} cy={s * 0.22} r={0.09} fill="#f8fafc" />
+      <circle cx={s * 0.22} cy={s * 0.22} r={0.09} fill={statusCol} />
+    </g>
+  );
+}
+
+/** Architectural top-down Light Meter probe symbol, centered at (0, 0). */
+export function MeterSymbolGraphic({ ink = 'currentColor' }: { ink?: string }) {
+  return (
+    <g className="op-sym-meter">
+      <circle cx={0} cy={0} r={0.56} fill="#0ea5e9" fillOpacity={0.22} stroke="#0ea5e9" strokeWidth={0.09} />
+      <circle cx={0} cy={0} r={0.24} fill="#ffffff" stroke={ink} strokeWidth={0.06} />
+      <line x1={-0.72} y1={0} x2={-0.38} y2={0} stroke="#0ea5e9" strokeWidth={0.07} />
+      <line x1={0.38} y1={0} x2={0.72} y2={0} stroke="#0ea5e9" strokeWidth={0.07} />
+      <line x1={0} y1={-0.72} x2={0} y2={-0.38} stroke="#0ea5e9" strokeWidth={0.07} />
+      <line x1={0} y1={0.38} x2={0} y2={0.72} stroke="#0ea5e9" strokeWidth={0.07} />
+    </g>
   );
 }

@@ -2,6 +2,7 @@ import type { Draft } from 'immer';
 import type { PlanElement, PlanElementKind, Project, ScenePlan } from '../model/types';
 import { newId } from '../model/ids';
 import { FURNITURE_PRESETS, GRIP_PRESETS, LIGHT_FIXTURES, SUPPORT_PRESETS } from './fixtures';
+import { POWER_PRESETS } from './power';
 
 // Shot designer helpers: sensors, lens angles, new elements.
 
@@ -34,7 +35,18 @@ export function shotTypeFor(focal: number): string {
 }
 
 export const KIND_LABEL: Record<PlanElementKind, string> = {
-  actor: 'Actor', camera: 'Camera', light: 'Light', grip: 'Grip', support: 'Support', prop: 'Prop', wall: 'Wall', door: 'Door', window: 'Window', text: 'Label',
+  actor: 'Actor',
+  camera: 'Camera',
+  light: 'Light',
+  grip: 'Grip',
+  support: 'Support',
+  power: 'Power',
+  meter: 'Meter',
+  prop: 'Prop',
+  wall: 'Wall',
+  door: 'Door',
+  window: 'Window',
+  text: 'Label',
 };
 
 export const LIGHT_TYPES = ['Fresnel', 'LED panel', 'Tube', 'Open face', 'HMI', 'Practical', 'Softbox', 'Bounce'];
@@ -62,6 +74,22 @@ export function newElement(kind: PlanElementKind, x: number, y: number, plan: Sc
     case 'light': return { ...base, label: 'Light', lightType: 'LED panel', kelvin: 5600, modifier: 'None', diffusion: 'None', intensity: 100, stand: 'C-Stand' };
     case 'grip': return { ...base, label: '4x4 Neg', gripType: 'neg-fill', preset: 'neg-fill', gripRole: 'block', w: 4, h: 0.35, color: '#18181b' };
     case 'support': return { ...base, label: 'Dolly', supportType: 'dolly', preset: 'dolly', w: 4.5, h: 2.8, color: '#475569', rot: -90 };
+    case 'power': return {
+      ...base,
+      label: '15A Outlet',
+      powerType: 'wall-outlet',
+      preset: 'wall-outlet',
+      maxAmps: 15,
+      voltage: 120,
+      maxWatts: 1800,
+    };
+    case 'meter': return {
+      ...base,
+      label: 'Meter',
+      meterIso: 800,
+      meterShutter: 48,
+      meterUnit: 'fc',
+    };
     case 'prop': return { ...base, label: 'Prop', w: 3, h: 2 };
     case 'wall': return { ...base, label: '', w: 12, h: 0.5 };
     case 'door': return { ...base, label: 'Door', w: 3, h: 0.5 };
@@ -71,7 +99,7 @@ export function newElement(kind: PlanElementKind, x: number, y: number, plan: Sc
 }
 
 export function newPresetElement(
-  kind: 'light' | 'grip' | 'support' | 'prop',
+  kind: 'light' | 'grip' | 'support' | 'power' | 'prop',
   presetId: string,
   x: number,
   y: number,
@@ -120,6 +148,19 @@ export function newPresetElement(
       h: s.h,
       color: s.color,
       rot: -90,
+    };
+  }
+  if (kind === 'power') {
+    const pw = POWER_PRESETS.find((item) => item.id === presetId) ?? POWER_PRESETS[0];
+    return {
+      ...base,
+      kind: 'power',
+      label: pw.shortLabel,
+      powerType: pw.id,
+      preset: pw.id,
+      maxAmps: pw.maxAmps,
+      voltage: pw.voltage,
+      maxWatts: pw.maxWatts,
     };
   }
   const p = FURNITURE_PRESETS.find((item) => item.id === presetId) ?? FURNITURE_PRESETS[0];

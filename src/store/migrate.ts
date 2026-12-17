@@ -99,7 +99,7 @@ export const MIGRATIONS: Migration[] = [
   {
     to: 13,
     label: 'OpenPlot lighting studio fields',
-    // New optional lighting, grip, support, window, preset, and shot ambience fields on diagrams.
+    // New optional lighting, grip, support, power distribution, light meter, window, preset, and shot ambience fields.
     up: () => {},
   },
 ];
