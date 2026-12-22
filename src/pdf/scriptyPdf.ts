@@ -50,31 +50,45 @@ export function scriptyLogPdf(
   const doc = new jsPDF({ unit: 'pt', format: 'letter', orientation: 'landscape' });
   doc.setLineWidth(0.5);
 
-  const cols: { key: string; label: string; w: number; align?: 'center' | 'right' }[] = [
-    { key: 'slate', label: 'SLATE', w: 50 },
-    { key: 'take', label: 'TK', w: 28, align: 'center' },
-    { key: 'status', label: 'STATUS', w: 56, align: 'center' },
-    { key: 'cam', label: 'CAM / CLIP', w: 86 },
-    { key: 'sound', label: 'SOUND / FILE', w: 84 },
-    { key: 'dur', label: 'DUR', w: 38, align: 'right' },
-    { key: 'optics', label: 'LENS / T / FPS', w: 82 },
-    { key: 'dir', label: 'DIR', w: 38, align: 'center' },
-    { key: 'notes', label: 'NOTES / FLAGS', w: CW - (50 + 28 + 56 + 86 + 84 + 38 + 82 + 38) },
-  ];
-  let cx = M;
-  const layout = cols.map((c) => { const out = { ...c, x: cx }; cx += c.w; return out; });
-
   const days = shootDays(p);
   const selectedDay = opts.dayId ? days.find((x) => x.day.id === opts.dayId) : undefined;
   const takes = filterTakes(p.takes ?? [], { dayId: opts.dayId, circledOnly: opts.circledOnly });
   const sum = dayTakeSummary(p.takes ?? [], opts.dayId);
   const scripty = scriptSupervisorName(p);
 
-  const titleRight = opts.circledOnly ? "EDITOR'S LOG — CIRCLED TAKES" : "EDITOR'S DAILY CONTINUITY & TAKE LOG";
+  const hasTechDetails = takes.some((t) =>
+    Boolean(t.camRoll || t.camClip || (!t.mos && (t.soundRoll || t.soundFile)) || t.durationSec || t.lens || t.tStop || t.screenDirection),
+  );
+
+  const cols: { key: string; label: string; w: number; align?: 'center' | 'right' }[] = hasTechDetails
+    ? [
+        { key: 'slate', label: 'SHOT', w: 50 },
+        { key: 'take', label: 'TAKE', w: 32, align: 'center' },
+        { key: 'audio', label: 'AUDIO', w: 46, align: 'center' },
+        { key: 'status', label: 'RATING', w: 60, align: 'center' },
+        { key: 'cam', label: 'CAM / CLIP', w: 82 },
+        { key: 'sound', label: 'SOUND / FILE', w: 80 },
+        { key: 'dur', label: 'DUR', w: 36, align: 'right' },
+        { key: 'optics', label: 'LENS / T / FPS', w: 78 },
+        { key: 'notes', label: 'NOTES', w: CW - (50 + 32 + 46 + 60 + 82 + 80 + 36 + 78) },
+      ]
+    : [
+        { key: 'slate', label: 'SHOT', w: 72 },
+        { key: 'take', label: 'TAKE', w: 46, align: 'center' },
+        { key: 'audio', label: 'AUDIO', w: 62, align: 'center' },
+        { key: 'status', label: 'RATING', w: 84, align: 'center' },
+        { key: 'notes', label: 'NOTES', w: CW - (72 + 46 + 62 + 84) },
+      ];
+  let cx = M;
+  const layout = cols.map((c) => { const out = { ...c, x: cx }; cx += c.w; return out; });
+  const colByKey = Object.fromEntries(layout.map((c) => [c.key, c]));
+
+  const titleRight = opts.circledOnly ? 'TAKE LOG — CIRCLED TAKES' : 'DAILY TAKE LOG';
   const subLine = [
     selectedDay ? `Day ${selectedDay.number} of ${days.length} · ${formatDate(selectedDay.day.date)}` : 'All Shoot Days',
     scripty ? `Script Sup: ${scripty}` : '',
-    `${sum.totalTakes} takes · ${sum.circledTakes} circled · ${formatDurationSec(sum.circledDurationSec) || '0:00'} circled runtime`,
+    `${sum.totalTakes} ${sum.totalTakes === 1 ? 'take' : 'takes'} · ${sum.circledTakes} circled`,
+    sum.circledDurationSec ? `${formatDurationSec(sum.circledDurationSec)} circled runtime` : '',
   ].filter(Boolean).join('   |   ');
 
   let y = 74;
@@ -158,20 +172,20 @@ export function scriptyLogPdf(
       }
 
       for (const t of sg.takes) {
-        const flags = takeFlagsText(t);
+        const flags = takeFlagsText({ ...t, mos: false });
         const noteText = [flags ? `[${flags}]` : '', t.notes].filter(Boolean).join(' ');
         const camText = [
-          `${t.camRoll || '—'} / ${t.camClip || '—'}`,
+          t.camRoll || t.camClip ? `${t.camRoll || '—'} / ${t.camClip || '—'}` : '—',
           t.bCamRoll || t.bCamClip ? `B: ${t.bCamRoll || '—'} / ${t.bCamClip || '—'}` : '',
         ].filter(Boolean).join('\n');
-        const soundText = t.mos ? 'MOS' : `${t.soundRoll || '—'} / ${t.soundFile || '—'}`;
+        const soundText = t.mos ? 'MOS' : (t.soundRoll || t.soundFile ? `${t.soundRoll || '—'} / ${t.soundFile || '—'}` : '—');
         const opticsText = [t.lens, t.tStop ? `T${t.tStop.replace(/^T/i, '')}` : '', t.fps ? `${t.fps}fps` : '', t.filter].filter(Boolean).join(' · ');
-        const statusLabel = t.circled ? '★ CIRCLE' : (TAKE_STATUS_MAP[t.status]?.short ?? t.status.toUpperCase());
+        const statusLabel = t.circled ? '★ CIRCLE' : (TAKE_STATUS_MAP[t.status]?.label?.toUpperCase() ?? t.status.toUpperCase());
 
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5);
-        const noteLines = doc.splitTextToSize(noteText || '', layout[8].w - 8) as string[];
-        const camLines = camText.split('\n');
-        const rh = Math.max(15, Math.max(noteLines.length, camLines.length) * 9.5 + 6);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7.8);
+        const noteLines = doc.splitTextToSize(noteText || '', colByKey.notes.w - 8) as string[];
+        const camLines = hasTechDetails ? camText.split('\n') : [''];
+        const rh = Math.max(16, Math.max(noteLines.length, camLines.length) * 9.5 + 6);
 
         if (y + rh > BOTTOM) {
           newPage();
@@ -180,7 +194,7 @@ export function scriptyLogPdf(
         }
 
         if (t.circled) {
-          doc.setFillColor(254, 243, 199); // soft amber highlight for print/circle takes
+          doc.setFillColor(254, 243, 199); // soft amber highlight for circled takes
           doc.rect(M, y, CW, rh, 'F');
         }
         doc.setDrawColor(220); doc.line(M, y + rh, PW - M, y + rh);
@@ -188,22 +202,29 @@ export function scriptyLogPdf(
         doc.setTextColor(0);
         doc.setFont('helvetica', t.circled ? 'bold' : 'normal');
         doc.setFontSize(8);
-        doc.text(clip(doc, t.slate || '—', layout[0].w - 6), layout[0].x + 4, y + 10.5);
-        doc.text(String(t.takeNumber), layout[1].x + layout[1].w / 2, y + 10.5, { align: 'center' });
+        doc.text(clip(doc, t.slate || '—', colByKey.slate.w - 6), colByKey.slate.x + 4, y + 10.5);
+        doc.text(`T${t.takeNumber}`, colByKey.take.x + colByKey.take.w / 2, y + 10.5, { align: 'center' });
+
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(7.2);
+        if (t.mos) doc.setTextColor(194, 65, 12);
+        else doc.setTextColor(21, 128, 61);
+        doc.text(t.mos ? 'MOS' : 'Sync', colByKey.audio.x + colByKey.audio.w / 2, y + 10.5, { align: 'center' });
+
         doc.setFont('helvetica', 'bold'); doc.setFontSize(7);
         if (t.circled) doc.setTextColor(180, 83, 9);
         else if (t.status === 'ng') doc.setTextColor(185, 28, 28);
         else if (t.status === 'good') doc.setTextColor(21, 128, 61);
         else doc.setTextColor(70);
-        doc.text(statusLabel, layout[2].x + layout[2].w / 2, y + 10.5, { align: 'center' });
+        doc.text(statusLabel, colByKey.status.x + colByKey.status.w / 2, y + 10.5, { align: 'center' });
 
-        doc.setTextColor(20); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.2);
-        doc.text(camLines, layout[3].x + 4, y + 10.5);
-        doc.text(clip(doc, soundText, layout[4].w - 6), layout[4].x + 4, y + 10.5);
-        doc.text(formatDurationSec(t.durationSec) || '—', layout[5].x + layout[5].w - 4, y + 10.5, { align: 'right' });
-        doc.text(clip(doc, opticsText || '—', layout[6].w - 6), layout[6].x + 4, y + 10.5);
-        doc.text(t.screenDirection || '—', layout[7].x + layout[7].w / 2, y + 10.5, { align: 'center' });
-        if (noteLines.length) doc.text(noteLines, layout[8].x + 4, y + 10.5);
+        doc.setTextColor(20); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.4);
+        if (hasTechDetails) {
+          doc.text(camLines, colByKey.cam.x + 4, y + 10.5);
+          doc.text(clip(doc, soundText, colByKey.sound.w - 6), colByKey.sound.x + 4, y + 10.5);
+          doc.text(formatDurationSec(t.durationSec) || '—', colByKey.dur.x + colByKey.dur.w - 4, y + 10.5, { align: 'right' });
+          doc.text(clip(doc, opticsText || '—', colByKey.optics.w - 6), colByKey.optics.x + 4, y + 10.5);
+        }
+        if (noteLines.length) doc.text(noteLines, colByKey.notes.x + 4, y + 10.5);
 
         y += rh;
       }

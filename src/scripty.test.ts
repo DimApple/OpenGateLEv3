@@ -133,6 +133,32 @@ describe('Scripty PDFs and OpenGate integration', () => {
     const fp = facingPagePdf(p, d, sc17.id).output();
     expect(fp.startsWith('%PDF-')).toBe(true);
     expect(fp.length).toBeGreaterThan(1500);
+
+    // Simple-mode takes (no rolls/optics/duration) export cleanly with Sync/MOS and Bad labels.
+    p.takes = [
+      {
+        id: 'simple-1',
+        dayId: day2.id,
+        sceneId: sc17.id,
+        slate: '17A',
+        takeNumber: 1,
+        recordedAt: '2026-12-22T12:00:00.000Z',
+        status: 'ng',
+        circled: false,
+        mos: true,
+        camRoll: '',
+        camClip: '',
+        soundRoll: 'MOS',
+        soundFile: '',
+        notes: 'Camera bumped on pan',
+      },
+    ];
+    const simpleCsv = takeLogCsv(p, d, { dayId: day2.id });
+    expect(simpleCsv).toContain('MOS');
+    expect(simpleCsv).toContain('Bad');
+    const simplePdf = scriptyLogPdf(p, d, { dayId: day2.id }).output();
+    expect(simplePdf.startsWith('%PDF-')).toBe(true);
+    expect(simplePdf.length).toBeGreaterThan(1500);
   });
 
   it('registers scene refs, media IDs, and sync channels (v1 and v2)', () => {

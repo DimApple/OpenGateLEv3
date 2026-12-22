@@ -117,6 +117,7 @@ export function ScriptyTab() {
   const [railQuery, setRailQuery] = useState('');
   const [circledOnlyExport, setCircledOnlyExport] = useState(false);
   const [takeFilter, setTakeFilter] = useState<TakeFilter>('all');
+  const [showDetails, setShowDetails] = useState(false);
   const [showBCam, setShowBCam] = useState(false);
   const [previewPhotoId, setPreviewPhotoId] = useState<string | null>(null);
 
@@ -142,15 +143,15 @@ export function ScriptyTab() {
   const [selectedSceneId, setSelectedSceneId] = useState<Id | null>(() => {
     return p.takes?.[0]?.sceneId ?? d.scenes[0]?.id ?? null;
   });
-  const selectedScene: DerivedScene | null = (selectedSceneId ? d.sceneById.get(selectedSceneId) : undefined) ?? railScenes[0] ?? d.scenes[0] ?? null;
+  const selectedScene: DerivedScene | null = selectedSceneId ? (d.sceneById.get(selectedSceneId) ?? null) : null;
 
   const allTakes = p.takes ?? [];
   const summary = useMemo(() => dayTakeSummary(allTakes, activeDayId), [allTakes, activeDayId]);
 
-  const seedDraft = (sceneId: Id | null, slate: string, shotId?: Id | null) => {
+  const seedDraft = (sceneId: Id | null, slate: string, shotId?: Id | null, mos?: boolean) => {
     const shot = shotId ? p.shots.find((x) => x.id === shotId) ?? null : null;
     return {
-      ...seedNextTake(allTakes, { dayId: activeDayId, sceneId, shot, slate }),
+      ...seedNextTake(allTakes, { dayId: activeDayId, sceneId, shot, slate, mos }),
       shotId: shotId ?? null,
       wild: false,
       pickup: false,
@@ -168,7 +169,7 @@ export function ScriptyTab() {
     return seedDraft(initScene, lastSlate, scTakes[scTakes.length - 1]?.shotId ?? null);
   });
 
-  // Live stopwatch state
+  // Live stopwatch state (shown inside optional More details drawer)
   const [swRunning, setSwRunning] = useState(false);
   const [swElapsedSec, setSwElapsedSec] = useState(0);
   const [manualDurText, setManualDurText] = useState('');
@@ -203,48 +204,80 @@ export function ScriptyTab() {
     setManualDurText('');
   };
 
-  // Space bar toggles stopwatch when not typing inside a form field.
-  useEffect(() => {
-    if (view !== 'logger') return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || e.metaKey || e.ctrlKey || e.altKey) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-      e.preventDefault();
-      toggleStopwatch();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  const slatesForScene = (sceneId: Id | null) => {
+    if (!sceneId) return [];
+    const scShots = p.shots.filter((sh) => sh.sceneId === sceneId);
+    const scTakes = allTakes.filter((t) => t.sceneId === sceneId);
+    const map = new Map<string, { slate: string; shotId?: Id | null; label: string; count: number; circled: number }>();
+    for (const sh of scShots) {
+      const sl = (sh.setup || sh.shotNumber || '').trim();
+      if (!sl) continue;
+      const k = sl.toUpperCase();
+      if (!map.has(k)) map.set(k, { slate: sl, shotId: sh.id, label: sh.shotType || sh.name || '', count: 0, circled: 0 });
+    }
+    for (const t of scTakes) {
+      const k = t.slate.trim().toUpperCase();
+      const cur = map.get(k);
+      if (cur) { cur.count++; if (t.circled) cur.circled++; }
+      else map.set(k, { slate: t.slate, shotId: t.shotId, label: t.shotType || '', count: 1, circled: t.circled ? 1 : 0 });
+    }
+    return [...map.values()];
+  };
+
+  const currentSceneSlates = useMemo(
+    () => slatesForScene(selectedScene?.id ?? null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedScene?.id, p.shots, allTakes],
+  );
 
   const selectSlate = (sceneId: Id | null, slate: string, shotId?: Id | null) => {
     setSelectedSceneId(sceneId);
-    setDraft(seedDraft(sceneId, slate, shotId));
+    setDraft((prev) => seedDraft(sceneId, slate, shotId, prev.mos));
   };
 
-  const handleNewSlate = (scene: DerivedScene) => {
+  const handleSceneChange = (sceneId: Id | null) => {
+    if (!sceneId) {
+      const wilds = allTakes.filter((t) => !t.sceneId || t.slate.toUpperCase().startsWith('W')).map((t) => t.slate);
+      const next = nextSlateForScene('W', wilds);
+      setSelectedSceneId(null);
+      setDraft((prev) => ({ ...seedDraft(null, next, null, prev.mos), wild: true }));
+      return;
+    }
+    const sc = d.sceneById.get(sceneId);
+    const slates = slatesForScene(sceneId);
+    const latestOnScene = [...allTakes].reverse().find((t) => t.sceneId === sceneId);
+    if (latestOnScene) {
+      selectSlate(sceneId, latestOnScene.slate, latestOnScene.shotId ?? null);
+    } else if (slates.length > 0) {
+      selectSlate(sceneId, slates[0].slate, slates[0].shotId ?? null);
+    } else {
+      selectSlate(sceneId, nextSlateForScene(sc?.number ?? '1', []), null);
+    }
+  };
+
+  const handleNextShot = () => {
+    if (!selectedScene) {
+      const wilds = allTakes.filter((t) => !t.sceneId || t.slate.toUpperCase().startsWith('W')).map((t) => t.slate);
+      const next = nextSlateForScene('W', [...wilds, draft.slate]);
+      selectSlate(null, next, null);
+      return;
+    }
     const existing = [
-      ...allTakes.filter((t) => t.sceneId === scene.id).map((t) => t.slate),
-      ...p.shots.filter((s) => s.sceneId === scene.id).map((s) => s.setup || s.shotNumber),
+      ...allTakes.filter((t) => t.sceneId === selectedScene.id).map((t) => t.slate),
+      ...p.shots.filter((s) => s.sceneId === selectedScene.id).map((s) => s.setup || s.shotNumber),
+      draft.slate,
     ];
-    const next = nextSlateForScene(scene.number, existing);
-    selectSlate(scene.id, next, null);
-    toast(`Ready to slate ${next}`);
-  };
-
-  const handleWildSlate = () => {
-    const wilds = allTakes.filter((t) => !t.sceneId || t.slate.toUpperCase().startsWith('W')).map((t) => t.slate);
-    const next = nextSlateForScene('W', wilds);
-    setSelectedSceneId(null);
-    setDraft({ ...seedDraft(null, next, null), wild: true });
-    toast(`Ready for wild slate ${next}`);
+    const next = nextSlateForScene(selectedScene.number, existing);
+    selectSlate(selectedScene.id, next, null);
   };
 
   const logTake = (status: TakeStatus, circled: boolean) => {
     if (!editable) return;
-    const liveDur = swRunning
-      ? (swStartRef.current ? swStartRef.current.baseSec + Math.round((Date.now() - swStartRef.current.startedAt) / 1000) : swElapsedSec)
-      : (parseDurationText(manualDurText) ?? (swElapsedSec > 0 ? swElapsedSec : undefined));
+    const liveDur = showDetails
+      ? (swRunning
+        ? (swStartRef.current ? swStartRef.current.baseSec + Math.round((Date.now() - swStartRef.current.startedAt) / 1000) : swElapsedSec)
+        : (parseDurationText(manualDurText) ?? (swElapsedSec > 0 ? swElapsedSec : undefined)))
+      : undefined;
 
     const entry: TakeEntry = {
       id: newId(),
@@ -257,22 +290,22 @@ export function ScriptyTab() {
       status,
       circled,
       ...(draft.mos ? { mos: true } : {}),
-      ...(draft.wild ? { wild: true } : {}),
-      ...(draft.pickup ? { pickup: true } : {}),
-      ...(draft.series ? { series: true } : {}),
+      ...(showDetails && draft.wild ? { wild: true } : {}),
+      ...(showDetails && draft.pickup ? { pickup: true } : {}),
+      ...(showDetails && draft.series ? { series: true } : {}),
       ...(liveDur !== undefined ? { durationSec: liveDur } : {}),
-      camRoll: draft.camRoll.trim() || 'A001',
-      camClip: draft.camClip.trim() || 'C001',
-      ...(draft.bCamRoll.trim() ? { bCamRoll: draft.bCamRoll.trim(), bCamClip: draft.bCamClip.trim() || 'B001' } : {}),
-      soundRoll: draft.mos ? 'MOS' : (draft.soundRoll.trim() || 'S001'),
-      soundFile: draft.mos ? '' : (draft.soundFile.trim() || 'T001'),
-      ...(draft.lens.trim() ? { lens: draft.lens.trim() } : {}),
-      ...(draft.tStop.trim() ? { tStop: draft.tStop.trim() } : {}),
-      ...(draft.fps.trim() ? { fps: draft.fps.trim() } : {}),
-      ...(draft.filter.trim() ? { filter: draft.filter.trim() } : {}),
-      ...(draft.shotType.trim() ? { shotType: draft.shotType.trim() } : {}),
-      ...(draft.move.trim() ? { move: draft.move.trim() } : {}),
-      ...(draft.screenDirection ? { screenDirection: draft.screenDirection } : {}),
+      camRoll: showDetails ? (draft.camRoll.trim() || 'A001') : '',
+      camClip: showDetails ? (draft.camClip.trim() || 'C001') : '',
+      ...(showDetails && draft.bCamRoll.trim() ? { bCamRoll: draft.bCamRoll.trim(), bCamClip: draft.bCamClip.trim() || 'B001' } : {}),
+      soundRoll: draft.mos ? 'MOS' : (showDetails ? (draft.soundRoll.trim() || 'S001') : ''),
+      soundFile: draft.mos ? '' : (showDetails ? (draft.soundFile.trim() || 'T001') : ''),
+      ...(showDetails && draft.lens.trim() ? { lens: draft.lens.trim() } : {}),
+      ...(showDetails && draft.tStop.trim() ? { tStop: draft.tStop.trim() } : {}),
+      ...(showDetails && draft.fps.trim() ? { fps: draft.fps.trim() } : {}),
+      ...(showDetails && draft.filter.trim() ? { filter: draft.filter.trim() } : {}),
+      ...(showDetails && draft.shotType.trim() ? { shotType: draft.shotType.trim() } : {}),
+      ...(showDetails && draft.move.trim() ? { move: draft.move.trim() } : {}),
+      ...(showDetails && draft.screenDirection ? { screenDirection: draft.screenDirection } : {}),
       notes: draft.notes.trim(),
       ...(draft.photoId ? { photoId: draft.photoId } : {}),
     };
@@ -293,7 +326,8 @@ export function ScriptyTab() {
       notes: '',
       photoId: undefined,
     });
-    toast(`Logged ${entry.slate} T${entry.takeNumber}${circled ? ' ★' : ''}`);
+    const ratingText = circled ? '★ Circle' : (TAKE_STATUS_MAP[status]?.label ?? status);
+    toast(`Logged ${entry.slate} T${entry.takeNumber} (${ratingText})`);
   };
 
   const appendNoteChip = (chip: string) => {
@@ -397,7 +431,7 @@ export function ScriptyTab() {
   const exportLogPdf = async () => {
     const { scriptyLogPdf } = await import('../pdf/scriptyPdf');
     const suffix = activeDayId ? `day ${days.find((x) => x.day.id === activeDayId)?.number ?? ''}` : 'all days';
-    download(`${titleSafe} - editors log ${suffix}.pdf`, scriptyLogPdf(p, d, { dayId: activeDayId, circledOnly: circledOnlyExport, includeContinuity: true }).output('blob'));
+    download(`${titleSafe} - take log ${suffix}.pdf`, scriptyLogPdf(p, d, { dayId: activeDayId, circledOnly: circledOnlyExport, includeContinuity: true }).output('blob'));
   };
   const exportLogCsv = () => {
     download(`${titleSafe} - ${circledOnlyExport ? 'circled takes' : 'take log'}.csv`, takeLogCsv(p, d, { dayId: activeDayId, circledOnly: circledOnlyExport }), 'text/csv');
@@ -433,13 +467,31 @@ export function ScriptyTab() {
 
   const unscheduledDprScenes = d.scenes.filter((s) => !dprSceneIds.includes(s.id));
 
+  const dayScenes = useMemo(
+    () => (daySceneIds ? d.scenes.filter((s) => daySceneIds.has(s.id)) : []),
+    [d.scenes, daySceneIds],
+  );
+  const otherScenes = useMemo(
+    () => (daySceneIds ? d.scenes.filter((s) => !daySceneIds.has(s.id)) : d.scenes),
+    [d.scenes, daySceneIds],
+  );
+  const selectedDayNum = activeDayId ? days.find((x) => x.day.id === activeDayId)?.number : undefined;
+
+  const verdictButtons: { value: TakeStatus; label: string }[] = [
+    { value: 'good', label: 'Good' },
+    { value: 'ng', label: 'Bad' },
+    { value: 'hold', label: 'Hold' },
+    { value: 'fs', label: 'False Start' },
+    { value: 'inc', label: 'Incomplete' },
+  ];
+
   return (
     <div className="sc-tab">
       {previewPhotoId && <PhotoModal id={previewPhotoId} onClose={() => setPreviewPhotoId(null)} />}
 
       <header className="sc-header">
         <div className="sc-header-left">
-          <h1>Take Logger & Scripty</h1>
+          <h1>Take Logger</h1>
           <select
             className="sc-day-select"
             aria-label="Shoot day"
@@ -451,380 +503,432 @@ export function ScriptyTab() {
                 Day {x.number} — {formatDate(x.day.date)}
               </option>
             ))}
-            <option value="all">All Shoot Days</option>
+            <option value="all">All Days</option>
           </select>
-          <input
-            type="text"
-            className="sc-scripty-input"
-            aria-label="Script Supervisor name"
-            placeholder="Script Supervisor…"
-            value={p.scriptSupervisor ?? scriptSupervisorName(p)}
-            disabled={!editable}
-            onChange={(e) => update((dr) => { dr.scriptSupervisor = e.target.value; }, null)}
-          />
         </div>
 
         <div className="sc-view-switch" role="tablist" aria-label="Scripty view">
-          <button type="button" role="tab" aria-selected={view === 'logger'} className={view === 'logger' ? 'active' : ''} onClick={() => setView('logger')}>Take Logger</button>
+          <button type="button" role="tab" aria-selected={view === 'logger'} className={view === 'logger' ? 'active' : ''} onClick={() => setView('logger')}>Takes</button>
           <button type="button" role="tab" aria-selected={view === 'continuity'} className={view === 'continuity' ? 'active' : ''} onClick={() => setView('continuity')}>Continuity</button>
-          <button type="button" role="tab" aria-selected={view === 'dpr'} className={view === 'dpr' ? 'active' : ''} onClick={() => setView('dpr')}>Daily Report (DPR)</button>
+          <button type="button" role="tab" aria-selected={view === 'dpr'} className={view === 'dpr' ? 'active' : ''} onClick={() => setView('dpr')}>Daily Report</button>
         </div>
 
         <div className="sc-export-bar">
-          <label className="sc-check">
-            <input type="checkbox" checked={circledOnlyExport} onChange={(e) => setCircledOnlyExport(e.target.checked)} />
-            <span>Circled only</span>
-          </label>
-          <button type="button" className="btn-sm" onClick={() => void exportLogPdf()}>Editor’s Log PDF</button>
-          <button type="button" className="btn-sm" onClick={exportLogCsv}>CSV</button>
-          <button type="button" className="btn-sm" onClick={exportMarkers}>NLE Markers</button>
-          <button type="button" className="btn-sm" onClick={() => void exportDprPdf()} disabled={!effectiveDprDayId}>DPR PDF</button>
+          {view === 'logger' && (
+            <>
+              <label className="sc-check">
+                <input type="checkbox" checked={circledOnlyExport} onChange={(e) => setCircledOnlyExport(e.target.checked)} />
+                <span>Circled only</span>
+              </label>
+              <button type="button" className="btn-sm" onClick={() => void exportLogPdf()}>PDF</button>
+              <button type="button" className="btn-sm" onClick={exportLogCsv}>CSV</button>
+            </>
+          )}
         </div>
       </header>
 
       {view === 'logger' && (
-        <div className="sc-body">
-          <aside className="sc-rail" aria-label="Scenes and slates">
-            <div className="sc-rail-head">
-              <div className="sc-seg">
-                <button type="button" className={railScope === 'day' ? 'active' : ''} disabled={!activeDayId} onClick={() => setRailScope('day')}>Day scenes</button>
-                <button type="button" className={railScope === 'all' ? 'active' : ''} onClick={() => setRailScope('all')}>All scenes</button>
-              </div>
-              <input
-                type="search"
-                placeholder="Find scene…"
-                value={railQuery}
-                onChange={(e) => setRailQuery(e.target.value)}
-                aria-label="Filter scenes"
-              />
-              <button type="button" className="btn-sm sc-wild-btn" disabled={!editable} onClick={handleWildSlate}>+ Wild / Ad-hoc Slate</button>
-            </div>
-            <div className="sc-rail-list">
-              {railScenes.map((sc) => {
-                const scTakes = allTakes.filter((t) => t.sceneId === sc.id);
-                const scShots = p.shots.filter((sh) => sh.sceneId === sc.id);
-                const slateSet = new Map<string, { slate: string; shotId?: Id | null; label: string; count: number; circled: number }>();
-                for (const sh of scShots) {
-                  const sl = (sh.setup || sh.shotNumber || '').trim();
-                  if (!sl) continue;
-                  const k = sl.toUpperCase();
-                  if (!slateSet.has(k)) slateSet.set(k, { slate: sl, shotId: sh.id, label: sh.shotType || sh.name || '', count: 0, circled: 0 });
-                }
-                for (const t of scTakes) {
-                  const k = t.slate.trim().toUpperCase();
-                  const cur = slateSet.get(k);
-                  if (cur) { cur.count++; if (t.circled) cur.circled++; }
-                  else slateSet.set(k, { slate: t.slate, shotId: t.shotId, label: t.shotType || '', count: 1, circled: t.circled ? 1 : 0 });
-                }
-                const isSelected = selectedScene?.id === sc.id;
-                return (
-                  <div key={sc.id} className={`sc-scene-group${isSelected ? ' is-selected' : ''}`}>
-                    <div className="sc-scene-head">
-                      <button type="button" className="sc-scene-pick" onClick={() => {
-                        const firstSlate = [...slateSet.values()][0];
-                        selectSlate(sc.id, firstSlate?.slate ?? nextSlateForScene(sc.number, []), firstSlate?.shotId ?? null);
-                      }}>
-                        <span className="sc-strip-dot" style={{ background: stripColor(p, sc) }} />
-                        <span className="sc-scene-num">{sc.number}</span>
-                        <span className="sc-scene-title">{sc.heading}</span>
-                      </button>
-                      <button type="button" className="sc-mini-add" disabled={!editable} title="New slate for scene" onClick={() => handleNewSlate(sc)}>+</button>
-                    </div>
-                    <div className="sc-slate-chips">
-                      {[...slateSet.values()].map((sl) => {
-                        const activeSlate = isSelected && draft.slate.trim().toUpperCase() === sl.slate.trim().toUpperCase();
-                        return (
-                          <button
-                            key={sl.slate}
-                            type="button"
-                            className={`sc-slate-chip${activeSlate ? ' active' : ''}`}
-                            onClick={() => selectSlate(sc.id, sl.slate, sl.shotId)}
-                          >
-                            <b>{sl.slate}</b>
-                            {sl.label && <span className="sc-slate-sub">{sl.label}</span>}
-                            <span className="sc-slate-cnt">
-                              {sl.count}{sl.circled > 0 ? ` · ★${sl.circled}` : ''}
-                            </span>
-                          </button>
-                        );
-                      })}
-                      {slateSet.size === 0 && <span className="muted small">No slates yet</span>}
-                    </div>
-                  </div>
-                );
-              })}
-              {railScenes.length === 0 && <p className="muted small pad">No scenes match.</p>}
-            </div>
-          </aside>
+        <main className="sc-simple-wrap">
+          <section className="sc-console" aria-label="Log a take">
+            {/* Row 1: Scene · Shot · Take · Audio (Sync / MOS) */}
+            <div className="sc-simple-row">
+              <label className="sc-field sc-scene-field">
+                <span>Scene</span>
+                <select
+                  aria-label="Scene"
+                  value={selectedScene?.id ?? ''}
+                  disabled={!editable}
+                  onChange={(e) => handleSceneChange(e.target.value || null)}
+                >
+                  {dayScenes.length > 0 && (
+                    <optgroup label={`Day ${selectedDayNum ?? ''} scenes`}>
+                      {dayScenes.map((s) => (
+                        <option key={s.id} value={s.id}>Sc {s.number} — {s.heading}</option>
+                      ))}
+                    </optgroup>
+                  )}
+                  <optgroup label={dayScenes.length > 0 ? 'Other scenes' : 'Scenes'}>
+                    {otherScenes.map((s) => (
+                      <option key={s.id} value={s.id}>Sc {s.number} — {s.heading}</option>
+                    ))}
+                  </optgroup>
+                  <option value="">Wild / No scene</option>
+                </select>
+              </label>
 
-          <main className="sc-main">
-            {/* Live Clapperboard Console */}
-            <section className="sc-console" aria-label="Live slate console">
-              <div className="sc-console-top">
-                <div className="sc-slate-badge">
-                  <label className="sc-field">
-                    <span>SLATE</span>
-                    <input
-                      type="text"
-                      value={draft.slate}
-                      disabled={!editable}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, slate: e.target.value.toUpperCase() }))}
-                      aria-label="Slate"
-                    />
-                  </label>
-                  <label className="sc-field sc-field-take">
-                    <span>TAKE</span>
-                    <input
-                      type="number"
-                      min={1}
-                      value={draft.takeNumber}
-                      disabled={!editable}
-                      onChange={(e) => setDraft((prev) => ({ ...prev, takeNumber: Number(e.target.value) || 1 }))}
-                      aria-label="Take number"
-                    />
-                  </label>
-                  <div className="sc-console-ctx">
-                    <b>{selectedScene ? `Scene ${selectedScene.number}` : 'Wild / Ad-hoc'}</b>
-                    <span className="muted small">{selectedScene ? selectedScene.heading : 'Unassigned scene'}</span>
-                  </div>
-                </div>
-
-                <div className="sc-stopwatch" role="group" aria-label="Take stopwatch">
-                  <span className={`sc-sw-readout${swRunning ? ' is-running' : ''}`}>{formatDurationSec(swElapsedSec) || '0:00'}</span>
-                  <button type="button" className={`sc-sw-btn${swRunning ? ' is-stop' : ''}`} onClick={toggleStopwatch}>
-                    {swRunning ? 'Stop' : 'Start'}
-                  </button>
-                  <button type="button" className="btn-sm" onClick={resetStopwatch} disabled={!swRunning && !swElapsedSec && !manualDurText}>Reset</button>
+              <label className="sc-field sc-shot-field">
+                <span>Shot</span>
+                <div className="sc-inline-action">
                   <input
                     type="text"
-                    className="sc-dur-input"
-                    placeholder="mm:ss"
-                    aria-label="Manual duration"
-                    value={manualDurText}
-                    onChange={(e) => setManualDurText(e.target.value)}
+                    aria-label="Shot"
+                    placeholder="1A"
+                    value={draft.slate}
+                    disabled={!editable}
+                    onChange={(e) => {
+                      const nextSlate = e.target.value.toUpperCase();
+                      const nextTk = nextSlate.trim()
+                        ? Math.max(1, allTakes.reduce((m, t) => (t.slate.trim().toUpperCase() === nextSlate.trim() && t.takeNumber > m ? t.takeNumber : m), 0) + 1)
+                        : 1;
+                      setDraft((prev) => ({ ...prev, slate: nextSlate, takeNumber: nextTk }));
+                    }}
                   />
+                  <button type="button" className="sc-bump-btn" disabled={!editable} title="Next shot letter" onClick={handleNextShot}>+ Next</button>
+                </div>
+              </label>
+
+              <label className="sc-field sc-take-field">
+                <span>Take</span>
+                <div className="sc-stepper">
+                  <button
+                    type="button"
+                    className="sc-step-btn"
+                    disabled={!editable || draft.takeNumber <= 1}
+                    aria-label="Previous take number"
+                    onClick={() => setDraft((prev) => ({ ...prev, takeNumber: Math.max(1, prev.takeNumber - 1) }))}
+                  >−</button>
+                  <input
+                    type="number"
+                    min={1}
+                    aria-label="Take number"
+                    value={draft.takeNumber}
+                    disabled={!editable}
+                    onChange={(e) => setDraft((prev) => ({ ...prev, takeNumber: Math.max(1, Number(e.target.value) || 1) }))}
+                  />
+                  <button
+                    type="button"
+                    className="sc-step-btn"
+                    disabled={!editable}
+                    aria-label="Next take number"
+                    onClick={() => setDraft((prev) => ({ ...prev, takeNumber: prev.takeNumber + 1 }))}
+                  >+</button>
+                </div>
+              </label>
+
+              <div className="sc-field sc-audio-field">
+                <span>Audio</span>
+                <div className="sc-audio-toggle" role="group" aria-label="Audio type">
+                  <button
+                    type="button"
+                    className={!draft.mos ? 'active is-sync' : ''}
+                    disabled={!editable}
+                    aria-pressed={!draft.mos}
+                    onClick={() => setDraft((prev) => ({ ...prev, mos: false }))}
+                  >Sync</button>
+                  <button
+                    type="button"
+                    className={draft.mos ? 'active is-mos' : ''}
+                    disabled={!editable}
+                    aria-pressed={draft.mos}
+                    onClick={() => setDraft((prev) => ({ ...prev, mos: true }))}
+                  >MOS</button>
                 </div>
               </div>
+            </div>
 
-              <div className="sc-roll-row">
-                <label className="sc-field">
-                  <span>Cam Roll</span>
-                  <div className="sc-inline-action">
-                    <input type="text" value={draft.camRoll} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, camRoll: e.target.value }))} />
-                    <button type="button" className="sc-bump-btn" disabled={!editable} title="New camera roll" onClick={() => setDraft((prev) => ({ ...prev, camRoll: incrementRollCode(prev.camRoll, 'A'), camClip: 'C001' }))}>New</button>
-                  </div>
-                </label>
-                <label className="sc-field">
-                  <span>Clip</span>
-                  <input type="text" value={draft.camClip} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, camClip: e.target.value }))} />
-                </label>
-                <label className="sc-field">
-                  <span>Sound Roll</span>
-                  <div className="sc-inline-action">
-                    <input type="text" value={draft.soundRoll} disabled={!editable || draft.mos} onChange={(e) => setDraft((prev) => ({ ...prev, soundRoll: e.target.value }))} />
-                    <button type="button" className="sc-bump-btn" disabled={!editable || draft.mos} title="New sound roll" onClick={() => setDraft((prev) => ({ ...prev, soundRoll: incrementRollCode(prev.soundRoll, 'S'), soundFile: 'T001' }))}>New</button>
-                  </div>
-                </label>
-                <label className="sc-field">
-                  <span>Sound File</span>
-                  <input type="text" value={draft.mos ? 'MOS' : draft.soundFile} disabled={!editable || draft.mos} onChange={(e) => setDraft((prev) => ({ ...prev, soundFile: e.target.value }))} />
-                </label>
-                <button type="button" className={`sc-flag-chip${showBCam || draft.bCamRoll ? ' active' : ''}`} onClick={() => {
-                  const next = !(showBCam || draft.bCamRoll);
-                  setShowBCam(next);
-                  if (next && !draft.bCamRoll) setDraft((prev) => ({ ...prev, bCamRoll: 'B001', bCamClip: 'B001' }));
-                  if (!next) setDraft((prev) => ({ ...prev, bCamRoll: '', bCamClip: '' }));
-                }}>B-Cam</button>
+            {/* Quick shot pills for the selected scene */}
+            {currentSceneSlates.length > 0 && (
+              <div className="sc-quick-shots" aria-label="Shots in scene">
+                <span className="sc-quick-label">Shots:</span>
+                {currentSceneSlates.map((sl) => {
+                  const active = draft.slate.trim().toUpperCase() === sl.slate.trim().toUpperCase();
+                  return (
+                    <button
+                      key={sl.slate}
+                      type="button"
+                      className={`sc-slate-chip${active ? ' active' : ''}`}
+                      onClick={() => selectSlate(selectedScene?.id ?? null, sl.slate, sl.shotId)}
+                    >
+                      <b>{sl.slate}</b>
+                      {sl.label && <span className="sc-slate-sub">{sl.label}</span>}
+                      {sl.count > 0 && <span className="sc-slate-cnt">{sl.count}{sl.circled > 0 ? ` · ★${sl.circled}` : ''}</span>}
+                    </button>
+                  );
+                })}
               </div>
+            )}
 
-              {(showBCam || draft.bCamRoll) && (
-                <div className="sc-roll-row sc-bcam-row">
+            {/* Row 2: Notes */}
+            <div className="sc-notes-row">
+              <input
+                type="text"
+                className="sc-notes-input"
+                aria-label="Take notes"
+                placeholder="Notes (performance, continuity, sound, focus…)"
+                value={draft.notes}
+                disabled={!editable}
+                onChange={(e) => setDraft((prev) => ({ ...prev, notes: e.target.value }))}
+              />
+              <label className="btn-sm sc-upload-btn" title="Attach reference photo">
+                <span>{draft.photoId ? 'Photo ✓' : '+ Photo'}</span>
+                <input type="file" accept="image/*" hidden disabled={!editable} onChange={(e) => void attachDraftPhoto(e.target.files?.[0])} />
+              </label>
+              {draft.photoId && <InlineTakeThumb id={draft.photoId} onClick={() => setPreviewPhotoId(draft.photoId!)} />}
+            </div>
+
+            {/* Row 3: Verdict buttons */}
+            <div className="sc-verdict-row">
+              <button type="button" className="sc-circle-btn" disabled={!editable} onClick={() => logTake('circle', true)}>
+                ★ Circle
+              </button>
+              {verdictButtons.map((v) => (
+                <button key={v.value} type="button" className={`sc-verdict-btn st-${v.value}`} disabled={!editable} onClick={() => logTake(v.value, false)}>
+                  {v.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="sc-details-toggle"
+                aria-expanded={showDetails}
+                onClick={() => setShowDetails((s) => !s)}
+              >
+                {showDetails ? 'Hide details ▴' : 'More details ▸'}
+              </button>
+            </div>
+
+            {/* Optional collapsible pro details (rolls, timer, lens, quick chips) */}
+            {showDetails && (
+              <div className="sc-details-drawer">
+                <div className="sc-details-top">
+                  <div className="sc-stopwatch" role="group" aria-label="Take stopwatch">
+                    <span className={`sc-sw-readout${swRunning ? ' is-running' : ''}`}>{formatDurationSec(swElapsedSec) || '0:00'}</span>
+                    <button type="button" className={`sc-sw-btn${swRunning ? ' is-stop' : ''}`} onClick={toggleStopwatch}>
+                      {swRunning ? 'Stop' : 'Start'}
+                    </button>
+                    <button type="button" className="btn-sm" onClick={resetStopwatch} disabled={!swRunning && !swElapsedSec && !manualDurText}>Reset</button>
+                    <input
+                      type="text"
+                      className="sc-dur-input"
+                      placeholder="mm:ss"
+                      aria-label="Manual duration"
+                      value={manualDurText}
+                      onChange={(e) => setManualDurText(e.target.value)}
+                    />
+                  </div>
                   <label className="sc-field">
-                    <span>B-Cam Roll</span>
+                    <span>Script Supervisor</span>
+                    <input
+                      type="text"
+                      className="sc-scripty-input"
+                      aria-label="Script Supervisor name"
+                      placeholder="Name…"
+                      value={p.scriptSupervisor ?? scriptSupervisorName(p)}
+                      disabled={!editable}
+                      onChange={(e) => update((dr) => { dr.scriptSupervisor = e.target.value; }, null)}
+                    />
+                  </label>
+                  <button type="button" className="btn-sm" onClick={exportMarkers}>NLE Markers CSV</button>
+                </div>
+
+                <div className="sc-roll-row">
+                  <label className="sc-field">
+                    <span>Cam Roll</span>
                     <div className="sc-inline-action">
-                      <input type="text" value={draft.bCamRoll} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, bCamRoll: e.target.value }))} />
-                      <button type="button" className="sc-bump-btn" disabled={!editable} onClick={() => setDraft((prev) => ({ ...prev, bCamRoll: incrementRollCode(prev.bCamRoll, 'B'), bCamClip: 'B001' }))}>New</button>
+                      <input type="text" value={draft.camRoll} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, camRoll: e.target.value }))} />
+                      <button type="button" className="sc-bump-btn" disabled={!editable} onClick={() => setDraft((prev) => ({ ...prev, camRoll: incrementRollCode(prev.camRoll, 'A'), camClip: 'C001' }))}>New</button>
                     </div>
                   </label>
+                  <label className="sc-field sc-field-xs">
+                    <span>Clip</span>
+                    <input type="text" value={draft.camClip} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, camClip: e.target.value }))} />
+                  </label>
                   <label className="sc-field">
-                    <span>B-Cam Clip</span>
-                    <input type="text" value={draft.bCamClip} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, bCamClip: e.target.value }))} />
+                    <span>Sound Roll</span>
+                    <div className="sc-inline-action">
+                      <input type="text" value={draft.soundRoll} disabled={!editable || draft.mos} onChange={(e) => setDraft((prev) => ({ ...prev, soundRoll: e.target.value }))} />
+                      <button type="button" className="sc-bump-btn" disabled={!editable || draft.mos} onClick={() => setDraft((prev) => ({ ...prev, soundRoll: incrementRollCode(prev.soundRoll, 'S'), soundFile: 'T001' }))}>New</button>
+                    </div>
+                  </label>
+                  <label className="sc-field sc-field-xs">
+                    <span>Sound File</span>
+                    <input type="text" value={draft.mos ? 'MOS' : draft.soundFile} disabled={!editable || draft.mos} onChange={(e) => setDraft((prev) => ({ ...prev, soundFile: e.target.value }))} />
+                  </label>
+                  <button type="button" className={`sc-flag-chip${showBCam || draft.bCamRoll ? ' active' : ''}`} onClick={() => {
+                    const next = !(showBCam || draft.bCamRoll);
+                    setShowBCam(next);
+                    if (next && !draft.bCamRoll) setDraft((prev) => ({ ...prev, bCamRoll: 'B001', bCamClip: 'B001' }));
+                    if (!next) setDraft((prev) => ({ ...prev, bCamRoll: '', bCamClip: '' }));
+                  }}>B-Cam</button>
+                </div>
+
+                {(showBCam || draft.bCamRoll) && (
+                  <div className="sc-roll-row sc-bcam-row">
+                    <label className="sc-field">
+                      <span>B-Cam Roll</span>
+                      <div className="sc-inline-action">
+                        <input type="text" value={draft.bCamRoll} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, bCamRoll: e.target.value }))} />
+                        <button type="button" className="sc-bump-btn" disabled={!editable} onClick={() => setDraft((prev) => ({ ...prev, bCamRoll: incrementRollCode(prev.bCamRoll, 'B'), bCamClip: 'B001' }))}>New</button>
+                      </div>
+                    </label>
+                    <label className="sc-field sc-field-xs">
+                      <span>B-Cam Clip</span>
+                      <input type="text" value={draft.bCamClip} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, bCamClip: e.target.value }))} />
+                    </label>
+                  </div>
+                )}
+
+                <div className="sc-meta-row">
+                  <div className="sc-flags">
+                    {(['wild', 'pickup', 'series'] as const).map((flag) => (
+                      <button
+                        key={flag}
+                        type="button"
+                        className={`sc-flag-chip${draft[flag] ? ' active' : ''}`}
+                        disabled={!editable}
+                        aria-pressed={draft[flag]}
+                        onClick={() => setDraft((prev) => ({ ...prev, [flag]: !prev[flag] }))}
+                      >
+                        {flag === 'pickup' ? 'Pick-up' : flag[0].toUpperCase() + flag.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="sc-field sc-field-xs"><span>Lens</span><input type="text" placeholder="35mm" value={draft.lens} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, lens: e.target.value }))} /></label>
+                  <label className="sc-field sc-field-xs"><span>T-Stop</span><input type="text" placeholder="T2.8" value={draft.tStop} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, tStop: e.target.value }))} /></label>
+                  <label className="sc-field sc-field-xs"><span>FPS</span><input type="text" placeholder="24" value={draft.fps} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, fps: e.target.value }))} /></label>
+                  <label className="sc-field sc-field-xs"><span>Filter</span><input type="text" placeholder="ND 0.6" value={draft.filter} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, filter: e.target.value }))} /></label>
+                  <label className="sc-field sc-field-xs">
+                    <span>Dir</span>
+                    <select value={draft.screenDirection} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, screenDirection: e.target.value as ScreenDirection }))}>
+                      {SCREEN_DIRECTIONS.map((dir) => <option key={dir || 'none'} value={dir}>{dir || '—'}</option>)}
+                    </select>
                   </label>
                 </div>
-              )}
 
-              <div className="sc-meta-row">
-                <div className="sc-flags">
-                  {(['mos', 'wild', 'pickup', 'series'] as const).map((flag) => (
-                    <button
-                      key={flag}
-                      type="button"
-                      className={`sc-flag-chip${draft[flag] ? ' active' : ''}`}
-                      disabled={!editable}
-                      aria-pressed={draft[flag]}
-                      onClick={() => setDraft((prev) => ({ ...prev, [flag]: !prev[flag] }))}
-                    >
-                      {flag === 'mos' ? 'MOS' : flag === 'pickup' ? 'Pick-up' : flag[0].toUpperCase() + flag.slice(1)}
-                    </button>
-                  ))}
-                </div>
-                <label className="sc-field sc-field-xs"><span>Lens</span><input type="text" placeholder="35mm" value={draft.lens} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, lens: e.target.value }))} /></label>
-                <label className="sc-field sc-field-xs"><span>T-Stop</span><input type="text" placeholder="T2.8" value={draft.tStop} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, tStop: e.target.value }))} /></label>
-                <label className="sc-field sc-field-xs"><span>FPS</span><input type="text" placeholder="24" value={draft.fps} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, fps: e.target.value }))} /></label>
-                <label className="sc-field sc-field-xs"><span>Filter</span><input type="text" placeholder="ND 0.6" value={draft.filter} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, filter: e.target.value }))} /></label>
-                <label className="sc-field sc-field-xs"><span>Size</span><input type="text" placeholder="MCU" value={draft.shotType} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, shotType: e.target.value }))} /></label>
-                <label className="sc-field sc-field-xs">
-                  <span>Dir</span>
-                  <select value={draft.screenDirection} disabled={!editable} onChange={(e) => setDraft((prev) => ({ ...prev, screenDirection: e.target.value as ScreenDirection }))}>
-                    {SCREEN_DIRECTIONS.map((dir) => <option key={dir || 'none'} value={dir}>{dir || '—'}</option>)}
-                  </select>
-                </label>
-              </div>
-
-              <div className="sc-note-chips" role="group" aria-label="Quick notes">
-                {QUICK_NOTE_CHIPS.map((chip) => (
-                  <button key={chip} type="button" className="sc-note-chip" disabled={!editable} onClick={() => appendNoteChip(chip)}>
-                    + {chip}
-                  </button>
-                ))}
-              </div>
-
-              <div className="sc-notes-row">
-                <input
-                  type="text"
-                  className="sc-notes-input"
-                  placeholder="Take note for director / editor (performance, continuity, sound, focus)…"
-                  value={draft.notes}
-                  disabled={!editable}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, notes: e.target.value }))}
-                />
-                <label className="btn-sm sc-upload-btn" title="Attach continuity frame photo">
-                  <span>{draft.photoId ? 'Photo ✓' : '+ Photo'}</span>
-                  <input type="file" accept="image/*" hidden disabled={!editable} onChange={(e) => void attachDraftPhoto(e.target.files?.[0])} />
-                </label>
-                {draft.photoId && <InlineTakeThumb id={draft.photoId} onClick={() => setPreviewPhotoId(draft.photoId!)} />}
-              </div>
-
-              <div className="sc-verdict-row">
-                <button type="button" className="sc-circle-btn" disabled={!editable} onClick={() => logTake('circle', true)}>
-                  ★ Circle & Log
-                </button>
-                {TAKE_STATUS_OPTIONS.filter((o) => o.value !== 'circle').map((o) => (
-                  <button key={o.value} type="button" className={`sc-verdict-btn st-${o.value}`} disabled={!editable} onClick={() => logTake(o.value, false)}>
-                    {o.short}
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* Summary KPI bar + Logged Takes table */}
-            <section className="sc-log-section" aria-label="Logged takes">
-              <div className="sc-stats-bar">
-                <div className="sc-stat"><b>{summary.totalTakes}</b><span>Takes</span></div>
-                <div className="sc-stat is-circle"><b>★ {summary.circledTakes}</b><span>Circled</span></div>
-                <div className="sc-stat"><b>{formatDurationSec(summary.totalDurationSec) || '0:00'}</b><span>Total Dur</span></div>
-                <div className="sc-stat"><b>{formatDurationSec(summary.circledDurationSec) || '0:00'}</b><span>Circled Dur</span></div>
-                <div className="sc-stat"><b>{summary.uniqueSetups}</b><span>Slates</span></div>
-                <div className="sc-stat"><b>{summary.camRolls.join(', ') || '—'}</b><span>Cam Rolls</span></div>
-                <div className="sc-stat"><b>{summary.soundRolls.join(', ') || '—'}</b><span>Sound Rolls</span></div>
-                <div className="sc-filter-pills">
-                  {(['all', 'circled', 'slate'] as TakeFilter[]).map((f) => (
-                    <button key={f} type="button" className={takeFilter === f ? 'active' : ''} onClick={() => setTakeFilter(f)}>
-                      {f === 'all' ? 'All' : f === 'circled' ? '★ Circled' : `Slate ${draft.slate}`}
+                <div className="sc-note-chips" role="group" aria-label="Quick notes">
+                  {QUICK_NOTE_CHIPS.map((chip) => (
+                    <button key={chip} type="button" className="sc-note-chip" disabled={!editable} onClick={() => appendNoteChip(chip)}>
+                      + {chip}
                     </button>
                   ))}
                 </div>
               </div>
+            )}
+          </section>
 
-              <div className="sc-table-wrap">
-                <table className="sc-table">
-                  <thead>
-                    <tr>
-                      <th aria-label="Circle" />
-                      <th>Slate / Tk</th>
-                      <th>Status</th>
-                      <th>Cam / Clip</th>
-                      <th>Sound / File</th>
-                      <th>Dur</th>
-                      <th>Optics / Dir</th>
-                      <th>Notes & Flags</th>
-                      <th aria-label="Delete" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...visibleTakes].reverse().map((t) => {
-                      const flags = takeFlagsText(t);
-                      return (
-                        <tr key={t.id} className={t.circled ? 'is-circled' : ''}>
-                          <td>
-                            <button
-                              type="button"
-                              className={`sc-star-toggle${t.circled ? ' on' : ''}`}
-                              disabled={!editable}
-                              aria-label={t.circled ? 'Uncircle take' : 'Circle take'}
-                              aria-pressed={t.circled}
-                              onClick={() => updateTake(t.id, { circled: !t.circled, status: !t.circled ? 'circle' : (t.status === 'circle' ? 'good' : t.status) }, 'Toggle circle take')}
-                            >
-                              {t.circled ? '★' : '☆'}
-                            </button>
-                          </td>
-                          <td>
-                            <b className="sc-mono">{t.slate} T{t.takeNumber}</b>
-                            <div className="muted small">{t.sceneId ? `Sc ${d.sceneById.get(t.sceneId)?.number ?? '?'}` : 'Wild'}</div>
-                          </td>
-                          <td>
-                            <select
-                              value={t.status}
-                              disabled={!editable}
-                              className={`sc-status-sel st-${t.status}`}
-                              aria-label={`Status for ${t.slate} take ${t.takeNumber}`}
-                              onChange={(e) => {
-                                const st = e.target.value as TakeStatus;
-                                updateTake(t.id, { status: st, circled: st === 'circle' ? true : (st === 'ng' || st === 'fs' ? false : t.circled) });
-                              }}
-                            >
-                              {TAKE_STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{TAKE_STATUS_MAP[o.value].short}</option>)}
-                            </select>
-                          </td>
-                          <td className="sc-mono small">
-                            {t.camRoll} / {t.camClip}
-                            {t.bCamRoll && <div className="muted">B: {t.bCamRoll} / {t.bCamClip}</div>}
-                          </td>
-                          <td className="sc-mono small">{t.mos ? 'MOS' : `${t.soundRoll} / ${t.soundFile}`}</td>
-                          <td className="sc-mono small">{formatDurationSec(t.durationSec) || '—'}</td>
-                          <td className="small">
-                            {[t.lens, t.tStop, t.fps ? `${t.fps}fps` : ''].filter(Boolean).join(' · ') || '—'}
-                            {t.screenDirection && <div className="muted">{t.screenDirection}</div>}
-                          </td>
-                          <td>
-                            <div className="sc-row-note">
-                              {flags && <span className="sc-flags-badge">{flags}</span>}
-                              <input
-                                type="text"
-                                value={t.notes}
-                                disabled={!editable}
-                                placeholder="Add note…"
-                                aria-label={`Notes for ${t.slate} take ${t.takeNumber}`}
-                                onChange={(e) => updateTake(t.id, { notes: e.target.value }, null)}
-                              />
-                              {t.photoId && <InlineTakeThumb id={t.photoId} onClick={() => setPreviewPhotoId(t.photoId!)} />}
-                            </div>
-                          </td>
-                          <td>
-                            <button type="button" className="sc-del-btn" disabled={!editable} aria-label={`Delete ${t.slate} take ${t.takeNumber}`} onClick={() => deleteTake(t)}>×</button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    {visibleTakes.length === 0 && (
-                      <tr><td colSpan={9} className="muted center pad">No takes logged for this filter yet.</td></tr>
-                    )}
-                  </tbody>
-                </table>
+          {/* Clean Logged Takes Table */}
+          <section className="sc-log-section" aria-label="Logged takes">
+            <div className="sc-stats-bar">
+              <span className="sc-summary-line">
+                <b>{summary.totalTakes}</b> {summary.totalTakes === 1 ? 'take' : 'takes'}
+                {' · '}
+                <b className="sc-circle-txt">★ {summary.circledTakes}</b> circled
+                {' · '}
+                <b>{summary.uniqueSetups}</b> {summary.uniqueSetups === 1 ? 'shot' : 'shots'}
+              </span>
+              <div className="sc-filter-pills">
+                {(['all', 'circled', 'slate'] as TakeFilter[]).map((f) => (
+                  <button key={f} type="button" className={takeFilter === f ? 'active' : ''} onClick={() => setTakeFilter(f)}>
+                    {f === 'all' ? 'All' : f === 'circled' ? '★ Circled' : `Shot ${draft.slate}`}
+                  </button>
+                ))}
               </div>
-            </section>
-          </main>
-        </div>
+            </div>
+
+            <div className="sc-table-wrap">
+              <table className="sc-table">
+                <thead>
+                  <tr>
+                    <th aria-label="Circle" />
+                    <th>Scene</th>
+                    <th>Shot</th>
+                    <th>Take</th>
+                    <th>Audio</th>
+                    <th>Notes</th>
+                    <th>Rating</th>
+                    {showDetails && <th>Details</th>}
+                    <th aria-label="Delete" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...visibleTakes].reverse().map((t) => {
+                    const sc = t.sceneId ? d.sceneById.get(t.sceneId) : undefined;
+                    const flags = takeFlagsText({ ...t, mos: false });
+                    const detailBits = [
+                      t.camRoll || t.camClip ? [t.camRoll, t.camClip].filter(Boolean).join('/') : '',
+                      !t.mos && (t.soundRoll || t.soundFile) ? [t.soundRoll, t.soundFile].filter(Boolean).join('/') : '',
+                      formatDurationSec(t.durationSec),
+                      t.lens ?? '',
+                    ].filter(Boolean).join(' · ');
+                    return (
+                      <tr key={t.id} className={t.circled ? 'is-circled' : ''}>
+                        <td>
+                          <button
+                            type="button"
+                            className={`sc-star-toggle${t.circled ? ' on' : ''}`}
+                            disabled={!editable}
+                            aria-label={t.circled ? 'Uncircle take' : 'Circle take'}
+                            aria-pressed={t.circled}
+                            onClick={() => updateTake(t.id, { circled: !t.circled, status: !t.circled ? 'circle' : (t.status === 'circle' ? 'good' : t.status) }, 'Toggle circle take')}
+                          >
+                            {t.circled ? '★' : '☆'}
+                          </button>
+                        </td>
+                        <td className="sc-scene-cell">
+                          {sc ? (
+                            <span className="sc-scene-pill">
+                              <span className="sc-strip-dot" style={{ background: stripColor(p, sc) }} />
+                              <span>Sc {sc.number}</span>
+                            </span>
+                          ) : (
+                            <span className="muted">Wild</span>
+                          )}
+                        </td>
+                        <td className="sc-mono"><b>{t.slate}</b></td>
+                        <td className="sc-mono">T{t.takeNumber}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className={`sc-audio-badge ${t.mos ? 'is-mos' : 'is-sync'}`}
+                            disabled={!editable}
+                            title="Click to toggle Sync / MOS"
+                            onClick={() => updateTake(t.id, { mos: !t.mos }, 'Toggle audio Sync/MOS')}
+                          >
+                            {t.mos ? 'MOS' : 'Sync'}
+                          </button>
+                        </td>
+                        <td>
+                          <div className="sc-row-note">
+                            {flags && <span className="sc-flags-badge">{flags}</span>}
+                            <input
+                              type="text"
+                              value={t.notes}
+                              disabled={!editable}
+                              placeholder="Add note…"
+                              aria-label={`Notes for ${t.slate} take ${t.takeNumber}`}
+                              onChange={(e) => updateTake(t.id, { notes: e.target.value }, null)}
+                            />
+                            {t.photoId && <InlineTakeThumb id={t.photoId} onClick={() => setPreviewPhotoId(t.photoId!)} />}
+                          </div>
+                        </td>
+                        <td>
+                          <select
+                            value={t.status}
+                            disabled={!editable}
+                            className={`sc-status-sel st-${t.status}`}
+                            aria-label={`Rating for ${t.slate} take ${t.takeNumber}`}
+                            onChange={(e) => {
+                              const st = e.target.value as TakeStatus;
+                              updateTake(t.id, { status: st, circled: st === 'circle' ? true : (st === 'ng' || st === 'fs' ? false : t.circled) });
+                            }}
+                          >
+                            {TAKE_STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{TAKE_STATUS_MAP[o.value].label}</option>)}
+                          </select>
+                        </td>
+                        {showDetails && <td className="sc-mono small muted">{detailBits || '—'}</td>}
+                        <td>
+                          <button type="button" className="sc-del-btn" disabled={!editable} aria-label={`Delete ${t.slate} take ${t.takeNumber}`} onClick={() => deleteTake(t)}>×</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {visibleTakes.length === 0 && (
+                    <tr><td colSpan={showDetails ? 9 : 8} className="muted center pad">No takes logged yet.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </main>
       )}
 
       {view === 'continuity' && (
@@ -907,23 +1011,22 @@ export function ScriptyTab() {
                   </section>
 
                   <section className="sc-card">
-                    <h3>Slates & Circled Takes</h3>
+                    <h3>Logged Takes</h3>
                     <table className="sc-table">
                       <thead>
-                        <tr><th>Slate / Tk</th><th>Status</th><th>Cam / Clip</th><th>Sound</th><th>Dur</th><th>Notes</th></tr>
+                        <tr><th>Shot</th><th>Take</th><th>Audio</th><th>Notes</th><th>Rating</th></tr>
                       </thead>
                       <tbody>
                         {scTakes.map((t) => (
                           <tr key={t.id} className={t.circled ? 'is-circled' : ''}>
-                            <td className="sc-mono"><b>{t.slate} T{t.takeNumber}</b></td>
-                            <td>{t.circled ? '★ CIRCLE' : TAKE_STATUS_MAP[t.status]?.short}</td>
-                            <td className="sc-mono small">{t.camRoll}/{t.camClip}</td>
-                            <td className="sc-mono small">{t.mos ? 'MOS' : `${t.soundRoll}/${t.soundFile}`}</td>
-                            <td className="sc-mono small">{formatDurationSec(t.durationSec) || '—'}</td>
-                            <td className="small">{t.notes}</td>
+                            <td className="sc-mono"><b>{t.slate}</b></td>
+                            <td className="sc-mono">T{t.takeNumber}</td>
+                            <td><span className={`sc-audio-badge ${t.mos ? 'is-mos' : 'is-sync'}`}>{t.mos ? 'MOS' : 'Sync'}</span></td>
+                            <td className="small">{t.notes || '—'}</td>
+                            <td>{t.circled ? '★ Circle' : (TAKE_STATUS_MAP[t.status]?.label ?? t.status)}</td>
                           </tr>
                         ))}
-                        {!scTakes.length && <tr><td colSpan={6} className="muted center pad">No takes logged for Scene {selectedScene.number} yet.</td></tr>}
+                        {!scTakes.length && <tr><td colSpan={5} className="muted center pad">No takes logged for Scene {selectedScene.number} yet.</td></tr>}
                       </tbody>
                     </table>
                   </section>

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.31
+
+- **Simplified Take Logger:** Streamlined **Take Logger** (`ScriptyTab.tsx`) into a single-column, indie-friendly on-set flow: **Scene → Shot → Take → Audio (`Sync` / `MOS`) → Notes → ★ Circle / Good / Bad / Hold / False Start / Incomplete**, with matching clean columns and one-tap `Sync`/`MOS` toggling in the log table. Tucked camera/sound rolls, stopwatch, lens/T-stop/FPS, quick note chips, and NLE Markers CSV behind a collapsed **More details ▸** drawer so they stay out of the way until needed. Updated Take Log PDF and CSV exports to adapt cleanly to the simplified columns (`src/schedule/scripty.ts`, `src/pdf/scriptyPdf.ts`, `src/ui/levi.css`).
+
 ## Levi Edition 1.1.0-alpha.30
 
 - **Take Logger & Scripty Paperwork (schema v14):**

@@ -10,12 +10,12 @@ export interface TakeStatusOption {
 }
 
 export const TAKE_STATUS_OPTIONS: TakeStatusOption[] = [
-  { value: 'circle', label: 'Circle / Print', short: 'CIRCLE', color: '#d97706' },
+  { value: 'circle', label: 'Circle / Best', short: 'CIRCLE', color: '#d97706' },
   { value: 'good', label: 'Good', short: 'GOOD', color: '#16a34a' },
-  { value: 'ng', label: 'No Good', short: 'NG', color: '#dc2626' },
+  { value: 'ng', label: 'Bad', short: 'BAD', color: '#dc2626' },
+  { value: 'hold', label: 'Hold', short: 'HOLD', color: '#2563eb' },
   { value: 'fs', label: 'False Start', short: 'FS', color: '#ea580c' },
   { value: 'inc', label: 'Incomplete', short: 'INC', color: '#ca8a04' },
-  { value: 'hold', label: 'Hold', short: 'HOLD', color: '#2563eb' },
   { value: 'tech', label: 'Tech Issue', short: 'TECH', color: '#64748b' },
 ];
 
@@ -286,9 +286,9 @@ export function takeLogCsv(
   const takes = filterTakes(p.takes ?? [], opts);
   const days = dayLookup(p);
   const header = [
-    'Shoot Day', 'Date', 'Scene', 'Heading', 'Slate', 'Take', 'Circled', 'Status', 'Flags',
-    'Cam Roll', 'Cam Clip', 'B-Cam Roll', 'B-Cam Clip', 'Sound Roll', 'Sound File',
-    'Duration', 'Lens', 'T-Stop', 'FPS', 'Filter', 'Shot Size', 'Screen Dir', 'Notes',
+    'Shoot Day', 'Date', 'Scene', 'Heading', 'Shot', 'Take', 'Audio', 'Rating', 'Circled', 'Notes',
+    'Flags', 'Cam Roll', 'Cam Clip', 'B-Cam Roll', 'B-Cam Clip', 'Sound Roll', 'Sound File',
+    'Duration', 'Lens', 'T-Stop', 'FPS', 'Filter', 'Shot Size', 'Screen Dir',
   ];
   const rows = takes.map((t) => {
     const day = t.dayId ? days.get(t.dayId) : undefined;
@@ -300,8 +300,10 @@ export function takeLogCsv(
       sc?.heading ?? '',
       t.slate,
       t.takeNumber,
+      t.mos ? 'MOS' : 'Sync',
+      TAKE_STATUS_MAP[t.status]?.label ?? t.status,
       t.circled ? 'YES' : 'NO',
-      TAKE_STATUS_MAP[t.status]?.short ?? t.status,
+      t.notes,
       takeFlagsText(t),
       t.camRoll,
       t.camClip,
@@ -316,7 +318,6 @@ export function takeLogCsv(
       t.filter ?? '',
       t.shotType ?? '',
       t.screenDirection ?? '',
-      t.notes,
     ].map(csvCell).join(',');
   });
   return `\uFEFF${[header.map(csvCell).join(','), ...rows].join('\r\n')}\r\n`;

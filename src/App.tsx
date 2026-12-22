@@ -119,7 +119,7 @@ export const SECTIONS: { id: SectionId; label: string; tabs: { id: TabId; label:
     { id: 'licenses', label: 'Licenses', hint: 'Music, stock footage and other clearances — fees, terms, credit lines, cue sheet' },
   ] },
   { id: 'shoot', label: 'Shoot', tabs: [
-    { id: 'scripty', label: 'Take Logger & Scripty', hint: 'On-set take logger, live stopwatch, continuity notes, and Daily Progress / Editor’s Log paperwork' },
+    { id: 'scripty', label: 'Take Logger', hint: 'Log takes by scene, shot, take, sync/MOS audio, notes, and Good/Bad/Circle — plus continuity & Daily Report' },
     { id: 'callsheets', label: 'Call Sheets', hint: 'Daily call sheets' },
     { id: 'sides', label: 'Script Sides', hint: 'Each day’s pages for cast and crew' },
   ] },
