@@ -60,6 +60,8 @@ describe('noticing scenes removed from the script', () => {
     for (const l of bare.budget.licenses) l.sceneIds = l.sceneIds.filter((x) => x !== id);
     for (const c of bare.budget.clearances ?? []) c.sceneIds = c.sceneIds.filter((x) => x !== id);
     for (const ch of bare.characters) for (const ph of ch.continuity ?? []) ph.sceneIds = ph.sceneIds.filter((x) => x !== id);
+    bare.takes = (bare.takes ?? []).filter((t) => t.sceneId !== id);
+    delete bare.sceneContinuity?.[id];
     expect(scenesRemovedWithRefs(bare, edit(bare, (c) => c.filter((n) => !headingOf(id)(n))))).toBeNull();
   });
 

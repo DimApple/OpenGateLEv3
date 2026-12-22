@@ -653,6 +653,34 @@ export function buildSampleProduction(): Project {
     dr.budget.timecards = cardsFromCallSheet(P, d, day1 as never);
     const stuntCard = dr.budget.timecards.find((c) => c.person.kind === 'crew' && c.person.id === ids['Stunt coordinator']);
     if (stuntCard) Object.assign(stuntCard, { out: '19:00', notes: 'Called early to rig the pads; stayed for the swerve.' });
+
+    // Script Supervisor sample data: Day 2 Scene 17 takes & continuity notes (dailyReports left empty for reportProgress baseline tests).
+    const day2Id = shootDays[1]?.id ?? day1.id;
+    const sc17Id = sc(17);
+    const sc17Shots = dr.shots.filter((x) => x.sceneId === sc17Id);
+    const shotA = sc17Shots[0];
+    const shotB = sc17Shots[1] ?? sc17Shots[0];
+    const day2Date = shootDays[1]?.date ?? day1.date;
+    dr.scriptSupervisor = 'Sam Rivera';
+    dr.takes = [
+      { id: newId(), dayId: day2Id, sceneId: sc17Id, shotId: shotA?.id ?? null, slate: '17A', takeNumber: 1, recordedAt: `${day2Date}T18:12:00.000Z`, status: 'fs', circled: false, durationSec: 11, camRoll: 'A001', camClip: 'C001', soundRoll: 'S001', soundFile: 'T001', lens: shotA?.lens || '35mm', tStop: 'T2.8', fps: '24', shotType: shotA?.shotType || 'WS', move: shotA?.move || 'Static', screenDirection: 'L→R', notes: 'False start — projector lamp flicker on slate.' },
+      { id: newId(), dayId: day2Id, sceneId: sc17Id, shotId: shotA?.id ?? null, slate: '17A', takeNumber: 2, recordedAt: `${day2Date}T18:16:00.000Z`, status: 'good', circled: false, durationSec: 64, camRoll: 'A001', camClip: 'C002', soundRoll: 'S001', soundFile: 'T002', lens: shotA?.lens || '35mm', tStop: 'T2.8', fps: '24', shotType: shotA?.shotType || 'WS', move: shotA?.move || 'Static', screenDirection: 'L→R', notes: 'Clean run; tiny hesitation on the reel handoff.' },
+      { id: newId(), dayId: day2Id, sceneId: sc17Id, shotId: shotA?.id ?? null, slate: '17A', takeNumber: 3, recordedAt: `${day2Date}T18:22:00.000Z`, status: 'circle', circled: true, durationSec: 61, camRoll: 'A001', camClip: 'C003', soundRoll: 'S001', soundFile: 'T003', lens: shotA?.lens || '35mm', tStop: 'T2.8', fps: '24', shotType: shotA?.shotType || 'WS', move: shotA?.move || 'Static', screenDirection: 'L→R', notes: 'Great perf — best pacing on splice beat. Print.' },
+      { id: newId(), dayId: day2Id, sceneId: sc17Id, shotId: shotB?.id ?? null, slate: '17B', takeNumber: 1, recordedAt: `${day2Date}T18:40:00.000Z`, status: 'ng', circled: false, durationSec: 39, camRoll: 'A001', camClip: 'C004', soundRoll: 'S001', soundFile: 'T004', lens: shotB?.lens || '50mm', tStop: 'T2.0', fps: '24', shotType: shotB?.shotType || 'MCU', move: shotB?.move || 'Static', screenDirection: 'R→L', notes: 'Boom in frame on Theo lean-in; line flub.' },
+      { id: newId(), dayId: day2Id, sceneId: sc17Id, shotId: shotB?.id ?? null, slate: '17B', takeNumber: 2, recordedAt: `${day2Date}T18:45:00.000Z`, status: 'circle', circled: true, durationSec: 47, camRoll: 'A001', camClip: 'C005', soundRoll: 'S001', soundFile: 'T005', lens: shotB?.lens || '50mm', tStop: 'T2.0', fps: '24', shotType: shotB?.shotType || 'MCU', move: shotB?.move || 'Static', screenDirection: 'R→L', notes: 'Best end — exact eye match to 17A T3.' },
+    ];
+    dr.sceneContinuity = {
+      [sc17Id]: {
+        storyDay: 'Night 2',
+        timeNote: '21:15 — single tungsten bounce + projector spill',
+        eyeline: 'Maya looks R→L toward projector; Theo looks L→R toward porthole',
+        wardrobe: 'Maya: damp denim jacket (sleeves rolled once). Theo: unbuttoned flannel over grey tee.',
+        hairMakeup: 'Maya: light rain mist on bangs. Theo: dry, faint grease smudge on right wrist.',
+        props: 'Reel 3 tin lid unlatched on rewind bench; Band-Aid on Theo left thumb; yellow splice tape in Maya front pocket.',
+        dialogueChanges: '17B T2 drops "again" at end of second line — director approved.',
+        notes: 'Keep projector beam steady between 17A and 17B cuts.',
+      },
+    };
   });
 
   // The target: a little above the total, as a cap the budget screens can warn against.

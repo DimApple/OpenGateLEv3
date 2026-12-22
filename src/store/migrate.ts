@@ -102,6 +102,12 @@ export const MIGRATIONS: Migration[] = [
     // New optional lighting, grip, support, power distribution, light meter, window, preset, and shot ambience fields.
     up: () => {},
   },
+  {
+    to: 14,
+    label: 'Script Supervisor take logger and scene continuity notes',
+    // New optional takes, sceneContinuity, and scriptSupervisor fields. Nothing to convert.
+    up: () => {},
+  },
 ];
 
 /** The format version a saved project says it has (0 when unknown, e.g. very old files). */

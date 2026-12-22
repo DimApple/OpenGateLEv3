@@ -286,6 +286,23 @@ describe('a project saved by a newer version of the app', () => {
   });
 });
 
+describe('version 13 → 14: Script Supervisor take logger and continuity notes', () => {
+  it('upgrades a v13 project cleanly without altering existing fields', () => {
+    const v13 = json(buildSampleProduction());
+    v13.schemaVersion = 13;
+    delete v13.takes;
+    delete v13.sceneContinuity;
+    delete v13.scriptSupervisor;
+    const out = json(migrate(v13));
+    expect(out.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(out.title).toBe(v13.title);
+    expect(out.shots).toEqual(v13.shots);
+    expect(out.takes).toBeUndefined();
+    expect(out.sceneContinuity).toBeUndefined();
+    expect(out.scriptSupervisor).toBeUndefined();
+  });
+});
+
 describe('copies kept before upgrades', () => {
   it('keeps the untouched original once, lists it, and removes it with the project', async () => {
     const sample = json(buildSampleProduction());

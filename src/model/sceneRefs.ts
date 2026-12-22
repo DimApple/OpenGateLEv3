@@ -7,7 +7,8 @@ import type { Id, Project } from './types';
 
 export type SceneRefKind =
   | 'shots' | 'strips' | 'elements' | 'details' | 'plans' | 'avRows' | 'boardItems'
-  | 'licenses' | 'clearances' | 'continuity' | 'gear' | 'versions' | 'reportEntries';
+  | 'licenses' | 'clearances' | 'continuity' | 'gear' | 'versions' | 'reportEntries'
+  | 'takes' | 'continuityNotes';
 
 export type SceneRefCounts = Partial<Record<SceneRefKind, number>>;
 
@@ -26,6 +27,8 @@ export const SCENE_REF_LABELS: Record<SceneRefKind, [string, string]> = {
   avRows: ['A/V script row', 'A/V script rows'],
   boardItems: ['board item', 'board items'],
   versions: ['saved scene version', 'saved scene versions'],
+  takes: ['logged take', 'logged takes'],
+  continuityNotes: ['scene continuity note', 'scene continuity notes'],
 };
 
 const ORDER = Object.keys(SCENE_REF_LABELS) as SceneRefKind[];
@@ -54,6 +57,8 @@ export function sceneRefIndex(p: Project): Map<Id, SceneRefCounts> {
   for (const g of p.gear ?? []) addAll(g.sceneIds, 'gear');
   for (const v of p.sceneVariants ?? []) add(v.sceneId, 'versions');
   for (const r of Object.values(p.dailyReports ?? {})) for (const s of r?.scenes ?? []) add(s.sceneId, 'reportEntries');
+  for (const t of p.takes ?? []) add(t.sceneId, 'takes');
+  for (const [id, c] of Object.entries(p.sceneContinuity ?? {})) if (c && Object.values(c).some(hasContent)) add(id, 'continuityNotes');
   return index;
 }
 

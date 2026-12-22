@@ -272,6 +272,55 @@ export interface DailyReportExtras {
   dismiss?: string;
 }
 
+export type TakeStatus = 'circle' | 'good' | 'ng' | 'fs' | 'inc' | 'hold' | 'tech';
+export type ScreenDirection = '' | 'L→R' | 'R→L' | 'Center' | 'Neutral';
+
+/** A single slated take logged by the Script Supervisor ("Scripty"). Added in schema 14. */
+export interface TakeEntry {
+  id: Id;
+  dayId?: Id | null;
+  sceneId: Id | null;
+  shotId?: Id | null;
+  slate: string;
+  takeNumber: number;
+  recordedAt: string;
+  status: TakeStatus;
+  circled: boolean;
+  mos?: boolean;
+  wild?: boolean;
+  pickup?: boolean;
+  series?: boolean;
+  durationSec?: number;
+  camRoll: string;
+  camClip: string;
+  bCamRoll?: string;
+  bCamClip?: string;
+  soundRoll: string;
+  soundFile: string;
+  lens?: string;
+  tStop?: string;
+  fps?: string;
+  filter?: string;
+  shotType?: string;
+  move?: string;
+  screenDirection?: ScreenDirection;
+  notes: string;
+  photoId?: Id;
+}
+
+/** Continuity breakdown and facing-page notes for a single scene. Added in schema 14. */
+export interface SceneContinuityNote {
+  storyDay?: string;
+  timeNote?: string;
+  wardrobe?: string;
+  props?: string;
+  hairMakeup?: string;
+  eyeline?: string;
+  dialogueChanges?: string;
+  notes?: string;
+  photoIds?: Id[];
+}
+
 export interface ScheduleLock {
   lockedAt: string;
   workingDays: Record<string, ISODate[]>;
@@ -1376,6 +1425,12 @@ export interface Project {
   callSheets: Record<Id, CallSheet>;
   /** Daily production report per shoot day, keyed by ShootDay.id (schema 7). */
   dailyReports?: Record<Id, DailyReport>;
+  /** Script Supervisor take log entries (schema 14). */
+  takes?: TakeEntry[];
+  /** Scene continuity notes and reference photos keyed by sceneId (schema 14). */
+  sceneContinuity?: Record<Id, SceneContinuityNote>;
+  /** Script Supervisor credit/name shown on daily logs and reports (schema 14). */
+  scriptSupervisor?: string;
   storyboard: StoryboardFrame[];
   storyboardSettings?: StoryboardSettings;
   contacts: Contact[];

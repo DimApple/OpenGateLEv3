@@ -68,6 +68,7 @@ const OfficeNavigation = lazy(() => import('./office/OfficeNavigation'));
 const PlanWorkspace = lazy(() => import('./tabs/PlanWorkspace').then(({ PlanWorkspace }) => ({ default: PlanWorkspace })));
 const StoryboardTab = lazy(() => import('./tabs/StoryboardTab').then(({ StoryboardTab }) => ({ default: StoryboardTab })));
 const ShootTab = lazy(() => import('./tabs/ShootTab').then(({ ShootTab }) => ({ default: ShootTab })));
+const ScriptyTab = lazy(() => import('./tabs/ScriptyTab').then(({ ScriptyTab }) => ({ default: ScriptyTab })));
 
 export type SectionId = 'office' | 'write' | 'breakdown' | 'budget' | 'plan' | 'visualize' | 'shoot' | 'release' | 'reference' | 'exports' | 'settings';
 export type TabId =
@@ -76,7 +77,7 @@ export type TabId =
   | 'budget' | 'funding' | 'festivals' | 'expenses' | 'gear' | 'licenses' | 'paperwork'
   | 'contacts' | 'calendar' | 'tasks'
   | 'storyboard' | 'boards' | 'shots' | 'designer'
-  | 'callsheets' | 'locations' | 'reports'
+  | 'callsheets' | 'locations' | 'reports' | 'scripty'
   | 'presskit' | 'social' | 'distribution'
   | 'reference'
   | 'setup';
@@ -118,6 +119,7 @@ export const SECTIONS: { id: SectionId; label: string; tabs: { id: TabId; label:
     { id: 'licenses', label: 'Licenses', hint: 'Music, stock footage and other clearances — fees, terms, credit lines, cue sheet' },
   ] },
   { id: 'shoot', label: 'Shoot', tabs: [
+    { id: 'scripty', label: 'Take Logger & Scripty', hint: 'On-set take logger, live stopwatch, continuity notes, and Daily Progress / Editor’s Log paperwork' },
     { id: 'callsheets', label: 'Call Sheets', hint: 'Daily call sheets' },
     { id: 'sides', label: 'Script Sides', hint: 'Each day’s pages for cast and crew' },
   ] },
@@ -453,6 +455,7 @@ export function App() {
         {!leviShell && tab === 'shots' && <ShotsTab />}
         {tab === 'designer' && <ShotDesignerTab />}
         {tab === 'callsheets' && <CallSheetsView />}
+        {tab === 'scripty' && <ScriptyTab />}
         {tab === 'locations' && <LocationsTab />}
         {tab === 'characters' && <CharactersTab />}
         {tab === 'bible' && <StoryBibleTab />}

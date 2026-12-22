@@ -75,6 +75,8 @@ export function mediaIds(p: Project): string[] {
     ...(p.characters ?? []).flatMap((c) => [c.portraitId, ...c.continuity.map((x) => x.imageId)]),
     ...(p.plans ?? []).map((pl) => pl.backgroundId),
     ...(p.sets ?? []).map((x) => x.backgroundId),
+    ...(p.takes ?? []).map((t) => t.photoId),
+    ...Object.values(p.sceneContinuity ?? {}).flatMap((c) => c.photoIds ?? []),
     ...releaseMediaIds(p),
   ].filter((x): x is string => !!x))];
 }
@@ -107,6 +109,8 @@ function remapMedia(p: Project, remap: Map<string, string>): Project {
     },
     plans: p.plans?.map((pl) => ({ ...pl, backgroundId: re(pl.backgroundId) })),
     sets: p.sets?.map((x) => ({ ...x, backgroundId: re(x.backgroundId) })),
+    ...(p.takes ? { takes: p.takes.map((t) => ({ ...t, photoId: re(t.photoId) })) } : {}),
+    ...(p.sceneContinuity ? { sceneContinuity: Object.fromEntries(Object.entries(p.sceneContinuity).map(([k, c]) => [k, { ...c, ...(c.photoIds ? { photoIds: c.photoIds.map((x) => re(x)!) } : {}) }])) } : {}),
     characters: (p.characters ?? []).map((c) => ({ ...c, portraitId: re(c.portraitId), continuity: c.continuity.map((x) => ({ ...x, imageId: re(x.imageId)! })) })),
     pressKit: p.pressKit && { ...p.pressKit, posterId: re(p.pressKit.posterId), stills: p.pressKit.stills.map((x) => re(x)!), photos: p.pressKit.photos && Object.fromEntries(Object.entries(p.pressKit.photos).map(([k, v]) => [k, re(v)!])), laurels: p.pressKit.laurels?.map((l) => ({ ...l, imageId: re(l.imageId), darkImageId: re(l.darkImageId) })) },
     socialPosts: p.socialPosts?.map((x) => ({ ...x, mediaIds: x.mediaIds.map((m) => re(m)!) })),

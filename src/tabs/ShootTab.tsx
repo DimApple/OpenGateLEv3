@@ -55,8 +55,42 @@ export function ShootTab() {
   type Fmt = { label: string; run: () => void; title?: string };
   type Row = { title: string; desc: string; formats: Fmt[]; extra?: JSX.Element; empty?: string | false };
   const noDays = !days.length && 'Put scenes on shoot days in the Stripboard first';
+  const openScripty = () => window.dispatchEvent(new CustomEvent('opengate:goto', { detail: 'scripty' }));
+  const scriptyLog = async (kind: 'pdf' | 'csv' | 'circled') => {
+    const d = getDerived();
+    const proj = latest();
+    if (kind === 'pdf') {
+      const { scriptyLogPdf } = await import('../pdf/scriptyPdf');
+      download(`${name} - editors take log.pdf`, scriptyLogPdf(proj, d, { includeContinuity: true }).output('blob'));
+    } else {
+      const { takeLogCsv } = await import('../schedule/scripty');
+      download(`${name} - ${kind === 'circled' ? 'circled takes' : 'take log'}.csv`, takeLogCsv(proj, d, { circledOnly: kind === 'circled' }), 'text/csv');
+    }
+  };
+  const dprPdf = async () => {
+    const targetDay = sidesDay === 'all' ? days[0] : days.find((x) => x.day.id === sidesDay);
+    if (!targetDay) return;
+    const { dailyProgressPdf } = await import('../pdf/scriptyPdf');
+    download(`${name} - DPR day ${targetDay.number}.pdf`, dailyProgressPdf(latest(), getDerived(), targetDay.day.id).output('blob'));
+  };
+  const hasTakes = !!(p.takes?.length);
   const groups: { name: string; rows: Row[] }[] = [
     { name: 'On set', rows: [
+      { title: 'Take Logger & Scripty', desc: 'On-set slate/take log, continuity notes, and Editor’s Daily Continuity & Take Log.',
+        formats: [
+          { label: 'Open →', run: openScripty },
+          ...(hasTakes ? [
+            { label: 'PDF', run: run(() => scriptyLog('pdf')) },
+            { label: 'CSV', run: run(() => scriptyLog('csv')) },
+            { label: 'Circled CSV', run: run(() => scriptyLog('circled')) },
+          ] : []),
+        ] },
+      { title: 'Daily Progress Report (DPR)', desc: 'Actual call/wrap times, pages & setups progress grid, digital media roll backup status, and delays.',
+        empty: noDays,
+        formats: [
+          { label: 'Open →', run: openScripty },
+          { label: 'PDF', run: run(dprPdf) },
+        ] },
       { title: 'Call sheets', desc: 'One per shoot day, filled from the day’s strips, cast, crew and locations. Edit, then download or send.', formats: [{ label: 'Open →', run: () => setView('callsheets') }], empty: noDays },
       {
         title: 'Script sides', desc: 'The pages with each day’s scenes, other scenes crossed out.', empty: noDays,

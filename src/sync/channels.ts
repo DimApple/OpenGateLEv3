@@ -89,7 +89,7 @@ export const TAB_ACCESS: TabAccess[] = [
   { id: 'settings', label: 'Project settings', section: 'Settings', channels: ['settings'] },
 ];
 /** App tabs that show another tab's data (they follow its access). */
-export const TAB_FOLLOWS: Record<string, string> = { setup: 'settings', dood: 'stripboard', sides: 'stripboard', expenses: 'budget', licenses: 'budget', paperwork: 'budget', funding: 'budget', festivals: 'release', presskit: 'release', social: 'release', distribution: 'release', reports: 'stripboard' };
+export const TAB_FOLLOWS: Record<string, string> = { setup: 'settings', dood: 'stripboard', sides: 'stripboard', scripty: 'callsheets', expenses: 'budget', licenses: 'budget', paperwork: 'budget', funding: 'budget', festivals: 'release', presskit: 'release', social: 'release', distribution: 'release', reports: 'stripboard' };
 
 /** Tagging, shot marks and storyboards add highlights to the script, so these tabs may write marks to it. */
 export const MARKS_TABS = ['breakdown', 'shots', 'storyboard'];
@@ -150,7 +150,7 @@ const KEY_CHANNEL: Record<string, Channel> = {
   elements: 'breakdown', sceneMeta: 'breakdown', categories: 'breakdown', schedule: 'breakdown',
   contacts: 'plan', tasks: 'plan', events: 'plan', cast: 'plan', crew: 'plan',
   shots: 'visualize', gear: 'visualize', plans: 'visualize', sets: 'visualize', characterColors: 'visualize', storyboard: 'visualize', storyboardSettings: 'visualize', boards: 'visualize',
-  callSheets: 'shoot', locations: 'shoot',
+  callSheets: 'shoot', locations: 'shoot', dailyReports: 'shoot', takes: 'shoot', sceneContinuity: 'shoot', scriptSupervisor: 'shoot',
   // Rooms shared before Release keep its data with Plan.
   festivals: 'plan', pressKit: 'plan', socialPosts: 'plan', deliverables: 'plan', outlets: 'plan',
   budget: 'budget',
@@ -164,7 +164,7 @@ const KEY_CHANNEL_V2: Record<string, Channel> = {
   elements: 'breakdown', sceneMeta: 'breakdown', categories: 'breakdown', schedule: 'schedule',
   contacts: 'contacts', cast: 'contacts', crew: 'contacts', events: 'calendar', tasks: 'tasks',
   storyboard: 'storyboard', storyboardSettings: 'storyboard', boards: 'boards', shots: 'shots', plans: 'designer', sets: 'designer', characterColors: 'designer', gear: 'gear',
-  callSheets: 'callsheets', locations: 'locations',
+  callSheets: 'callsheets', locations: 'locations', dailyReports: 'callsheets', takes: 'callsheets', sceneContinuity: 'callsheets', scriptSupervisor: 'callsheets',
   festivals: 'release', pressKit: 'release', socialPosts: 'release', deliverables: 'release', outlets: 'release',
   budget: 'budget',
 };
@@ -174,8 +174,8 @@ export function channelOf(key: string, f: RoomFormat = format): Channel {
   return (f === 2 ? KEY_CHANNEL_V2 : KEY_CHANNEL)[key] ?? 'settings';
 }
 
-const COLLECTIONS = new Set(['drafts', 'sceneVariants', 'characters', 'relationships', 'gear', 'plans', 'sets', 'categories', 'elements', 'cast', 'locations', 'crew', 'shots', 'events', 'storyboard', 'contacts', 'tasks', 'docs', 'avScripts', 'festivals', 'socialPosts', 'deliverables', 'outlets']);
-const RECORDS = new Set(['sceneMeta', 'callSheets', 'characterMap', 'characterColors']);
+const COLLECTIONS = new Set(['drafts', 'sceneVariants', 'characters', 'relationships', 'gear', 'plans', 'sets', 'categories', 'elements', 'cast', 'locations', 'crew', 'shots', 'events', 'storyboard', 'contacts', 'tasks', 'docs', 'avScripts', 'festivals', 'socialPosts', 'deliverables', 'outlets', 'takes']);
+const RECORDS = new Set(['sceneMeta', 'callSheets', 'characterMap', 'characterColors', 'sceneContinuity', 'dailyReports']);
 const BUDGET_LISTS = ['accounts', 'lines', 'fringes', 'scenarios', 'expenses', 'licenses', 'paperwork', 'clearances', 'timecards', 'agreements', 'fundingSources', 'festivals', 'festivalCosts'];
 
 /** Which project field an entry key belongs to. */
@@ -281,7 +281,7 @@ export function describeEntry(entryKey: string, value: unknown): string {
     sceneNumbersLocked: 'Scene numbering', elements: 'Breakdown elements', sceneMeta: 'Scene details', categories: 'Breakdown tags',
     schedule: entryKey.startsWith('schedule.days') ? 'Stripboard day' : 'Schedule settings', contacts: 'Contacts', tasks: 'Tasks', events: 'Calendar events',
     cast: 'Cast', crew: 'Crew', shots: 'Shots', storyboard: 'Storyboard frames', storyboardSettings: 'Storyboard layout', boards: entryKey.startsWith('boardItems') ? 'Board item' : 'Boards',
-    callSheets: 'Call sheets', locations: 'Locations', createdAt: 'Project info', characters: 'Characters', drafts: 'Script drafts', revision: 'Script revisions', sceneVariants: 'Scene variants', sceneVariantActive: 'Scene variants', autoDrafts: 'Draft settings', structure: 'Story structure', writingPlan: 'Writing to a budget', festivals: 'Festivals', pressKit: 'Press kit', socialPosts: 'Social posts', deliverables: 'Deliverables', outlets: 'Distribution', bible: 'Story Bible', credits: 'End credits', relationships: 'Relationships', characterMap: 'Relationship map', characterOptions: 'Character builder settings', gear: 'Gear', plans: 'Shot designer plans', characterColors: 'Character colours',
+    callSheets: 'Call sheets', locations: 'Locations', dailyReports: 'Daily production reports', takes: 'Logged takes', sceneContinuity: 'Scene continuity notes', scriptSupervisor: 'Script Supervisor', createdAt: 'Project info', characters: 'Characters', drafts: 'Script drafts', revision: 'Script revisions', sceneVariants: 'Scene variants', sceneVariantActive: 'Scene variants', autoDrafts: 'Draft settings', structure: 'Story structure', writingPlan: 'Writing to a budget', festivals: 'Festivals', pressKit: 'Press kit', socialPosts: 'Social posts', deliverables: 'Deliverables', outlets: 'Distribution', bible: 'Story Bible', credits: 'End credits', relationships: 'Relationships', characterMap: 'Relationship map', characterOptions: 'Character builder settings', gear: 'Gear', plans: 'Shot designer plans', characterColors: 'Character colours',
     budget: entryKey.startsWith('budget.lines') ? 'Budget line' : entryKey.startsWith('budget.expenses') ? 'Expense' : entryKey.startsWith('budget.accounts') ? 'Budget account'
       : entryKey.startsWith('budget.scenarios') ? 'Budget scenario' : entryKey.startsWith('budget.fringes') ? 'Fringe' : 'Budget settings',
   };

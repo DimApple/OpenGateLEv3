@@ -17,7 +17,7 @@ export const HERO = [
 export const TOOL_GROUPS: { label: string; tabs: string[] }[] = [
   { label: 'Story', tabs: ['characters', 'bible', 'av', 'boards'] },
   { label: 'Prep', tabs: ['breakdown', 'stripboard', 'dood', 'locations', 'contacts', 'calendar', 'tasks'] },
-  { label: 'Shoot', tabs: ['callsheets', 'sides', 'paperwork', 'gear'] },
+  { label: 'Shoot', tabs: ['scripty', 'callsheets', 'sides', 'paperwork', 'gear'] },
   { label: 'Money & release', tabs: ['budget', 'funding', 'expenses', 'licenses', 'festivals', 'presskit', 'social', 'distribution'] },
 ];
 export const FOOTER_TABS = ['reference', 'setup'];

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.30
+
+- **Take Logger & Scripty Paperwork (schema v14):**
+  - Added a dedicated **Take Logger & Scripty** workspace under **More → Shoot** (`ScriptyTab.tsx`) with three on-set sub-views:
+    - **Take Logger:** Day/All scenes rail, live slate & clapperboard console (auto-incrementing camera/sound rolls, clip codes, sound files, and next slate letters skipping `I`/`O`; skips sound file bumps on `MOS` takes), built-in stopwatch with `Space` start/stop shortcut, one-tap quick note chips, reference photo attachment, verdict buttons (**Print / Circle**, **Good**, **Hold**, **NG**, **FS**, **Inc**, **Alt**, **Pick-Up**), day summary bar, and inline-editable take log table.
+    - **Continuity & Facing Pages:** Per-scene wardrobe, hair & makeup, props, set dressing, lighting/time, action/matching, eyeline/screen direction, and script/line changes fields, plus a reference photo grid and **Facing Page PDF** export with embedded reference images.
+    - **Daily Progress Report (DPR):** Full on-set DPR UI with live progress grid (scheduled vs. shot scenes, pages, setups, minutes), 9 actual production timestamps with one-tap `Now` stamps, scene status checkboxes synced directly to Stripboard `SceneStrip.completed`, digital media / roll tracking with **Fill from today's Take Log**, extras/background count, and production notes.
+  - Added PDF & NLE exports accessible from Scripty, **Deliver → On set**, and **Export everything** ZIPs: landscape **Editor's Daily Continuity & Take Log PDF**, portrait **Daily Progress Report (DPR) PDF**, portrait **Scene Continuity & Facing Page PDF**, **Take Log CSV**, and **NLE Markers CSV** (DaVinci Resolve / Premiere / Avid) (`src/schedule/scripty.ts`, `src/pdf/scriptyPdf.ts`; `src/scripty.test.ts`).
+  - Wired `takes`, `sceneContinuity`, and `scriptSupervisor` into schema v14 migration, `.opengate` media bundling/remapping, scene-deletion safety guards, live collaboration sync channels, and the sample production (Day 2 / Scene 17).
+
 ## Levi Edition 1.1.0-alpha.29
 
 - **Screenplay paste keeps the line type you're on:** pasting plain text, text from other apps (Google Docs, Word, web pages), or part of a single copied line no longer turns the line into a Scene Heading — it takes the type of the line the cursor is on (multi-line pastes become lines of that type). Copying several whole lines inside Open Gate still keeps each line's own type (`src/script/paste.ts`, `ScriptEditor.tsx`; `src/scriptPaste.test.ts`).

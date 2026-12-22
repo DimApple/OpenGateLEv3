@@ -208,6 +208,36 @@ export const ITEMS: FolderItem[] = [
       return out;
     },
   },
+  {
+    id: 'scripty-log-pdf', label: "Editor's take log PDF", group: 'callsheets', folder: 'CALL_SHEETS', tabs: ['callsheets'],
+    empty: (p) => (p.takes?.length ? undefined : 'No takes logged yet'),
+    build: async ({ p, d }) => {
+      const { scriptyLogPdf } = await import('../../pdf/scriptyPdf');
+      return [file("Editor's take log.pdf", pdfOf(scriptyLogPdf(p, d, { includeContinuity: true })))];
+    },
+  },
+  {
+    id: 'scripty-log-csv', label: "Editor's take log CSV", group: 'callsheets', folder: 'CALL_SHEETS', tabs: ['callsheets'],
+    empty: (p) => (p.takes?.length ? undefined : 'No takes logged yet'),
+    build: async ({ p, d }) => {
+      const { takeLogCsv } = await import('../../schedule/scripty');
+      return [file("Editor's take log.csv", takeLogCsv(p, d))];
+    },
+  },
+  {
+    id: 'daily-progress-pdf', label: 'Daily progress reports PDF', group: 'callsheets', folder: 'CALL_SHEETS', tabs: ['callsheets'],
+    empty: (p) => (Object.keys(p.dailyReports ?? {}).length ? undefined : 'No daily progress reports yet'),
+    build: async (c) => {
+      const { dailyProgressPdf } = await import('../../pdf/scriptyPdf');
+      const out: FolderFile[] = [];
+      for (const { day, number } of shootDays(c.p)) {
+        if (!c.p.dailyReports?.[day.id]) continue;
+        out.push(file(`DPR Day ${String(number).padStart(2, '0')} - ${day.date}.pdf`, pdfOf(dailyProgressPdf(c.p, c.d, day.id))));
+        await c.tick();
+      }
+      return out;
+    },
+  },
 
   {
     id: 'contacts', label: 'Contacts (CSV and .vcf)', group: 'contacts', folder: 'CONTACTS', tabs: ['contacts'], empty: (p) => (contactRows(p).length ? undefined : 'No contacts yet'),
