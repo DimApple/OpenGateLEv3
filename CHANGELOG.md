@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## Levi Edition 1.1.0-alpha.33
 
+- **Homepage & site-wide New look restyle:** Added a **New look (preview)** toggle right on the homepage sidebar and extended the pure black, white, and grey monochrome aesthetic across Home, Script, Shots, Shoot, Office, Deliver, Settings, modals, menus, and toasts (still off by default).
+- **Shot List header & Subject column fix:** Removed the sticky empty header patch covering **Subject** / **Dur.**, aligned all headings with their columns across both looks at 1200–1920px wide, and expanded **Subject** automatically when **Description** is empty.
 - **New look (preview), off by default:** View → New look (preview). Black, five words across the top (Script, Shots, Shoot, Office, Deliver), and a picture-first Shots screen. The current layout is unchanged while it's off.
 - **Expenses is back** (Office → Money → Expenses, and a link under Spent on the Budget). alpha.32 removed the only screen that could log spending, so Spent and Left could no longer change.
 
