@@ -112,16 +112,16 @@ export function lensText(typed: string, options: string[]): string {
 }
 
 /** A lens: type any focal length, or pick a common one from the arrow. Stored as text ("35mm"). */
-export function LensInput({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
+export function LensInput({ value, options, onChange, placeholder = '—', disabled, className = '' }: { value: string; options: string[]; onChange: (v: string, picked: boolean) => void; placeholder?: string; disabled?: boolean; className?: string }) {
   const [draft, setDraft] = useState<string | null>(null); // what you're typing; the tidy version is what's saved
   return (
-    <span className="lens-in">
-      <input value={draft ?? value} placeholder="—" aria-label="Lens" title="Type a focal length, like 35" autoComplete="off" spellCheck={false}
+    <span className={`lens-in ${className}`}>
+      <input value={draft ?? value} placeholder={placeholder} disabled={disabled} size={Math.max(4, (draft ?? value).length)} aria-label="Lens" title="Type a focal length, like 35" autoComplete="off" spellCheck={false}
         onFocus={(e) => { const box = e.target; requestAnimationFrame(() => box.select()); }}
-        onChange={(e) => { setDraft(e.target.value); onChange(lensText(e.target.value, options)); }}
+        onChange={(e) => { setDraft(e.target.value); onChange(lensText(e.target.value, options), false); }}
         onBlur={() => setDraft(null)}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-      <select value={options.includes(value) ? value : ''} aria-label="Common lenses" title="Common lenses" tabIndex={-1} onChange={(e) => { setDraft(null); onChange(e.target.value); }}>
+      <select value={options.includes(value) ? value : ''} aria-label="Common lenses" title="Common lenses" disabled={disabled} tabIndex={-1} onChange={(e) => { setDraft(null); onChange(e.target.value, true); }}>
         <option value="">—</option>
         {options.map((o) => <option key={o} value={o}>{o}</option>)}
       </select>

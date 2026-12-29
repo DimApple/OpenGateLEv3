@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../components/common';
+import { LensInput } from '../components/NumberInput';
 import { deletedToast } from '../components/deleted';
 import { LENSES, MOVES, SHOT_TYPES } from '../model/defaults';
 import { newId } from '../model/ids';
@@ -183,7 +184,7 @@ export function FilmShots({ jump }: { jump?: { sceneId: string } }) {
           </div>
           <div className="film-facts">
             <Pick label="Shot size" empty="Size" value={panel.shot.shotType} options={SHOT_TYPES.map((t) => [t.code, t.label])} disabled={!canShots} onPick={(v) => setShot({ shotType: v }, 'Shot size')} />
-            <Pick label="Lens" empty="Lens" value={panel.shot.lens} options={LENSES.map((v) => [v, v])} disabled={!canShots} onPick={(v) => setShot({ lens: v }, 'Lens')} />
+            <LensInput className="film-lens" placeholder="Lens" value={panel.shot.lens} options={LENSES} disabled={!canShots} onChange={(v, picked) => setShot({ lens: v }, picked ? 'Lens' : null)} />
             <Pick label="Camera move" empty="Move" value={panel.shot.move} options={MOVES.map((v) => [v, v])} disabled={!canShots} onPick={(v) => setShot({ move: v }, 'Camera move')} />
             {canBoard && hasPicture(panel.frame) && <>
               <button type="button" className="film-text-btn" onClick={() => file.current?.click()}>Replace picture</button>

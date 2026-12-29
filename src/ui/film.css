@@ -88,6 +88,11 @@
 .film-look .film-name { flex: 1; min-width: 0; }
 .film-look .film-facts { display: flex; flex-wrap: wrap; align-items: center; }
 .film-look .film-pick { min-height: 44px; max-width: 190px; field-sizing: content; padding: 0 4px; margin-right: 10px; border: 0; background: none; color: var(--muted); font-size: 16px; font-weight: 500; }
+.film-look .film-lens { width: auto; margin-right: 10px; }
+.film-look .film-lens > input { width: auto; min-height: 44px; padding: 0 24px 0 4px; border: 0; background: none; color: var(--muted); font-size: 16px; font-weight: 500; }
+.film-look .film-lens > input::placeholder { color: var(--muted); opacity: 1; }
+.film-look .film-lens > select { width: 28px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E"); background-size: 10px; background-position: center; }
+.film-look .film-lens > input:is(:hover, :focus):not(:disabled) { color: var(--text); }
 .film-look .film-strip { flex: 1.6 1 460px; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 4px; }
 .film-look .film-thumb { flex: none; height: 86px; aspect-ratio: var(--ratio); padding: 0; border: 0; border-radius: 4px; overflow: hidden; opacity: .5; background: none; }
 .film-look .film-thumb:hover { opacity: .8; }

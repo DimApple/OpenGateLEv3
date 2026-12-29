@@ -166,6 +166,16 @@ describe('lens box', () => {
     expect(['35', '32 MM', '27.5', '24-70', 'zoom', '50mm macro', ' ', '75mm'].map((t) => lensText(t, LENSES)))
       .toEqual(['35mm', '32mm', '27.5mm', '24-70mm', 'Zoom', '50mm macro', '', '75mm']);
   });
+  it('takes a typed focal length in Shots > Picture', async () => {
+    const p = newProject('Film');
+    p.shots = [blankShot(null, 0, '1A')];
+    useStore.setState({ project: p });
+    const host = await render(<FilmShots />);
+    const box = host.querySelector<HTMLInputElement>('.film-facts input[aria-label=Lens]')!;
+    await act(async () => { box.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box, '32'); box.dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => { box.blur(); });
+    expect([useStore.getState().project!.shots[0].lens, box.value]).toEqual(['32mm', '32mm']);
+  });
   it('takes a typed focal length in the shot list, and still offers the common ones', async () => {
     const p = newProject('Film');
     p.shots = [{ ...blankShot(null, 0, '1'), lens: '50mm' }];

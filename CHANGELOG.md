@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Shots → Picture: type any focal length**, the same way as in the shot list.
+
 ## Levi Edition 1.1.0-alpha.39
 
 - **Shot list: type any focal length.** Click the lens, type 32, and it saves as 32mm. Ranges (24-70) and names (50mm macro) work too, and the arrow still lists the common lenses.
