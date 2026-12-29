@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Levi Edition 1.1.0-alpha.37
 
 - **New logo: OGLE.** On Home, in the top bar, in the browser tab and as the app icon, in both looks. Black on light, white on dark. The app's name in text and in files hasn't changed.
 
