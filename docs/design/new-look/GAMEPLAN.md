@@ -1,6 +1,6 @@
 # New look: game plan
 
-Checked against `main` at `5f26f20` (1.1.0-alpha.33) on 2026-12-29; status updated at alpha.38. The code wins if it has moved since.
+Checked against `main` at `5f26f20` (1.1.0-alpha.33) on 2026-12-29; status updated at alpha.39. The code wins if it has moved since.
 
 ## Rules for every session
 
