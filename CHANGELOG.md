@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Levi Edition 1.1.0-alpha.34
 
 - **New look: light and dark.** Light, Dark and System now all work in the new look (View menu, Home, Settings → Appearance). Light is white with black type; stripboard colours, pictures and paper are the same in both. Turning the new look on or off no longer changes your mode.
 - **New look: both switches now do the same thing.** The button on Home used to leave light-mode colours running under the black theme, which could hide text (white on white on a button in Office → Documents).

@@ -1,6 +1,6 @@
 # New look: game plan
 
-Checked against `main` at `5f26f20` (1.1.0-alpha.33) on 2026-12-29. The code wins if it has moved since.
+Checked against `main` at `5f26f20` (1.1.0-alpha.33) on 2026-12-29; status updated at alpha.34. The code wins if it has moved since.
 
 ## Rules for every session
 
@@ -29,6 +29,8 @@ These are the owner's decisions from 2026-12-29. **Inside `.film-look` only**, t
 | Shot List header | Done. Headings line up and no Subject is cut at 1200, 1440 and 1920 wide |
 | Home restyle | Colours done. Layout is still the old one |
 | Shoot, Budget, Script | Recoloured only. Still the old layouts |
+| Session 1: rules, Home switch, audit | Done, in alpha.34. What's still wrong is at the end of `docs/KNOWN_ISSUES.md` |
+| Light, dark and system modes | Done, in alpha.34. Not yet tried on a real iPad |
 
 ## Session 1. Clean up the ground
 
