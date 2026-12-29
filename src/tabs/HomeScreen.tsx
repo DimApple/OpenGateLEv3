@@ -14,6 +14,7 @@ import { askConfirm, DialogHost } from '../components/dialogs';
 import { migrate } from '../store/migrate';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useLook } from '../ui/look';
+import { usePhone } from '../ui/responsive';
 import { Logo } from '../components/Logo';
 import { WorkspaceIcon } from '../ui/WorkspaceIcon';
 import { ToolbarIcon } from '../ui/ToolbarIcon';
@@ -38,6 +39,7 @@ const Benefit = ({ title, children }: { title: string; children: string }) => <d
 
 export function HomeScreen() {
   const { film } = useLook();
+  const phone = usePhone();
   const [projects, setProjects] = useState<{ id: string; title: string; updatedAt: string }[]>([]);
   const [importing, setImporting] = useState(false);
   const [section, setSection] = useState<Section>('app');
@@ -118,7 +120,7 @@ export function HomeScreen() {
   return (
     <div className={`home ui2-home${film ? ' film-look' : ''}`} ref={page}>
       <aside className="home-side">
-        <Logo className="home-logo" />
+        <Logo small={phone} className="home-logo" />
         <div className="home-side-theme">
           <ThemeToggle />
         </div>

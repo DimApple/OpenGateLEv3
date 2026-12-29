@@ -100,7 +100,7 @@ function Drawer({ sections, allSections, tab, onPick, onClose, onImport }: { sec
       <nav className="drawer" aria-label="Sections">
         <button className="drawer-home" onClick={() => { onClose(); void goHome(); }}>← Home</button>
         <div className="drawer-head">
-          <Logo className="topbar-logo" />
+          <Logo small className="topbar-logo" />
           <input className="project-title" value={title} aria-label="Project title" onChange={(e) => update((d) => { d.title = e.target.value; }, null)} />
           <button className="icon-btn" aria-label="Close menu" onClick={onClose}>✕</button>
         </div>

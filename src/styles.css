@@ -840,11 +840,11 @@ a.home-get-link:hover { background: var(--accent-2); color: var(--accent-text); 
 .credits a { color: var(--accent); }
 .seg button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); position: relative; z-index: 1; }
 
-/* ---- Open Gate logo ---- */
+/* ---- OGLE logo ---- */
 :root { --logo: var(--text); }
 .og-logo { display: inline-block; color: var(--logo); line-height: 0; }
 .og-logo svg { width: 100%; height: auto; display: block; }
-.og-logo.topbar-logo { width: 46px; }
+.og-logo.topbar-logo { width: 82px; }
 .og-logo.home-logo { width: 170px; max-width: 100%; align-self: center; }
 .project-menu .logo { padding: 3px 6px; display: flex; align-items: center; }
 .logo-preview { border: 1px solid var(--border); border-radius: 8px; padding: 18px; display: flex; justify-content: center; }
@@ -1674,7 +1674,7 @@ td.nowrap { white-space: nowrap; }
   .topbar .tab { padding: 7px 9px; }
 }
 @media (max-width: 1280px) {
-  .topbar .og-logo.topbar-logo { width: 36px; }
+  .topbar .og-logo.topbar-logo { width: 64px; }
   .topbar .tab { padding: 6px 7px; font-size: 13.5px; }
   .topbar-right { gap: 6px; }
 }
@@ -1688,7 +1688,7 @@ td.nowrap { white-space: nowrap; }
   .tab .tab-full { display: none; }
   .tab .tab-short { display: inline; }
   .topbar { gap: 6px; padding: 6px 8px; }
-  .topbar .og-logo.topbar-logo { width: 30px; }
+  .topbar .og-logo.topbar-logo { width: 54px; }
 }
 
 /* Hide the side panel (desktop and iPad; phones use the panel sheets) */
@@ -2442,7 +2442,7 @@ table.cards-on-phone .num-in { width: 100%; }
 @media (max-width: 760px) {
   .home { display: block; overflow: auto; }
   .home-side { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 12px; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); overflow: visible; }
-  .og-logo.home-logo { width: 72px; }
+  .og-logo.home-logo { width: 104px; }
   .home-side-theme { justify-self: end; align-self: center; }
   .home-nav { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
   .home-nav button { flex: 1 1 auto; justify-content: center; text-align: center; padding: 6px 8px; }

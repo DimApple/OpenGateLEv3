@@ -74,7 +74,7 @@ export function ProjectMenu({ tab, view }: { tab?: string; view?: ViewControls }
 
   return (
     <div className="project-menu" ref={ref}>
-      <button className="logo" onClick={() => void goHome()} aria-label="Home" title="Home (saves this project first)"><Logo className="topbar-logo" /></button>
+      <button className="logo" onClick={() => void goHome()} aria-label="Home" title="Home (saves this project first)"><Logo small className="topbar-logo" /></button>
       <input className="project-title" value={title} onChange={(e) => update((d) => { d.title = e.target.value; }, null)} aria-label="Project title" />
       <nav className="menu-row" aria-label="Menus">
         {MENUS.map((m) => (
