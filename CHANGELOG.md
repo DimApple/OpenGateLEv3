@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Expenses is back** (Office → Money → Expenses, and a link under Spent on the Budget). alpha.32 removed the only screen that could log spending, so Spent and Left could no longer change.
+
 ## Levi Edition 1.1.0-alpha.32
 
 - **Lean 14-screen indie studio layout (Option 3):** Streamlined OpenGateLE from 32 screens down to 14 focused filmmaking screens while keeping existing `.opengate` project files 100% backward-compatible (old saved tabs redirect cleanly and no project data is dropped):

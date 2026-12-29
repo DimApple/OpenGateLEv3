@@ -7,7 +7,7 @@ export const workspaces = [
   { tab: 'reports', label: 'Deliver' },
 ] as const;
 
-export const officeTabs = ['docs', 'paperwork', 'locations', 'gear', 'budget'] as const;
+export const officeTabs = ['docs', 'paperwork', 'locations', 'gear', 'budget', 'expenses'] as const;
 export function isOfficeTab(tab: string): boolean { return officeTabs.some((id) => id === tab); }
 
 /** Preserve explicit collaboration access restrictions, not production-stage filters. */

@@ -46,6 +46,7 @@ import { saveToFile, loadFileState, useFile, flushFileSave, reconnectFile, fileA
 
 const DocsTab = lazy(() => import('./tabs/DocsTab').then((m) => ({ default: m.DocsTab })));
 const BudgetTab = lazy(() => import('./tabs/budget/BudgetTab').then((m) => ({ default: m.BudgetTab })));
+const ExpensesTab = lazy(() => import('./tabs/budget/ExpensesTab').then((m) => ({ default: m.ExpensesTab })));
 const PaperworkTab = lazy(() => import('./tabs/budget/PaperworkTab').then((m) => ({ default: m.PaperworkTab })));
 const OfficeNavigation = lazy(() => import('./office/OfficeNavigation'));
 const PlanWorkspace = lazy(() => import('./tabs/PlanWorkspace').then(({ PlanWorkspace }) => ({ default: PlanWorkspace })));
@@ -58,7 +59,7 @@ export type TabId =
   | 'screenplay'
   | 'breakdown' | 'shots' | 'stripboard'
   | 'storyboard' | 'designer'
-  | 'docs' | 'paperwork' | 'locations' | 'gear' | 'budget'
+  | 'docs' | 'paperwork' | 'locations' | 'gear' | 'budget' | 'expenses'
   | 'scripty' | 'callsheets' | 'sides'
   | 'reports'
   | 'setup';
@@ -83,6 +84,7 @@ export const SECTIONS: { id: SectionId; label: string; tabs: { id: TabId; label:
     { id: 'locations', label: 'Locations', hint: 'Locations, contacts, permits and photos' },
     { id: 'gear', label: 'Gear', hint: 'Gear manifest: own, rent, borrow or buy — rentals become budget lines' },
     { id: 'budget', label: 'Budget', hint: 'Top sheet, accounts, targets, actuals and versions' },
+    { id: 'expenses', label: 'Expenses', hint: 'Receipts and spending, logged against the budget' },
   ] },
   { id: 'shoot', label: 'Shoot', tabs: [
     { id: 'scripty', label: 'Take Logger', hint: 'Log takes by scene, shot, take, sync/MOS audio, notes, and Good/Bad/Circle — plus continuity & Daily Report' },
@@ -108,7 +110,6 @@ const LEGACY: Record<string, TabId> = {
   shoot: 'callsheets',
   setup: 'setup',
   contacts: 'paperwork',
-  expenses: 'budget',
   funding: 'budget',
   licenses: 'budget',
   dood: 'stripboard',
@@ -394,9 +395,10 @@ export function App() {
         {tab === 'breakdown' && <BreakdownTab />}
         {tab === 'stripboard' && <ScheduleTab />}
         {tab === 'sides' && <SidesView />}
-        {['budget', 'gear'].includes(tab) && <BudgetCapBar />}
+        {['budget', 'gear', 'expenses'].includes(tab) && <BudgetCapBar />}
         {['locations', 'paperwork'].includes(tab) && <PlanBudgetSummary />}
         {tab === 'budget' && <BudgetTab />}
+        {tab === 'expenses' && <ExpensesTab />}
         {tab === 'gear' && <GearTab />}
         {tab === 'paperwork' && <PaperworkTab />}
         {leviShell && isPlan && <PlanWorkspace key={project.id} layout={planLayout} focus={focus} onLayout={(layout) => {

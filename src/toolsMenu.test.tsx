@@ -23,7 +23,7 @@ describe('More menu', () => {
     const inMenu = new Set([...TOOL_GROUPS.flatMap((g) => g.tabs), ...FOOTER_TABS, ...HERO.map((h) => h.tab), ...BAR]);
     const all = SECTIONS.flatMap((s) => s.tabs.map((t) => t.id));
     // Office tabs are reached through the Office workspace; everything else must be listed somewhere.
-    const officeTabs = ['docs', 'paperwork', 'locations', 'gear', 'budget'];
+    const officeTabs = ['docs', 'paperwork', 'locations', 'gear', 'budget', 'expenses'];
     expect(all.filter((id) => !inMenu.has(id) && !officeTabs.includes(id))).toEqual([]);
   });
 

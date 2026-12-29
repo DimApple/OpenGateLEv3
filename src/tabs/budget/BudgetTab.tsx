@@ -619,7 +619,7 @@ function PlanView({ view, scenarioId, ro, open, setOpen, showEmpty, setShowEmpty
           {b.targetTotal ? <small className={t.total > b.targetTotal ? 'over' : 'under'}>{t.total > b.targetTotal ? `${$(t.total - b.targetTotal)} over your ${$(b.targetTotal)} target` : `${$(b.targetTotal - t.total)} under your ${$(b.targetTotal)} target`}</small> : null}
         </div>
         <div className="bg2-stat"><span>Spent</span><b>{$(t.actual)}</b>
-          {b.expenses.length > 0 && <small className="muted">{b.expenses.length} logged expense{b.expenses.length === 1 ? '' : 's'}</small>}
+          <button type="button" className="link small" onClick={() => window.dispatchEvent(new CustomEvent('opengate:goto', { detail: 'expenses' }))}>{b.expenses.length ? `${b.expenses.length} expense${b.expenses.length === 1 ? '' : 's'} →` : 'Log an expense →'}</button>
         </div>
         <div className="bg2-stat"><span>Left</span><b className={left < 0 ? 'over' : ''}>{left < 0 ? `${$(-left)} over` : $(left)}</b>
           {(b.fundingSources ?? []).length > 0 && <small className="muted">Still to raise: {$(Math.max(0, t.total - secured))}</small>}

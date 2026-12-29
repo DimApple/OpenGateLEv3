@@ -2,7 +2,7 @@ import type { TabId } from '../App';
 import { useState } from 'react';
 import { ToolbarIcon } from '../ui/ToolbarIcon';
 import { WorkspaceIcon } from '../ui/WorkspaceIcon';
-const groups:{name:string;ids:TabId[]}[]=[{name:'Documents',ids:['docs']},{name:'Production',ids:['paperwork','locations','gear']},{name:'Money',ids:['budget']}];
+const groups:{name:string;ids:TabId[]}[]=[{name:'Documents',ids:['docs']},{name:'Production',ids:['paperwork','locations','gear']},{name:'Money',ids:['budget','expenses']}];
 export default function OfficeNavigation({tabs,active,templates,onSelect,onTemplates}:{tabs:{id:TabId;label:string}[];active:TabId;templates:boolean;onSelect:(id:TabId)=>void;onTemplates:()=>void}){
  // Upright iPad: start folded to icons so the page gets the width.
  const [collapsed,setCollapsed]=useState(()=>typeof window!=='undefined'&&!!window.matchMedia?.('(max-width: 900px)').matches);

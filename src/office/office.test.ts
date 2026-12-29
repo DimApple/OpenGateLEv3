@@ -20,4 +20,7 @@ describe('Office foundation', () => {
     expect(SECTIONS.filter((s) => s.tabs.some((t) => t.id === 'paperwork')).map((s) => s.id)).toEqual(['office']);
     expect(availableWorkspacesFor((tab) => tab !== 'paperwork').some((w) => w.label === 'Office')).toBe(true);
   });
+  it('keeps a way to log spending: Budget shows Spent and Left, so Expenses must be reachable', () => {
+    expect(isOfficeTab('expenses')).toBe(true);
+  });
 });
