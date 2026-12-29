@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Levi Edition 1.1.0-alpha.36
 
 - **Ctrl/Cmd+K is back in the new look**, as a small window over the page: type part of a screen's name and press Enter to go there. Old names work too (Stripboard, Take Logger). Without a keyboard: **View → Go to…**
 

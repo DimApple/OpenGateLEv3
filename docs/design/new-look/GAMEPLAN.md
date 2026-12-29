@@ -1,6 +1,6 @@
 # New look: game plan
 
-Checked against `main` at `5f26f20` (1.1.0-alpha.33) on 2026-12-29; status updated at alpha.35. The code wins if it has moved since.
+Checked against `main` at `5f26f20` (1.1.0-alpha.33) on 2026-12-29; status updated at alpha.36. The code wins if it has moved since.
 
 ## Rules for every session
 
@@ -32,6 +32,7 @@ These are the owner's decisions from 2026-12-29. **Inside `.film-look` only**, t
 | Session 1: rules, Home switch, audit | Done, in alpha.34. What's still wrong is at the end of `docs/KNOWN_ISSUES.md` |
 | New look is the default; Old look in Settings | Done, in alpha.35 |
 | Delete a picture in Shots > Picture | Done, in alpha.35 |
+| Ctrl/Cmd+K pop-up to go to any screen | Done, in alpha.36 |
 | Light, dark and system modes | Done, in alpha.34. Not yet tried on a real iPad |
 
 ## Session 1. Clean up the ground
