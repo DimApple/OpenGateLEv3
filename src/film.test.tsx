@@ -140,13 +140,14 @@ describe('both new look switches', () => {
   };
   afterEach(() => { useTheme.setState({ mode: 'dark' }); applyTheme(); });
 
-  it.each([['Home', fromHome], ['View menu', fromViewMenu]])('%s: from light mode, on goes dark and off stays dark', async (_name, flip) => {
-    useTheme.setState({ mode: 'light' });
+  const both = [['Home', fromHome], ['View menu', fromViewMenu]] as const;
+  it.each(both.flatMap(([name, flip]) => (['light', 'dark'] as const).map((mode) => [name, mode, flip] as const)))('%s: on and off again, %s mode stays as it was', async (_name, mode, flip) => {
+    useTheme.setState({ mode });
     await flip();
-    expect(state()).toEqual({ mode: 'dark', on: true, theme: 'dark', filmLook: 'true' });
+    expect(state()).toEqual({ mode, on: true, theme: mode, filmLook: 'true' });
     act(() => root?.unmount());
     document.body.innerHTML = '';
     await flip();
-    expect(state()).toEqual({ mode: 'dark', on: false, theme: 'dark', filmLook: 'false' });
+    expect(state()).toEqual({ mode, on: false, theme: mode, filmLook: 'false' });
   });
 });

@@ -38,11 +38,10 @@
 
 ## New look: what's still wrong (audit of 1.1.0-alpha.33, 2026-12-29; found, not fixed)
 
-Every screen, plus most pages behind them, opened in the new look with the sample production at 1440x900, 1080x810 and 810x1080 in Chromium. Not checked on a real iPad. Not compared with the old look, so some of the cut-off items probably exist there too.
+Every screen, plus most pages behind them, opened in the new look with the sample production at 1440x900, 1080x810 and 810x1080 in Chromium. The audit was in dark; light was added and checked the same day. Not checked on a real iPad. Not compared with the old look, so some of the cut-off items probably exist there too.
 
-**Broken**
-- **Light mode can still get underneath the new look.** View → Light (also System on a light computer, and Settings → Appearance) works while the new look is on. The "Grid" button in Office → Documents goes white on white again. Anyone who used the Home button in light mode before the fix is already in this state until they turn the new look off and on. Ask the owner: hide those choices in the new look, or keep it dark whatever is picked?
-- Turning the new look off leaves you in dark mode even if you started in light. Both switches do this.
+**Confusing**
+- Colour themes and custom colours in Settings → Appearance do nothing while the new look is on (it's black, white and grey by rule), but they can still be picked.
 
 **Still violet or blue**
 - Links: Deliver ("Get Project Folders"), Settings → Unions & societies and About & help.
@@ -57,7 +56,7 @@ Every screen, plus most pages behind them, opened in the new look with the sampl
 **Hard to read**
 - Stripboard: white on dusk pink (contrast 3.1; 4.5 is the usual minimum). Session 2 covers it. Start times on the other strips are small and grey.
 - Take log: white on the orange Circle button (3.2), and "Bad" in the list (3.4).
-- Storyboard page and Split: "Click to draw" is pale grey on white (2.4).
+- Storyboard page and Split, dark only: "Click to draw" is pale grey on white (2.4).
 - Office on an upright iPad shows icons with no words. Cast & crew, Locations and Gear share one icon; Budget and Expenses share another.
 
 **Cut off**

@@ -6,6 +6,7 @@ Checked against `main` at `5f26f20` (1.1.0-alpha.33) on 2026-12-29. The code win
 
 These are the owner's decisions from 2026-12-29. **Inside `.film-look` only**, they replace the violet, cream, bottom bar and More menu rules in `CLAUDE.md` and `docs/ROADMAP.md`. Outside it, the old rules stand.
 
+- Light, dark and system all work (owner, 2026-12-29). The target pictures show dark; build and check both.
 - Black, white and grey interface. Colour comes only from pictures and stripboard colours, through `stripColor(p, scene)`.
 - Five words across the top: Script, Shots, Shoot, Office, Deliver. No bottom bar, no More menu.
 - Fewer things on screen, bigger, in plain words. If it looks like software for engineers, it's wrong.
@@ -34,7 +35,7 @@ These are the owner's decisions from 2026-12-29. **Inside `.film-look` only**, t
 Small and safe. Do it first.
 
 1. **Update `CLAUDE.md`.** Add the rules above next to the old design and navigation rules, so the two don't fight. "Where we left off" still says alpha.32; bring it to alpha.33. Link to this file.
-2. **Fix the Home switch.** In `src/tabs/HomeScreen.tsx`, "New look (preview)" only sets `filmLook`. The switch in `src/components/ProjectMenu.tsx` also calls `setMode('dark')`. Someone in light mode who uses the Home button gets the new look with the light theme still running underneath. Use one shared function for both, with a test.
+2. **Fix the Home switch.** In `src/tabs/HomeScreen.tsx`, "New look (preview)" only sets `filmLook`. The switch in `src/components/ProjectMenu.tsx` also calls `setMode('dark')`. Someone in light mode who uses the Home button gets the new look with the light theme still running underneath. Use one shared function for both, with a test. *(Done. Later the same day the new look got its own light mode, so neither switch changes the mode any more.)*
 3. **Report, don't fix:** open every screen in the new look and list anything still violet, hard to read, or cut off.
 
 **Done when:** starting in light mode, both switches give the same result.
@@ -96,7 +97,7 @@ There's no approved picture for this one. **Draw it first and get a yes before w
 Ask when the session reaches them. Don't decide them.
 
 1. Ctrl/Cmd+K tool search disappeared with the More menu. Bring it back, or let it go?
-2. The new look is dark only. Is that fine for paperwork in daylight?
+2. ~~The new look is dark only. Is that fine for paperwork in daylight?~~ Answered 2026-12-29: it has light and dark.
 3. When does the new look become the default?
 
 ## Stop there

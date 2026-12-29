@@ -21,7 +21,8 @@ The plan is **`docs/design/new-look/GAMEPLAN.md`**, with target pictures beside 
 - Black, white and grey interface. Colour comes only from pictures and stripboard colours, through `stripColor(p, scene)`.
 - Five words across the top: Script, Shots, Shoot, Office, Deliver (`src/ui/FilmNav.tsx`). No bottom bar, no More menu.
 - Fewer things on screen, bigger, in plain words. If it looks like software for engineers, it's wrong.
-- **Off by default** (`prefs.filmLook`). Every switch goes through `setFilmLook()` in `src/prefs.ts`, which also sets dark mode.
+- **Off by default** (`prefs.filmLook`). Every switch goes through `setFilmLook()` in `src/prefs.ts`.
+- **Light, dark and system all work in the new look** (owner, 2026-12-29). Both colour sets are at the top of `src/ui/film.css`; use the names (`--bg`, `--text`, `--accent`...), never a fixed black or white, except on stripboard cards and paper, which look the same in both. Check new work in both.
 - New styles go in `src/ui/film.css`, under `.film-look` (not `levi.css`).
 - Restyle and rearrange; don't rewrite how anything saves or calculates. No project format changes.
 - Every feature keeps a home. If one doesn't fit, stop and ask.
