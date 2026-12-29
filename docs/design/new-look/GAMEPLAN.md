@@ -10,7 +10,7 @@ These are the owner's decisions from 2026-12-29. **Inside `.film-look` only**, t
 - Black, white and grey interface. Colour comes only from pictures and stripboard colours, through `stripColor(p, scene)`.
 - Five words across the top: Script, Shots, Shoot, Office, Deliver. No bottom bar, no More menu.
 - Fewer things on screen, bigger, in plain words. If it looks like software for engineers, it's wrong.
-- The new look stays **off by default** (`prefs.filmLook`).
+- The new look is **on by default** (owner, 2026-12-29; it was off before). The old look stays available in Settings → Appearance (`prefs.oldLook`) and has to keep working.
 - A real film is in production on this app. No project format changes. No publishing or merging to `main` without the owner's yes.
 - New styles go in `src/ui/film.css`, under `.film-look`.
 - Restyle and rearrange. Don't rewrite how anything saves or calculates.
@@ -100,7 +100,7 @@ Ask when the session reaches them. Don't decide them.
 
 1. Ctrl/Cmd+K tool search disappeared with the More menu. Bring it back, or let it go?
 2. ~~The new look is dark only. Is that fine for paperwork in daylight?~~ Answered 2026-12-29: it has light and dark.
-3. When does the new look become the default?
+3. ~~When does the new look become the default?~~ Answered 2026-12-29: now, with the old look in Settings.
 
 ## Stop there
 

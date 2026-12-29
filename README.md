@@ -193,7 +193,7 @@ Open Gate works on phones and tablets (add it to your home screen from the brows
 
 ## Appearance
 
-Light / dark / system mode, built-in color themes, and custom colors for each mode. **Save as theme…** keeps your colors under a name (double-click to rename, right-click to delete), and **Export / Import themes** moves them to another browser.
+**Settings → Appearance** has light / dark / system mode and a choice of look on computers and tablets: the new look (normal) or the old look. The old look and phones also have built-in color themes, and custom colors for each mode. **Save as theme…** keeps your colors under a name (double-click to rename, right-click to delete), and **Export / Import themes** moves them to another browser.
 
 ## Mood boards and whiteboards
 

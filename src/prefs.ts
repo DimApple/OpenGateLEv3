@@ -17,16 +17,18 @@ export interface Prefs {
   color: string;
   /** Screenplay page size: 0 = fit the window (shrink only), otherwise a zoom factor. */
   scriptZoom: number;
-  /** The new picture-first look (preview). Off = the current Levi layout. */
-  filmLook: boolean;
+  /** Show the old look instead of the new one (Settings → Appearance). */
+  oldLook: boolean;
 }
 
 const KEY = 'opengate.prefs';
-const DEFAULTS: Prefs = { dateStyle: 'auto', clock: '12', weekStart: 0, units: 'ft', textSize: 1, reduceMotion: false, color: '', scriptZoom: 0, filmLook: false };
+const DEFAULTS: Prefs = { dateStyle: 'auto', clock: '12', weekStart: 0, units: 'ft', textSize: 1, reduceMotion: false, color: '', scriptZoom: 0, oldLook: false };
 
 function load(): Prefs {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>;
+    const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs> & { filmLook?: unknown };
+    // The preview's switch. Every saved file says "off" whether or not anyone chose that, so it can't be read as a choice.
+    delete v.filmLook;
     const units = (localStorage.getItem('opengate.units') as Prefs['units'] | null) ?? v.units;
     return { ...DEFAULTS, ...v, ...(units === 'm' || units === 'ft' ? { units } : {}) };
   } catch { return { ...DEFAULTS }; }
@@ -44,9 +46,6 @@ export function setPrefs(patch: Partial<Prefs>) {
   applyPrefs();
 }
 
-/** Turns the new look on or off. Every switch uses this. It leaves light / dark / system alone: the new look has both. */
-export const setFilmLook = (on: boolean) => setPrefs({ filmLook: on });
-
 export const prefs = () => usePrefs.getState();
 
 /** Page-level preferences: text size and reduced motion. */
@@ -56,7 +55,6 @@ export function applyPrefs() {
   const root = document.documentElement;
   root.style.setProperty('--ui-zoom', String(s.textSize));
   root.dataset.reduceMotion = s.reduceMotion ? 'true' : 'false';
-  root.dataset.filmLook = s.filmLook ? 'true' : 'false';
 }
 
 /** Locale for dates: the browser's, or a fixed style. */

@@ -1,5 +1,11 @@
 /*
- * The new look ("picture first"). Loaded last. Everything is scoped to .film-look or /* Dark */
+ * The new look ("picture first"). Loaded last. Everything is scoped to .film-look or to data-film-look on the page,
+ * which useLook() (ui/look.ts) turns on, so the old look (Settings, Appearance) can't change by accident.
+ * Rules: black, white and grey chrome. Colour comes only from pictures and the stripboard colours.
+ * Light and dark: the two blocks below hold both sets of colours. Everything after them uses the names, never a
+ * fixed black or white, except on things that look the same in both (stripboard cards, paper).
+ */
+/* Dark */
 :root[data-film-look="true"],
 :root .app.ui2-shell.film-look,
 :root .home.ui2-home.film-look {
@@ -8,7 +14,7 @@
   --text: #fff; --muted: #a6a6a6; --faint: #808080;
   --accent: #fff; --accent-2: #e5e5e5; --accent-text: #111;
   --accent-soft: rgba(255, 255, 255, .10); --accent-tint: rgba(255, 255, 255, .16); --accent-line: rgba(255, 255, 255, .45);
-  --radius: 8px; --control-radius: 8px;
+  --radius: 8px; --control-radius: 8px; --logo: var(--text);
   background: var(--bg); color: var(--text); color-scheme: dark;
   font-family: Figtree, Inter, system-ui, sans-serif;
 }
@@ -116,11 +122,6 @@
 .home.ui2-home.film-look { background: var(--bg); color: var(--text); }
 .home.ui2-home.film-look .home-side { background: var(--bg); border-right: 1px solid var(--hairline); padding: 28px 20px; gap: 22px; }
 .home.ui2-home.film-look .home-side-theme { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.home.ui2-home.film-look .film-look-toggle {
-  min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px;
-  background: var(--panel-2); color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer;
-}
-.home.ui2-home.film-look .film-look-toggle:hover:not(:disabled) { background: var(--panel-3); color: var(--text); }
 .home.ui2-home.film-look .home-nav { gap: 2px; }
 .home.ui2-home.film-look .home-nav button {
   min-height: 38px; padding: 8px 4px; border: 0; border-radius: 0;

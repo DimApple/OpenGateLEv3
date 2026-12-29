@@ -40,8 +40,9 @@
 
 Every screen, plus most pages behind them, opened in the new look with the sample production at 1440x900, 1080x810 and 810x1080 in Chromium. The audit was in dark; light was added and checked the same day. Not checked on a real iPad. Not compared with the old look, so some of the cut-off items probably exist there too.
 
-**Confusing**
-- Colour themes and custom colours in Settings → Appearance do nothing while the new look is on (it's black, white and grey by rule), but they can still be picked.
+**Missing from the new look**
+- The top bar has no "Save to a file…" button (File → Save does the same), and Ctrl/Cmd+K tool search is gone (question 1 in the game plan).
+- Someone whose share link hides Settings can't reach Old look from inside that project. They can from a project of their own.
 
 **Still violet or blue**
 - Links: Deliver ("Get Project Folders"), Settings → Unions & societies and About & help.

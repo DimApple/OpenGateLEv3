@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { setPrefs } from '../prefs';
+import { useLook } from '../ui/look';
 import { useTheme, DEFAULTS, PRESETS, resolvedMode, exportThemes, samePalettes, type Palette } from '../theme';
 import { Logo } from './Logo';
 import { askConfirm, askText } from './dialogs';
@@ -16,6 +18,7 @@ const FIELDS: { key: keyof Palette; label: string; hint: string }[] = [
 /** Settings → Appearance: Light / Dark / System and custom colors for each mode. */
 export function AppearanceSettings() {
   const t = useTheme();
+  const { film, canChoose } = useLook();
   const [which, setWhich] = useState<'light' | 'dark'>(resolvedMode(t.mode));
   const pal = t[which];
   const fileRef = useRef<HTMLInputElement>(null);
@@ -52,6 +55,12 @@ export function AppearanceSettings() {
     <div className="appearance">
       <h3>Appearance</h3>
       <p className="muted small">Saved in this browser for all your projects.</p>
+      {canChoose && <div className="field"><span>Look</span>
+        <div className="seg" role="group" aria-label="Look">
+          <button className={film ? 'active' : ''} aria-pressed={film} onClick={() => setPrefs({ oldLook: false })}>New look</button>
+          <button className={film ? '' : 'active'} aria-pressed={!film} onClick={() => setPrefs({ oldLook: true })}>Old look</button>
+        </div>
+      </div>}
       <div className="field"><span>Mode</span>
         <div className="seg">
           {(['light', 'dark', 'system'] as const).map((m) => (
@@ -62,6 +71,7 @@ export function AppearanceSettings() {
         </div>
       </div>
 
+      {film ? <p className="muted small">Color themes and custom colors work in the old look. The new look is black and white, so your pictures and strip colors stand out.</p> : <>
       <h4>Color themes</h4>
       <div className="preset-grid">
         {PRESETS.map((pr) => (
@@ -121,6 +131,7 @@ export function AppearanceSettings() {
         <Logo className="preview-logo" />
       </div>
       <button onClick={() => t.setPalettes({}, {})}>Reset all colors</button>
+      </>}
     </div>
   );
 }

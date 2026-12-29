@@ -6,12 +6,12 @@ import { newProject } from './model/defaults';
 import { nextShotNumber, shotTitle, FilmShots } from './tabs/FilmShots';
 import { ShotsTab, blankShot } from './tabs/ShotsTab';
 import { HomeScreen } from './tabs/HomeScreen';
-import { setPrefs, usePrefs } from './prefs';
-import { applyTheme, useTheme } from './theme';
-import { ProjectMenu } from './components/ProjectMenu';
+import { setPrefs } from './prefs';
+import { AppearanceSettings } from './components/AppearanceSettings';
 import { FILM_GROUPS, FilmNav, filmGroups, groupTarget } from './ui/FilmNav';
 import { useStore } from './store/project';
 
+vi.mock('./store/media', async (orig) => ({ ...(await orig<object>()), useMediaUrl: () => null })); // no picture files here
 vi.mock('./store/db', async (orig) => ({ ...(await orig<object>()), listProjects: async () => [] }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -20,7 +20,7 @@ afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
   document.body.innerHTML = '';
-  setPrefs({ filmLook: false });
+  setPrefs({ oldLook: false });
   try { localStorage.removeItem('opengate.prefs'); } catch { /* ignore */ }
 });
 async function render(node: React.ReactNode) {
@@ -102,52 +102,62 @@ describe('shot list table alignment', () => {
   });
 });
 
-describe('homepage new look toggle', () => {
-  it('starts off and toggles film-look class and root data-film-look attribute', async () => {
-    setPrefs({ filmLook: false });
-    const host = await render(<HomeScreen />);
-    const home = host.querySelector('.ui2-home')!;
-    const toggle = host.querySelector<HTMLButtonElement>('.film-look-toggle')!;
-    expect(home.classList.contains('film-look')).toBe(false);
-    expect(document.documentElement.dataset.filmLook).toBe('false');
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
-
-    await act(async () => { toggle.click(); });
-    expect(home.classList.contains('film-look')).toBe(true);
-    expect(document.documentElement.dataset.filmLook).toBe('true');
-    expect(toggle.getAttribute('aria-pressed')).toBe('true');
-
-    await act(async () => { toggle.click(); });
-    expect(home.classList.contains('film-look')).toBe(false);
-    expect(document.documentElement.dataset.filmLook).toBe('false');
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+describe('deleting a picture', () => {
+  it('takes the image, drawing and poses, keeps the shot and its notes, and can be undone', async () => {
+    const p = newProject('Film');
+    p.shots = [blankShot(null, 0, '1A')];
+    const frame = { id: 'f', shotId: p.shots[0].id, order: 0, rev: 0, caption: 'note', imageId: 'i', drawingId: 'd', ghosts: [{ id: 'g', drawingId: 'gd' }], refImageId: 'plan' };
+    p.storyboard = [frame];
+    useStore.setState({ project: p });
+    const host = await render(<FilmShots />);
+    const btn = () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Delete picture');
+    await act(async () => { btn()!.click(); });
+    let now = useStore.getState().project!;
+    expect(now.storyboard).toEqual([{ id: 'f', shotId: frame.shotId, order: 0, rev: 1, caption: 'note', refImageId: 'plan' }]);
+    expect(now.shots).toHaveLength(1);
+    expect(host.textContent).toContain('Add a picture');
+    expect(btn()).toBeUndefined();
+    await act(async () => { [...document.querySelectorAll<HTMLButtonElement>('#toast button')].find((b) => b.textContent === 'Undo')!.click(); });
+    now = useStore.getState().project!;
+    expect(now.storyboard).toEqual([frame]);
   });
 });
 
-describe('both new look switches', () => {
-  const click = (b: HTMLButtonElement) => act(async () => { b.click(); });
-  const fromHome = async () => click((await render(<HomeScreen />)).querySelector<HTMLButtonElement>('.film-look-toggle')!);
-  const fromViewMenu = async () => {
-    useStore.setState({ project: newProject('Film') });
-    const host = await render(<ProjectMenu />);
-    await click([...host.querySelectorAll<HTMLButtonElement>('.menu-btn')].find((b) => b.textContent === 'View')!);
-    await click([...host.querySelectorAll<HTMLButtonElement>('[role=menuitemcheckbox]')].find((b) => b.textContent!.startsWith('New look'))!);
-  };
-  const state = () => {
-    applyTheme();
-    const { theme, filmLook } = document.documentElement.dataset;
-    return { mode: useTheme.getState().mode, on: usePrefs.getState().filmLook, theme, filmLook };
-  };
-  afterEach(() => { useTheme.setState({ mode: 'dark' }); applyTheme(); });
+describe('new look by default', () => {
+  const page = () => document.documentElement.dataset.filmLook;
+  const screen = (width: number, height: number) => vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: [...q.matchAll(/\((min|max)-(width|height): (\d+)px\)/g)].every(([, m, side, n]) => { const v = side === 'width' ? width : height; return m === 'min' ? v >= +n : v <= +n; }) && !/pointer|prefers/.test(q),
+    addEventListener() {}, removeEventListener() {},
+  }));
+  afterEach(() => { vi.unstubAllGlobals(); });
 
-  const both = [['Home', fromHome], ['View menu', fromViewMenu]] as const;
-  it.each(both.flatMap(([name, flip]) => (['light', 'dark'] as const).map((mode) => [name, mode, flip] as const)))('%s: on and off again, %s mode stays as it was', async (_name, mode, flip) => {
-    useTheme.setState({ mode });
-    await flip();
-    expect(state()).toEqual({ mode, on: true, theme: mode, filmLook: 'true' });
-    act(() => root?.unmount());
-    document.body.innerHTML = '';
-    await flip();
-    expect(state()).toEqual({ mode, on: false, theme: mode, filmLook: 'false' });
+  it('is on, and Settings → Appearance goes back to the old look and returns', async () => {
+    const host = await render(<><HomeScreen /><AppearanceSettings /></>);
+    const home = host.querySelector('.ui2-home')!;
+    const pick = (name: string) => act(async () => { [...host.querySelectorAll<HTMLButtonElement>('[aria-label=Look] button')].find((b) => b.textContent === name)!.click(); });
+    const now = () => [home.classList.contains('film-look'), page(), host.textContent!.includes('Midnight blue')];
+    expect(now()).toEqual([true, 'true', false]);
+    await pick('Old look');
+    expect(now()).toEqual([false, 'false', true]);
+    expect(JSON.parse(localStorage.getItem('opengate.prefs')!).oldLook).toBe(true);
+    await pick('New look');
+    expect(now()).toEqual([true, 'true', false]);
+  });
+  it('reaches people whose saved settings say the preview was off, and keeps their other settings', async () => {
+    localStorage.setItem('opengate.prefs', JSON.stringify({ clock: '24', filmLook: false }));
+    vi.resetModules();
+    const fresh = (await import('./prefs')).usePrefs.getState();
+    expect(fresh).toMatchObject({ clock: '24', oldLook: false });
+    expect(fresh).not.toHaveProperty('filmLook');
+    localStorage.setItem('opengate.prefs', JSON.stringify({ oldLook: true }));
+    vi.resetModules();
+    expect((await import('./prefs')).usePrefs.getState().oldLook).toBe(true);
+  });
+  it('leaves phones on their own layout, with no choice of look', async () => {
+    screen(390, 844);
+    const host = await render(<><HomeScreen /><AppearanceSettings /></>);
+    expect(host.querySelector('.film-look')).toBeNull();
+    expect(page()).toBe('false');
+    expect(host.querySelector('[aria-label=Look]')).toBeNull();
   });
 });

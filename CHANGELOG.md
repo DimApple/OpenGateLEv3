@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **The new look is now the normal look**, for everyone, on computers and tablets. To go back: **Settings → Appearance → Old look**. The preview switches on Home and in the View menu are gone. Phones keep their own layout. Color themes and custom colors are kept, and show in Settings when you're in the old look.
+- **Shots → Picture: Delete picture.** Takes away the image, the drawing and its ghost poses. The shot, its notes and its set plan stay, and Undo brings the picture back.
+
 ## Levi Edition 1.1.0-alpha.34
 
 - **New look: light and dark.** Light, Dark and System now all work in the new look (View menu, Home, Settings → Appearance). Light is white with black type; stripboard colours, pictures and paper are the same in both. Turning the new look on or off no longer changes your mode.

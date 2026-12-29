@@ -33,6 +33,7 @@ import { UndoRedo } from './components/EditMenu';
 import { usePhone, useNarrow, useCompactDesktop, useTabletUp } from './ui/responsive';
 import { usePhoneTabs, visibleSections, registerSections } from './ui/phoneTabs';
 import { PhoneTopbar } from './ui/PhoneChrome';
+import { useLook } from './ui/look';
 import { isOfficeTab, officeTabs, workspaces, availableWorkspacesFor, needsShellBack, leviShellFor } from './ui/workspaces';
 import { ToolbarIcon } from './ui/ToolbarIcon';
 import { WorkspaceIcon } from './ui/WorkspaceIcon';
@@ -120,7 +121,7 @@ const LEGACY: Record<string, TabId> = {
 
 export function App() {
   const project = useStore((s) => s.project);
-  const { filmLook } = usePrefs(); // date / clock / week-start preferences re-render everything
+  usePrefs(); // date / clock / week-start preferences re-render everything
   const hiddenSync = useSync((s) => s.hidden);
   const saveState = useStore((s) => s.saveState);
   // Read-only while another tab edits this project: re-render so every screen picks it up.
@@ -129,7 +130,7 @@ export function App() {
   const narrow = useNarrow();
   const tablet = useTabletUp();
   const leviShell = leviShellFor(narrow, tablet);
-  const film = leviShell && filmLook; // the new look sits on top of the Levi shell; phones keep theirs
+  const { film } = useLook(); // the new look sits on top of the Levi shell; phones keep theirs
   const phoneTabs = usePhoneTabs();
   const [tab, setTabState] = useState<TabId>(() => {
     const saved = localStorageGet('tab') ?? '';

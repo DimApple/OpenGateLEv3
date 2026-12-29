@@ -16,12 +16,12 @@ Read this first. It is the hand-off between sessions; the previous conversation 
 - `docs/DEPLOY_WEB.md`: how the web app is published. **`DimApple/PWAOPENGATELE` is build output only.** Never put source there. Its `docs/M0-*.md` (on that repo's `claude/quirky-johnson-j09lmr` branch, not its `main`) record how this source was recovered and reconciled with the deployed 1.1.0-alpha.2.
 - Styling: `src/styles.css` (inherited), `src/ui/ui2.css` (older Levi layer), **`src/ui/levi.css` (current design system: put new styling here)**, `src/ui/film.css` (the new look only).
 
-## The new look (preview): different rules, inside `.film-look` only
-The plan is **`docs/design/new-look/GAMEPLAN.md`**, with target pictures beside it. Read it before any new look work; where it and this file disagree about the new look, it wins. The owner decided these on 2026-12-29. **Inside `.film-look`** they replace the violet, cream, bottom bar and More menu rules below and in `docs/ROADMAP.md`. With the new look off, the rules below stand unchanged.
+## The new look (the default): its rules, inside `.film-look` only
+The plan is **`docs/design/new-look/GAMEPLAN.md`**, with target pictures beside it. Read it before any new look work; where it and this file disagree about the new look, it wins. The owner decided these on 2026-12-29. **Inside `.film-look`** they replace the violet, cream, bottom bar and More menu rules below and in `docs/ROADMAP.md`. In the old look, the rules below stand unchanged.
 - Black, white and grey interface. Colour comes only from pictures and stripboard colours, through `stripColor(p, scene)`.
 - Five words across the top: Script, Shots, Shoot, Office, Deliver (`src/ui/FilmNav.tsx`). No bottom bar, no More menu.
 - Fewer things on screen, bigger, in plain words. If it looks like software for engineers, it's wrong.
-- **Off by default** (`prefs.filmLook`). Every switch goes through `setFilmLook()` in `src/prefs.ts`.
+- **On by default** (owner, 2026-12-29). Settings → Appearance → Old look goes back (`prefs.oldLook`); that's the only switch. `useLook()` in `src/ui/look.ts` decides which look shows. Phones keep their own layout and have no choice. The old look has to keep working.
 - **Light, dark and system all work in the new look** (owner, 2026-12-29). Both colour sets are at the top of `src/ui/film.css`; use the names (`--bg`, `--text`, `--accent`...), never a fixed black or white, except on stripboard cards and paper, which look the same in both. Check new work in both.
 - New styles go in `src/ui/film.css`, under `.film-look` (not `levi.css`).
 - Restyle and rearrange; don't rewrite how anything saves or calculates. No project format changes.
@@ -31,12 +31,12 @@ The plan is **`docs/design/new-look/GAMEPLAN.md`**, with target pictures beside 
 
 ## Decisions that are already made (don't relitigate; ask if they seem wrong)
 - **The web app (PWA) comes first**; tablet (in the browser) second; no desktop app (dropped 2026-12-13); phone frozen (keep it working, don't extend it). Details and what "PWA first" means: `docs/ROADMAP.md` → Platform targets.
-- **Design rules** (new look off; for `.film-look` see the section above) (owner: "modern, like Apple designed it, without being soulless"; "the violet is what makes it Levi"):
+- **Design rules** (old look; for `.film-look` see the section above) (owner: "modern, like Apple designed it, without being soulless"; "the violet is what makes it Levi"):
   - **Violet = what you're touching or what's active.** One primary action per screen. Active states use `--accent-tint` with violet text.
   - **Cream = film materials only** (script page, call sheet page, slates), never a button.
   - **Stripboard colours = day/night only.** Use `stripColor(p, scene)` so custom colours are respected. Dusk is magenta (`#F05AB4` / `#FBCFE8`).
   - Space instead of boxes; headers once; empty things collapse; values read as text until hovered; quiet chrome; no hover-only affordance on touch.
-- **Navigation** (new look off)**:** bottom bar plus **More (⋯)**, which holds OpenSet, OpenPlot and all other tools (`src/ui/ToolsMenu.tsx`). The old Tools sidebar is retired. Don't add a second way to navigate; add new tools to More's groups.
+- **Navigation** (old look)**:** bottom bar plus **More (⋯)**, which holds OpenSet, OpenPlot and all other tools (`src/ui/ToolsMenu.tsx`). The old Tools sidebar is retired. Don't add a second way to navigate; add new tools to More's groups.
 - **Every existing feature is kept.** A redesign is done only when its retention checklist (in the roadmap) works. Removals need the owner's explicit OK, and their functions must be rehomed. Example: the Plan inspector was removed at the owner's request, and "add storyboard panel" moved to the shot row (⊞ and right-click menu).
 - **Changing the project format** (any new or reshaped field in `Project`): bump `SCHEMA_VERSION` (`src/model/defaults.ts`) and add one step to `MIGRATIONS` (`src/store/migrate.ts`). Never edit, reorder or remove a released step. Add a fixture test in `src/migrate.test.ts` that runs **that step alone** (`step(n).up(copy)`) and checks it changes only what it should, so later steps never break it. Projects live in users' browsers (PWA), so an upgrade bug can lose real work.
 - **The owner's real project** is private and is never committed. Ask them for it if needed, keep it in the scratchpad, and run `OPENGATE_REAL_PROJECT=/path/project.json npm test` (the test is skipped without it). Screenshots of it stay out of the repo, and so does its title.

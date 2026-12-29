@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../components/common';
+import { deletedToast } from '../components/deleted';
 import { LENSES, MOVES, SHOT_TYPES } from '../model/defaults';
 import { newId } from '../model/ids';
 import type { DerivedScene, Project, Shot, StoryboardFrame } from '../model/types';
@@ -108,6 +109,17 @@ export function FilmShots({ jump }: { jump?: { sceneId: string } }) {
     } catch (e) { toast((e as Error).message); }
   };
 
+  /** Takes away the image, the drawing and its ghost poses. The shot, its frame, notes and set plan stay. */
+  const deletePicture = () => {
+    const id = panel?.frame?.id;
+    if (!id || !canBoard) return;
+    update((dr) => {
+      const f = dr.storyboard.find((x) => x.id === id);
+      if (f) { delete f.imageId; delete f.drawingId; delete f.ghosts; f.rev++; }
+    }, 'Delete picture');
+    deletedToast('picture');
+  };
+
   const draw = () => { if (panel && canBoard) { const id = ensureFrame(panel); setPicked(id); setEditing(id); } };
 
   if (board) return (
@@ -173,7 +185,10 @@ export function FilmShots({ jump }: { jump?: { sceneId: string } }) {
             <Pick label="Shot size" empty="Size" value={panel.shot.shotType} options={SHOT_TYPES.map((t) => [t.code, t.label])} disabled={!canShots} onPick={(v) => setShot({ shotType: v }, 'Shot size')} />
             <Pick label="Lens" empty="Lens" value={panel.shot.lens} options={LENSES.map((v) => [v, v])} disabled={!canShots} onPick={(v) => setShot({ lens: v }, 'Lens')} />
             <Pick label="Camera move" empty="Move" value={panel.shot.move} options={MOVES.map((v) => [v, v])} disabled={!canShots} onPick={(v) => setShot({ move: v }, 'Camera move')} />
-            {canBoard && hasPicture(panel.frame) && <button type="button" className="film-text-btn" onClick={() => file.current?.click()}>Replace picture</button>}
+            {canBoard && hasPicture(panel.frame) && <>
+              <button type="button" className="film-text-btn" onClick={() => file.current?.click()}>Replace picture</button>
+              <button type="button" className="film-text-btn" onClick={deletePicture}>Delete picture</button>
+            </>}
           </div>
         </div>
         <div className="film-strip" role="group" aria-label="Shots in this scene">
