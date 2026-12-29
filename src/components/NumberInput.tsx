@@ -103,28 +103,28 @@ export function DurationInput({ value, onChange, className, placeholder = '0:12'
   return compact ? input : <Affixed suffix="m:ss" disabled={disabled} className={className}>{input}</Affixed>;
 }
 
-const MM = /^(\d+(?:\.\d+)?)\s*mm$/i;
-/** A lens: a common focal length, any other in mm, or typed ("24-70 zoom"). Stored as text ("35mm"). */
+/** Tidies a typed lens: "35" → "35mm", "24-70" → "24-70mm", "zoom" → "Zoom". Anything else stays as typed. */
+export function lensText(typed: string, options: string[]): string {
+  const t = typed.trim();
+  const mm = t.match(/^(\d+(?:\.\d+)?)(?:\s*[-–]\s*(\d+(?:\.\d+)?))?\s*(?:mm)?$/i);
+  if (mm) return `${mm[1]}${mm[2] ? `-${mm[2]}` : ''}mm`;
+  return options.find((o) => o.toLowerCase() === t.toLowerCase()) ?? t;
+}
+
+/** A lens: type any focal length, or pick a common one from the arrow. Stored as text ("35mm"). */
 export function LensInput({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
-  const mm = value.match(MM);
-  const listed = options.includes(value);
-  const [typing, setTyping] = useState(!!value && !listed && !mm);
-  const pick = listed ? value : mm ? '__mm' : typing ? '__text' : '';
+  const [draft, setDraft] = useState<string | null>(null); // what you're typing; the tidy version is what's saved
   return (
-    <span className="row nowrap lens-in">
-      <select value={pick} aria-label="Lens" onChange={(e) => {
-        const v = e.target.value;
-        if (v === '__mm') { setTyping(false); onChange(mm ? value : '60mm'); }
-        else if (v === '__text') { setTyping(true); onChange(''); }
-        else { setTyping(false); onChange(v); }
-      }}>
+    <span className="lens-in">
+      <input value={draft ?? value} placeholder="—" aria-label="Lens" title="Type a focal length, like 35" autoComplete="off" spellCheck={false}
+        onFocus={(e) => { const box = e.target; requestAnimationFrame(() => box.select()); }}
+        onChange={(e) => { setDraft(e.target.value); onChange(lensText(e.target.value, options)); }}
+        onBlur={() => setDraft(null)}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+      <select value={options.includes(value) ? value : ''} aria-label="Common lenses" title="Common lenses" tabIndex={-1} onChange={(e) => { setDraft(null); onChange(e.target.value); }}>
         <option value="">—</option>
         {options.map((o) => <option key={o} value={o}>{o}</option>)}
-        <option value="__mm">Other focal length…</option>
-        <option value="__text">Other (type it)…</option>
       </select>
-      {pick === '__mm' && <NumberInput className="cell-num small" suffix="mm" min={1} decimals={1} grouping={false} value={Number(mm?.[1] ?? 60)} aria-label="Focal length" onChange={(n) => n && onChange(`${n}mm`)} />}
-      {pick === '__text' && <input className="w-sm" value={value} placeholder="24-70 zoom" aria-label="Lens" onChange={(e) => onChange(e.target.value)} />}
     </span>
   );
 }

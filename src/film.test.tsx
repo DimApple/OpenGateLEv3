@@ -10,6 +10,8 @@ import { setPrefs } from './prefs';
 import { AppearanceSettings } from './components/AppearanceSettings';
 import { FILM_GROUPS, FilmNav, filmGroups, groupTarget } from './ui/FilmNav';
 import { useStore } from './store/project';
+import { lensText } from './components/NumberInput';
+import { LENSES } from './model/defaults';
 import { useSplit } from './ui/useSplit';
 import { Finder, finderScreens, findScreens } from './ui/Finder';
 
@@ -156,6 +158,31 @@ describe('script beside the shot list', () => {
     host = await render(<Panes />); expect(size()).toBe('60');
     await act(async () => { bar().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); }); expect(size()).toBe('55');
     await act(async () => { bar().dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); }); expect(size()).toBe('50');
+  });
+});
+
+describe('lens box', () => {
+  it('tidies what you type', () => {
+    expect(['35', '32 MM', '27.5', '24-70', 'zoom', '50mm macro', ' ', '75mm'].map((t) => lensText(t, LENSES)))
+      .toEqual(['35mm', '32mm', '27.5mm', '24-70mm', 'Zoom', '50mm macro', '', '75mm']);
+  });
+  it('takes a typed focal length in the shot list, and still offers the common ones', async () => {
+    const p = newProject('Film');
+    p.shots = [{ ...blankShot(null, 0, '1'), lens: '50mm' }];
+    useStore.setState({ project: p });
+    const host = await render(<ShotsTab split />);
+    const box = () => host.querySelector<HTMLInputElement>('input[aria-label=Lens]')!;
+    const lens = () => useStore.getState().project!.shots[0].lens;
+    const type = (v: string) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box(), v); box().dispatchEvent(new Event('input', { bubbles: true })); });
+    await act(async () => { box().focus(); });
+    await type('3'); await type('32');
+    expect(box().value).toBe('32'); // not rewritten under your fingers
+    expect(lens()).toBe('32mm');
+    await act(async () => { box().blur(); });
+    expect(box().value).toBe('32mm');
+    const list = host.querySelector<HTMLSelectElement>('select[aria-label="Common lenses"]')!;
+    await act(async () => { list.value = '85mm'; list.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect([lens(), box().value]).toEqual(['85mm', '85mm']);
   });
 });
 

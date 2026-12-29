@@ -116,13 +116,13 @@
 /* Beside the script the table may be a bit narrower before its rows turn into cards (below). */
 .ui2-shell.levi-shell .shots-tab.split .shot-groups:not(.shot-cards) .table.shots { min-width: 680px; }
 .ui2-shell .shots-tab.split .table.shots.shots-no-desc col.c-desc { width: 48px; }
-.ui2-shell .shots-tab.split .table.shots col.c-prio { width: 80px; }
+.ui2-shell .shots-tab.split .table.shots col.c-prio { width: 88px; }
 .ui2-shell .table.shots.shots-head { position: sticky; top: 0; z-index: 2; background: var(--bg); margin-bottom: 2px; }
 .ui2-shell .table.shots.shots-head th { background: var(--bg); padding: 9px 2px 7px 7px; border-bottom: 1px solid var(--hairline); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
 .ui2-shell .table.shots col.c-sel { width: 24px; } .ui2-shell .table.shots col.c-num { width: 40px; }
 .ui2-shell .table.shots col.c-desc { width: auto; } .ui2-shell .table.shots.shots-no-desc col.c-desc { width: 80px; }
 .ui2-shell .table.shots col.c-type { width: 50px; } .ui2-shell .table.shots col.c-angle { width: 60px; }
-.ui2-shell .table.shots col.c-lens { width: 64px; } .ui2-shell .table.shots col.c-move { width: 64px; }
+.ui2-shell .table.shots col.c-lens { width: 70px; } .ui2-shell .table.shots col.c-move { width: 64px; }
 .ui2-shell .table.shots col.c-subject { width: auto; } .ui2-shell .table.shots col.c-dur { width: 44px; }
 .ui2-shell .table.shots col.c-prio { width: 92px; } .ui2-shell .table.shots col.c-act { width: 62px; }
 .ui2-shell .table.shots td { padding: 3px 2px; border: 0; }
@@ -720,7 +720,7 @@ select.fest-tier { min-width: 9.5em; }
 .levi-shell .shot-cards .shots-head { display: none; }
 .levi-shell .shot-cards .shot-group .table.shots, .levi-shell .shot-cards .shot-group .table.shots tbody { display: block; width: 100%; min-width: 0; }
 .levi-shell .shot-cards .shot-group .table.shots colgroup, .levi-shell .shot-cards .shot-group .table.shots thead { display: none; }
-.levi-shell .shot-cards .shot-group .table.shots tbody tr { display: grid; grid-template-columns: 30px 52px minmax(0, .9fr) minmax(0, .9fr) minmax(0, .8fr) minmax(0, .9fr) minmax(0, 1.9fr) minmax(0, .7fr) minmax(0, 1.2fr) auto; column-gap: 6px; row-gap: 0; align-items: center; padding: 6px 0; }
+.levi-shell .shot-cards .shot-group .table.shots tbody tr { display: grid; grid-template-columns: 30px 52px minmax(0, .9fr) minmax(0, .9fr) minmax(0, 1.4fr) minmax(0, .9fr) minmax(0, 1.9fr) minmax(0, .7fr) minmax(0, 1.2fr) auto; column-gap: 6px; row-gap: 0; align-items: center; padding: 6px 0; }
 .levi-shell .shot-cards .shot-group .table.shots tbody tr td { display: block; min-width: 0; padding: 0; box-shadow: none; }
 .levi-shell .shot-cards .shot-group .table.shots tbody tr + tr { box-shadow: inset 0 1px 0 var(--hairline); }
 .levi-shell .shot-cards .shot-group .table.shots td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
