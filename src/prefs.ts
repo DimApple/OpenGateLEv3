@@ -17,10 +17,12 @@ export interface Prefs {
   color: string;
   /** Screenplay page size: 0 = fit the window (shrink only), otherwise a zoom factor. */
   scriptZoom: number;
+  /** The new picture-first look (preview). Off = the current Levi layout. */
+  filmLook: boolean;
 }
 
 const KEY = 'opengate.prefs';
-const DEFAULTS: Prefs = { dateStyle: 'auto', clock: '12', weekStart: 0, units: 'ft', textSize: 1, reduceMotion: false, color: '', scriptZoom: 0 };
+const DEFAULTS: Prefs = { dateStyle: 'auto', clock: '12', weekStart: 0, units: 'ft', textSize: 1, reduceMotion: false, color: '', scriptZoom: 0, filmLook: false };
 
 function load(): Prefs {
   try {

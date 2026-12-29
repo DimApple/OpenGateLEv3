@@ -1,0 +1,97 @@
+/*
+ * The new look ("picture first"). Loaded last. Everything is scoped to .film-look, which App adds only when
+ * the "New look (preview)" switch is on, so the current layout can't change by accident.
+ * Rules: black, white and grey chrome. Colour comes only from pictures and the stripboard colours.
+ */
+:root .app.ui2-shell.film-look {
+  --bg: #000; --panel: #0d0d0d; --panel-2: #1f1f1f; --panel-3: #2b2b2b;
+  --border: rgba(255, 255, 255, .14); --hairline: rgba(255, 255, 255, .09);
+  --text: #fff; --muted: #a6a6a6; --faint: #8c8c8c;
+  --accent: #fff; --accent-2: #fff; --accent-text: #111;
+  --accent-soft: rgba(255, 255, 255, .12); --accent-tint: rgba(255, 255, 255, .18); --accent-line: rgba(255, 255, 255, .5);
+  --radius: 6px; --control-radius: 8px;
+  background: #000; color: #fff; color-scheme: dark;
+  font-family: Figtree, Inter, system-ui, sans-serif;
+}
+
+/* ---------- Top bar: the film's name and five words ---------- */
+.film-look .topbar { min-height: 60px; padding: 6px 20px 6px 28px; gap: 16px; flex-wrap: wrap; background: #000; border-bottom: 0; }
+.film-look .project-title { font-size: 18px; font-weight: 700; }
+.film-look .film-nav, .film-look .film-subnav { display: flex; flex-wrap: wrap; }
+.film-look .film-nav { margin: 0 auto; }
+.film-look .film-nav button, .film-look .film-subnav button, .film-look .film-text-btn {
+  min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--muted); font-size: 16px; font-weight: 500;
+}
+.film-look .film-subnav button, .film-look .film-text-btn { padding: 0 12px; font-size: 15px; }
+.film-look .film-nav button:hover, .film-look .film-subnav button:hover, .film-look .film-text-btn:hover { background: none; color: #fff; }
+.film-look .film-nav button[aria-current=page], .film-look .film-subnav button[aria-current=page] { background: none; color: #fff; font-weight: 600; }
+.film-look .film-subnav { flex: none; padding: 0 16px 4px; }
+.film-look .topbar-right { margin-left: 0; }
+
+/* ---------- Shots ---------- */
+.film-look .film-shots { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 0 28px 20px; background: #000; }
+.film-look .film-scenebar { flex: none; display: flex; align-items: center; gap: 6px 12px; padding: 2px 0 12px; }
+.film-look .film-scene-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--scene); }
+.film-look .film-scene-pick { min-height: 44px; min-width: 0; max-width: 560px; field-sizing: content; padding: 0 6px; background: none; border: 0; color: #fff; font-size: 19px; font-weight: 600; text-overflow: ellipsis; }
+.film-look .film-shots option { background: #1f1f1f; color: #fff; font-size: 15px; }
+
+.film-look .film-round { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: #1f1f1f; color: #fff; }
+
+/* The picture is as large as the space allows, in the storyboard's own shape. */
+.film-look .film-stage { flex: 1; min-height: 220px; container-type: size; display: grid; place-items: center; }
+.film-look .film-stage.over { outline: 3px dashed #fff; outline-offset: -3px; border-radius: 6px; }
+.film-look .film-picture { width: min(100cqw, calc(100cqh * var(--ratio))); aspect-ratio: var(--ratio); padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: none; }
+.film-look .film-picture:disabled { opacity: 1; }
+.film-look .film-paper { position: relative; display: block; width: 100%; height: 100%; background: #fff; }
+.film-look .film-paper img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+/* No picture yet: the scene's stripboard colour, with the words big. */
+.film-look .film-card { width: 100cqw; height: 100cqh; box-sizing: border-box; padding: clamp(20px, 5cqh, 44px); display: flex; flex-direction: column; justify-content: space-between; gap: 20px; overflow: auto; border-radius: 6px; background: var(--scene); color: #111; }
+.film-look .film-card h1 { margin: 0; font: 400 clamp(40px, min(10cqw, 22cqh), 170px)/1.08 Anton, Impact, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
+.film-look .film-card-foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px; }
+.film-look .film-card p { flex: 1 1 320px; max-width: 620px; margin: 0; font-size: 20px; line-height: 1.45; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.film-look .film-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.film-look .film-primary-dark { min-height: 50px; padding: 0 24px; border: 0; border-radius: 25px; background: #111; color: #fff; font-size: 17px; font-weight: 600; }
+.film-look .film-primary-dark:hover:not(:disabled) { background: #333; }
+.film-look .film-text-dark { min-height: 50px; padding: 0 14px; border: 0; background: none; color: #111; font-size: 17px; font-weight: 600; }
+.film-look .film-text-dark:hover:not(:disabled) { background: rgba(0, 0, 0, .1); }
+.film-look .film-card button:focus-visible { outline: 3px solid #111; outline-offset: 3px; }
+
+.film-look .film-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 36px; padding-top: 16px; }
+.film-look .film-info { flex: 1 1 360px; min-width: 0; }
+.film-look .film-title { display: flex; align-items: center; }
+.film-look .film-title input { height: 46px; padding: 0 4px; border: 0; background: none; color: #fff; font-size: 28px; font-weight: 600; letter-spacing: -.015em; text-overflow: ellipsis; }
+.film-look .film-title input:hover:not([readonly]) { background: #1f1f1f; }
+.film-look .film-num { flex: none; width: 76px; color: var(--muted) !important; }
+.film-look .film-name { flex: 1; min-width: 0; }
+.film-look .film-facts { display: flex; flex-wrap: wrap; align-items: center; }
+.film-look .film-pick { min-height: 44px; max-width: 190px; field-sizing: content; padding: 0 4px; margin-right: 10px; border: 0; background: none; color: #d0d0d0; font-size: 16px; font-weight: 500; }
+.film-look .film-strip { flex: 1.6 1 460px; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 4px; }
+.film-look .film-thumb { flex: none; height: 86px; aspect-ratio: var(--ratio); padding: 0; border: 0; border-radius: 4px; overflow: hidden; opacity: .5; background: none; }
+.film-look .film-thumb:hover { opacity: .8; }
+.film-look .film-thumb[aria-pressed=true] { opacity: 1; background: none; outline: 2px solid #fff; outline-offset: 1px; }
+.film-look .film-thumb-card { display: grid; place-items: center; width: 100%; height: 100%; background: var(--scene); color: #111; font: 400 28px/1 Anton, Impact, sans-serif; }
+.film-look .film-add { flex: none; width: 86px; height: 86px; border: 0; border-radius: 4px; background: #1f1f1f; color: #fff; font-size: 30px; font-weight: 400; }
+
+.film-look .film-board { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.film-look .film-board > .film-text-btn { flex: none; align-self: flex-start; margin-left: 16px; }
+.film-look .film-board > .storyboard-tab { flex: 1; min-height: 0; }
+
+/* ---------- iPad ---------- */
+@media (max-width: 1200px) {
+  .film-look .topbar { flex-wrap: nowrap; gap: 6px; padding: 6px 12px; }
+  .film-look .project-title { width: 116px; }
+  .film-look .project-menu .menu-btn { padding-inline: 6px; }
+  .film-look .film-nav { flex-wrap: nowrap; }
+  .film-look .film-nav button { padding: 0 9px; font-size: 15px; }
+  .film-look .topbar .save-state:is(.saved, .saving), .film-look .topbar .sync-ok { display: none; }
+}
+/* Upright: the five words get a row of their own. */
+@media (max-width: 900px) {
+  .film-look .topbar { flex-wrap: wrap; }
+  .film-look .topbar-right { margin-left: auto; }
+  .film-look .film-nav { order: 3; flex: 1 0 100%; margin: 0; }
+  .film-look .film-nav button { padding: 0 14px 0 8px; font-size: 17px; }
+  .film-look .film-subnav { padding: 0 10px 4px; }
+  .film-look .film-shots { padding: 0 20px 16px; }
+}

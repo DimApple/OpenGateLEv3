@@ -36,11 +36,11 @@ import { stripColor } from '../schedule/engine';
 const LAYOUTS: StoryboardSettings['perPage'][] = [1, 2, 3, 4, 6];
 const DEFAULT: StoryboardSettings = { perPage: 2, showReference: true };
 
-function canDropImage(data: DataTransfer) {
+export function canDropImage(data: DataTransfer) {
   return data.types.some((type) => ['Files', 'text/html', 'text/uri-list', 'text/plain'].includes(type));
 }
 
-async function droppedImages(data: DataTransfer): Promise<Blob[]> {
+export async function droppedImages(data: DataTransfer): Promise<Blob[]> {
   const { files, images, links, text } = readTransfer(data);
   if (files.length) return files;
   const url = images.find((image) => /^https?:/i.test(image.url))?.url ?? links[0] ?? text;

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **New look (preview), off by default:** View → New look (preview). Black, five words across the top (Script, Shots, Shoot, Office, Deliver), and a picture-first Shots screen. The current layout is unchanged while it's off.
 - **Expenses is back** (Office → Money → Expenses, and a link under Spent on the Budget). alpha.32 removed the only screen that could log spending, so Spent and Left could no longer change.
 
 ## Levi Edition 1.1.0-alpha.32

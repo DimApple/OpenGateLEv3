@@ -25,6 +25,7 @@ import { CategoryStyles } from './components/CategoryStyles';
 import { ProjectMenu } from './components/ProjectMenu';
 import { ProjectSidebar } from './components/ProjectSidebar';
 import { ToolsMenu } from './ui/ToolsMenu';
+import { FilmNav, FilmSubnav } from './ui/FilmNav';
 import { SyncIssues } from './components/SyncIssues';
 import { startSceneGuard } from './store/sceneGuard';
 import { DialogHost } from './components/dialogs';
@@ -50,6 +51,7 @@ const ExpensesTab = lazy(() => import('./tabs/budget/ExpensesTab').then((m) => (
 const PaperworkTab = lazy(() => import('./tabs/budget/PaperworkTab').then((m) => ({ default: m.PaperworkTab })));
 const OfficeNavigation = lazy(() => import('./office/OfficeNavigation'));
 const PlanWorkspace = lazy(() => import('./tabs/PlanWorkspace').then(({ PlanWorkspace }) => ({ default: PlanWorkspace })));
+const FilmShots = lazy(() => import('./tabs/FilmShots').then(({ FilmShots }) => ({ default: FilmShots })));
 const StoryboardTab = lazy(() => import('./tabs/StoryboardTab').then(({ StoryboardTab }) => ({ default: StoryboardTab })));
 const ShootTab = lazy(() => import('./tabs/ShootTab').then(({ ShootTab }) => ({ default: ShootTab })));
 const ScriptyTab = lazy(() => import('./tabs/ScriptyTab').then(({ ScriptyTab }) => ({ default: ScriptyTab })));
@@ -118,7 +120,7 @@ const LEGACY: Record<string, TabId> = {
 
 export function App() {
   const project = useStore((s) => s.project);
-  usePrefs(); // date / clock / week-start preferences re-render everything
+  const { filmLook } = usePrefs(); // date / clock / week-start preferences re-render everything
   const hiddenSync = useSync((s) => s.hidden);
   const saveState = useStore((s) => s.saveState);
   // Read-only while another tab edits this project: re-render so every screen picks it up.
@@ -127,6 +129,7 @@ export function App() {
   const narrow = useNarrow();
   const tablet = useTabletUp();
   const leviShell = leviShellFor(narrow, tablet);
+  const film = leviShell && filmLook; // the new look sits on top of the Levi shell; phones keep theirs
   const phoneTabs = usePhoneTabs();
   const [tab, setTabState] = useState<TabId>(() => {
     const saved = localStorageGet('tab') ?? '';
@@ -334,7 +337,7 @@ export function App() {
   const shown = visibleSections(allowed, phoneTabs, phone);
   const sec = shown.find((x) => x.id === section && x.tabs.some((t) => t.id === tab)) ?? fullSec;
   return (
-    <div className={`app ${leviShell ? 'levi-shell ui2-shell' : ''} ${focus ? 'levi-focus' : ''} ${phone ? 'is-phone' : ''}`}>
+    <div className={`app ${leviShell ? 'levi-shell ui2-shell' : ''} ${film ? 'film-look' : ''} ${focus ? 'levi-focus' : ''} ${phone ? 'is-phone' : ''}`}>
       <CategoryStyles />
       <DialogHost />
       <ActionSheetHost />
@@ -344,15 +347,16 @@ export function App() {
       ) : (
         <header className="topbar">
           <ProjectMenu tab={tab} view={{ sidebarCollapsed: leviShell ? undefined : sidebarCollapsed, toggleSidebar: leviShell ? undefined : toggleSidebar, sidePanel: SIDE_TABS.has(tab) ? { hidden: sideHidden, toggle: toggleSide } : undefined }} />
+          {film && <FilmNav tab={tab} hidden={tabHidden} recent={[...backStack, tab]} onPick={(t) => setTab(t, true)} />}
           <div className="topbar-right">
-            {leviShell && needsShellBack(tab) && backTarget && <button type="button" onClick={goBack} className="chrome-action chrome-labeled" title={`Back to ${SECTIONS.flatMap(s => s.tabs).find(t => t.id === backTarget)?.label ?? backTarget}`} aria-label="Back to previous tool"><ToolbarIcon name="back"/><span>Back</span></button>}
+            {leviShell && !film && needsShellBack(tab) && backTarget && <button type="button" onClick={goBack} className="chrome-action chrome-labeled" title={`Back to ${SECTIONS.flatMap(s => s.tabs).find(t => t.id === backTarget)?.label ?? backTarget}`} aria-label="Back to previous tool"><ToolbarIcon name="back"/><span>Back</span></button>}
             {leviShell && SIDE_TABS.has(tab) && <button type="button" aria-pressed={!sideHidden} onClick={toggleSide} className="chrome-action" title={tab === 'screenplay' ? 'Scene navigator' : 'Side panel'} aria-label={tab === 'screenplay' ? 'Scene navigator' : 'Side panel'}><ToolbarIcon name="panel" /></button>}
-            {leviShell && <>
+            {leviShell && !film && <>
               <button type="button" onClick={() => void saveToFile()} disabled={saveState === 'saving' || file.writing} className="chrome-action" title="Save project" aria-label="Save"><ToolbarIcon name="save" /></button>
               <button type="button" onClick={() => void saveToFile(true)} disabled={file.writing} className="chrome-action chrome-labeled" title="Export a portable .opengate file"><ToolbarIcon name="export" /><span>Export</span></button>
             </>}
             {leviShell && !tabHidden('setup') && <button type="button" onClick={() => setTab('setup')} className="chrome-action" title="Project settings" aria-label="Settings"><ToolbarIcon name="settings" /></button>}
-            {leviShell && project && !file.name && fileAccessSupported() && <button type="button" className="chrome-action file-link" onClick={() => void saveToFile()} title="Choose where to keep this project as a file on this computer. From then on every change is saved into that file automatically.">Save to a file…</button>}
+            {leviShell && !film && project && !file.name && fileAccessSupported() && <button type="button" className="chrome-action file-link" onClick={() => void saveToFile()} title="Choose where to keep this project as a file on this computer. From then on every change is saved into that file automatically.">Save to a file…</button>}
             {leviShell && file.name && file.autosave && file.needsPermission && <button type="button" className="chrome-action file-reconnect" onClick={() => void reconnectFile()} title={`The browser needs one click to keep saving changes to ${file.name}`}>Keep saving to {file.name}</button>}
             <UndoRedo />
             <ShareBar />
@@ -367,7 +371,7 @@ export function App() {
       {!leviShell && !narrow && <ProjectSidebar sections={allowed} tab={tab} setTab={setTab as (t: string) => void} firstTabIn={lastTabIn as never} collapsed={sidebarCollapsed} onToggle={toggleSidebar} />}
       {leviShell && isOfficeTab(tab) && <Suspense fallback={null}><OfficeNavigation tabs={allowed.find(x=>x.id==='office')?.tabs??[]} active={tab} templates={templateMode} onTemplates={()=>{if(tab==='docs'){if(window.dispatchEvent(new Event('opengate:before-navigate',{cancelable:true})))setTemplateMode(true);}else if(setTab('docs'))setTemplateMode(true);}} onSelect={id=>{if(id===tab){if(window.dispatchEvent(new Event('opengate:before-navigate',{cancelable:true})))setTemplateMode(false);}else setTab(id);}} /></Suspense>}
       <div className="app-main" style={leviShell ? { '--workspace-panel-width': panelWidth + 'px' } as React.CSSProperties : undefined}>
-      {narrow && !(leviShell && (isPlan || isOfficeTab(tab))) && (sec.tabs.length > 1 || (!phone && SIDE_TABS.has(tab))) && (
+      {narrow && !film && !(leviShell && (isPlan || isOfficeTab(tab))) && (sec.tabs.length > 1 || (!phone && SIDE_TABS.has(tab))) && (
         <nav className="subtabs" aria-label={`${sec.label} tabs`}>
           {!phone && SIDE_TABS.has(tab) && (
             <button className={`subtab side-toggle ${sideHidden ? 'on' : ''}`} title={`${sideHidden ? 'Show' : 'Hide'} the side panel (${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}\\)`} aria-pressed={sideHidden} onClick={toggleSide}>{sideHidden ? '⇥' : '⇤'}</button>
@@ -379,6 +383,7 @@ export function App() {
         </nav>
       )}
       
+      {film && <FilmSubnav tab={tab} hidden={tabHidden} onPick={(t) => setTab(t, true)} />}
       <AccessBanner />
       <HelpDialogs />
       <Tour />
@@ -404,7 +409,7 @@ export function App() {
         {leviShell && isPlan && <PlanWorkspace key={project.id} layout={planLayout} focus={focus} onLayout={(layout) => {
           rememberPlan(layout);
         }} scene={planScene} jump={planJump} onSceneChange={(id) => { setPlanJump(undefined); setPlanScene(id); }} />}
-        {tab === 'storyboard' && <StoryboardTab jump={planJump} />}
+        {tab === 'storyboard' && (film ? <FilmShots key={project.id} jump={planJump} /> : <StoryboardTab jump={planJump} />)}
         {!leviShell && tab === 'shots' && <ShotsTab />}
         {tab === 'designer' && <ShotDesignerTab />}
         {tab === 'callsheets' && <CallSheetsView />}
@@ -417,7 +422,7 @@ export function App() {
       </main>}
       </div>
       </div>
-      {leviShell && <nav className="levi-workspaces" aria-label="Workspaces">
+      {leviShell && !film && <nav className="levi-workspaces" aria-label="Workspaces">
         {availableWorkspaces.map((workspace) => <button key={workspace.tab} type="button"
           aria-current={tab === workspace.tab || (workspace.tab === 'docs' && isOfficeTab(tab)) ? 'page' : undefined}
           onClick={() => selectWorkspace(workspace.tab)}><WorkspaceIcon tab={workspace.tab} /><span>{workspace.label}</span></button>)}

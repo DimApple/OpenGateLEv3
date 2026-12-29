@@ -14,7 +14,9 @@
     "faq": "UPDATE_FAQ=1 vitest run src/faqReadme.test.ts"
   },
   "dependencies": {
+    "@fontsource/anton": "6.0.1",
     "@fontsource/courier-prime": "5.3.0",
+    "@fontsource/figtree": "6.0.0",
     "@fontsource/inter": "5.3.0",
     "dexie": "4.0.8",
     "immer": "10.1.1",
