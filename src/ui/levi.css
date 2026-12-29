@@ -72,7 +72,7 @@
 .ui2-shell .table tbody tr:hover:not(.plan-linked) { background: var(--panel-2); }
 
 /* ---------- Shot List ---------- */
-.ui2-shell .shot-groups { overflow: auto; padding: 0 14px 40px; }
+.ui2-shell .shot-groups { overflow: auto; padding: 0 12px 40px; }
 .ui2-shell .shot-group { background: transparent; border: 0; border-radius: 0; margin: 0; overflow: visible; }
 .ui2-shell .shot-group-head { position: relative; background: transparent; border: 0; padding: 18px 10px 6px 18px; gap: 12px; align-items: baseline; }
 .ui2-shell .shot-group-head::before { content: ""; position: absolute; left: 4px; top: 19px; bottom: 7px; width: 4px; border-radius: 2px; background: var(--strip, var(--panel-3)); }
@@ -87,16 +87,22 @@
 
 /* One header row for the whole list, pinned while scrolling; the per-scene header rows stay in the
    page for the phone card layout (cardTables.ts reads them) but are not shown here. */
-.ui2-shell .table.shots { table-layout: fixed; width: 100%; min-width: 1000px; } /* leaves the description ≥ 250px */
+@media (min-width: 901px) {
+  .ui2-shell .shots-tab.split { grid-template-columns: clamp(300px, 30%, 540px) 1fr; }
+  .ui2-shell .table.shots { table-layout: fixed; width: 100%; min-width: 820px; }
+  .ui2-shell .table.shots.shots-no-desc { min-width: 760px; }
+  .ui2-shell.levi-shell .table.shots :is(th, td):nth-child(n) { min-width: 0; width: auto; }
+}
 .ui2-shell .shot-group .table.shots thead { display: none; }
-.ui2-shell .shots-head { position: sticky; top: 0; z-index: 2; background: var(--bg); margin-bottom: 2px; }
-.ui2-shell .shots-head th { padding: 9px 4px 7px; border-bottom: 1px solid var(--hairline); text-align: left; }
-.ui2-shell .table.shots col.c-sel { width: 34px; } .ui2-shell .table.shots col.c-num { width: 62px; }
-.ui2-shell .table.shots col.c-type { width: 78px; } .ui2-shell .table.shots col.c-angle { width: 96px; }
-.ui2-shell .table.shots col.c-lens { width: 84px; } .ui2-shell .table.shots col.c-move { width: 96px; }
-.ui2-shell .table.shots col.c-subject { width: 130px; } .ui2-shell .table.shots col.c-dur { width: 70px; }
-.ui2-shell .table.shots col.c-prio { width: 92px; } .ui2-shell .table.shots col.c-act { width: 92px; }
-.ui2-shell .table.shots td { padding: 3px 4px; border: 0; }
+.ui2-shell .table.shots.shots-head { position: sticky; top: 0; z-index: 2; background: var(--bg); margin-bottom: 2px; }
+.ui2-shell .table.shots.shots-head th { background: var(--bg); padding: 9px 2px 7px 7px; border-bottom: 1px solid var(--hairline); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
+.ui2-shell .table.shots col.c-sel { width: 24px; } .ui2-shell .table.shots col.c-num { width: 40px; }
+.ui2-shell .table.shots col.c-desc { width: auto; } .ui2-shell .table.shots.shots-no-desc col.c-desc { width: 80px; }
+.ui2-shell .table.shots col.c-type { width: 50px; } .ui2-shell .table.shots col.c-angle { width: 60px; }
+.ui2-shell .table.shots col.c-lens { width: 64px; } .ui2-shell .table.shots col.c-move { width: 64px; }
+.ui2-shell .table.shots col.c-subject { width: auto; } .ui2-shell .table.shots col.c-dur { width: 44px; }
+.ui2-shell .table.shots col.c-prio { width: 92px; } .ui2-shell .table.shots col.c-act { width: 62px; }
+.ui2-shell .table.shots td { padding: 3px 2px; border: 0; }
 .ui2-shell .table.shots tbody tr { border-radius: var(--control-radius); }
 .ui2-shell .table.shots tbody tr + tr td { box-shadow: inset 0 1px 0 var(--hairline); }
 .ui2-shell .table.shots td:nth-child(2) input { font-weight: 650; }
@@ -107,8 +113,9 @@
 .ui2-shell .table.shots tbody tr.plan-linked td:first-child { border-radius: var(--control-radius) 0 0 var(--control-radius); }
 .ui2-shell .table.shots tbody tr.plan-linked td:last-child { border-radius: 0 var(--control-radius) var(--control-radius) 0; }
 /* Values read as text; the dropdown arrow and field outline appear on the row you're pointing at. */
-.ui2-shell .table.shots td input, .ui2-shell .table.shots td select { background-color: transparent; border-color: transparent; width: 100%; }
-.ui2-shell .table.shots td select { appearance: none; -webkit-appearance: none; padding-right: 16px; background-repeat: no-repeat; background-position: right 4px center; background-size: 9px; }
+.ui2-shell .table.shots td input, .ui2-shell .table.shots td select { background-color: transparent; border-color: transparent; width: 100%; padding: 4px 4px; }
+.ui2-shell .table.shots td select { appearance: none; -webkit-appearance: none; padding-right: 12px; background-repeat: no-repeat; background-position: right 2px center; background-size: 9px; }
+.ui2-shell .table.shots td.actions .icon-btn { padding: 2px 4px; }
 .ui2-shell .table.shots tbody tr:hover td select, .ui2-shell .table.shots td select:focus {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239a97a6' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 4px center; background-size: 9px;
@@ -192,8 +199,7 @@
 .ui2-shell .shot-pdf-cols, .shot-pdf-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; margin-top: 12px; }
 /* Row actions (add storyboard panel · all fields · delete) stay pinned to the right edge of the list,
    so they are reachable even when the table is wider than its pane and scrolls sideways. */
-.ui2-shell .table.shots td.actions, .ui2-shell .shots-head th:last-child { position: sticky; right: 0; z-index: 1; background: var(--bg); }
-.ui2-shell .table.shots td.actions { box-shadow: -10px 0 10px -8px rgba(0, 0, 0, .5); white-space: nowrap; }
+.ui2-shell .table.shots td.actions { position: sticky; right: 0; z-index: 1; background: var(--bg); box-shadow: -10px 0 10px -8px rgba(0, 0, 0, .5); white-space: nowrap; }
 .ui2-shell .table.shots tbody tr:hover td.actions { background: var(--panel-2); }
 .ui2-shell .table.shots tbody tr.plan-linked td.actions { background: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--bg); }
 /* Typing hints (e.g. "m:ss") only on the row you're working on, not on every row. */

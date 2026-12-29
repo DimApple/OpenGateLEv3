@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { SECTIONS } from './App';
 import { newProject } from './model/defaults';
 import { nextShotNumber, shotTitle, FilmShots } from './tabs/FilmShots';
-import { blankShot } from './tabs/ShotsTab';
+import { ShotsTab, blankShot } from './tabs/ShotsTab';
 import { FILM_GROUPS, FilmNav, filmGroups, groupTarget } from './ui/FilmNav';
 import { useStore } from './store/project';
 
@@ -59,5 +59,33 @@ describe('picture-first shots', () => {
     await act(async () => { useStore.getState().undo(); });
     p = useStore.getState().project!;
     expect([p.shots.length, p.storyboard.length]).toEqual([0, 0]);
+  });
+});
+
+describe('shot list table alignment', () => {
+  it('shares identical colgroup classes and toggles shots-no-desc based on name/quote', async () => {
+    const p = newProject('Film');
+    p.shots = [{ ...blankShot(null, 0, '1A'), subject: 'Truck over the rise' }];
+    useStore.setState({ project: p });
+    const host = await render(<ShotsTab split />);
+    const expected = ['c-sel', 'c-num', 'c-desc', 'c-type', 'c-angle', 'c-lens', 'c-move', 'c-subject', 'c-dur', 'c-prio', 'c-act'];
+    const head = host.querySelector('table.shots-head')!;
+    const body = host.querySelector('.shot-group table.shots')!;
+    expect([...head.querySelectorAll('col')].map((c) => c.className)).toEqual(expected);
+    expect([...body.querySelectorAll('col')].map((c) => c.className)).toEqual(expected);
+    expect(head.classList.contains('shots-no-desc')).toBe(true);
+    expect(body.classList.contains('shots-no-desc')).toBe(true);
+
+    const pWithDesc = newProject('Film');
+    pWithDesc.shots = [{ ...blankShot(null, 0, '1A'), name: 'Opening shot', subject: 'Truck over the rise' }];
+    await act(async () => { useStore.setState({ project: pWithDesc }); });
+    expect(host.querySelector('table.shots-head')!.classList.contains('shots-no-desc')).toBe(false);
+    expect(host.querySelector('.shot-group table.shots')!.classList.contains('shots-no-desc')).toBe(false);
+
+    const pWithQuote = newProject('Film');
+    pWithQuote.shots = [{ ...blankShot(null, 0, '1A'), quote: 'A truck appears', subject: 'Truck over the rise' }];
+    await act(async () => { useStore.setState({ project: pWithQuote }); });
+    expect(host.querySelector('table.shots-head')!.classList.contains('shots-no-desc')).toBe(false);
+    expect(host.querySelector('.shot-group table.shots')!.classList.contains('shots-no-desc')).toBe(false);
   });
 });

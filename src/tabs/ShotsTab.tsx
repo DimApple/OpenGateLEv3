@@ -189,6 +189,15 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, o
     })),
     ...(!sceneFilter || sceneFilter === 'none' ? [{ scene: null, shots: unassigned.filter(matches).sort((a, b) => a.order - b.order) }] : []),
   ].filter((g) => g.scene || g.shots.length || !d.scenes.length);
+  const hasDescriptions = groups.some((g) => g.shots.some((sh) => sh.name.trim() !== '' || sh.quote.trim() !== ''));
+  const shotColGroup = (
+    <colgroup>
+      <col className="c-sel" /><col className="c-num" /><col className="c-desc" />
+      <col className="c-type" /><col className="c-angle" /><col className="c-lens" />
+      <col className="c-move" /><col className="c-subject" /><col className="c-dur" />
+      <col className="c-prio" /><col className="c-act" />
+    </colgroup>
+  );
   const editShot = p.shots.find((s) => s.id === editing);
 
   return (
@@ -267,7 +276,7 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, o
           {!d.scenes.length && <p className="muted small">No script yet — add shots below, or add scenes with “+ Scene”. They'll line up with the script when you write or import it.</p>}
           {groups.some((g) => g.shots.length > 0) && (
             // One header row for the whole list (desktop/tablet). Per-scene header rows below remain for the phone card layout.
-            <table className="table shots shots-head" aria-hidden="true"><colgroup><col className="c-sel" /><col className="c-num" /><col /><col className="c-type" /><col className="c-angle" /><col className="c-lens" /><col className="c-move" /><col className="c-subject" /><col className="c-dur" /><col className="c-prio" /><col className="c-act" /></colgroup><thead><tr><th /><th>#</th><th>Description</th><th>Type</th><th>Angle</th><th>Lens</th><th>Move</th><th>Subject</th><th>Dur.</th><th>Priority</th><th /></tr></thead></table>
+            <table className={`table shots shots-head${hasDescriptions ? '' : ' shots-no-desc'}`} aria-hidden="true">{shotColGroup}<thead><tr><th /><th>#</th><th>Description</th><th>Type</th><th>Angle</th><th>Lens</th><th>Move</th><th>Subject</th><th>Dur.</th><th>Priority</th><th /></tr></thead></table>
           )}
           {groups.map(({ scene, shots }) => (
             <div key={scene?.id ?? 'none'} className={`shot-group${shots.length ? '' : ' is-empty'}`} style={scene ? ({ '--strip': stripColor(p, scene) } as React.CSSProperties) : undefined} data-shot-scene={scene?.id ?? 'none'} onDoubleClick={(e) => { const t = e.target as HTMLElement; if (!t.closest('tr, button, input, select')) addShot(scene?.id ?? null); }} title="Double-click to add a shot">
@@ -277,8 +286,8 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, o
                 <button className="small" onClick={() => addShot(scene?.id ?? null)}>+ Shot</button>
               </div>
               {shots.length > 0 && (
-                <table className="table shots cards-on-phone">
-                  <colgroup><col className="c-sel" /><col className="c-num" /><col /><col className="c-type" /><col className="c-angle" /><col className="c-lens" /><col className="c-move" /><col className="c-subject" /><col className="c-dur" /><col className="c-prio" /><col className="c-act" /></colgroup>
+                <table className={`table shots cards-on-phone${hasDescriptions ? '' : ' shots-no-desc'}`}>
+                  {shotColGroup}
                   <thead><tr><th /><th>#</th><th>Description</th><th>Type</th><th>Angle</th><th>Lens</th><th>Move</th><th>Subject</th><th>Dur.</th><th>Priority</th><th /></tr></thead>
                   <tbody>
                     {shots.map((sh, i) => (
