@@ -1,18 +1,36 @@
 /*
- * The new look ("picture first"). Loaded last. Everything is scoped to .film-look, which App adds only when
- * the "New look (preview)" switch is on, so the current layout can't change by accident.
+ * The new look ("picture first"). Loaded last. Everything is scoped to .film-look or :root[data-film-look="true"],
+ * which App / HomeScreen / prefs add only when the "New look (preview)" switch is on, so the current layout
+ * can't change by accident.
  * Rules: black, white and grey chrome. Colour comes only from pictures and the stripboard colours.
  */
-:root .app.ui2-shell.film-look {
+:root[data-film-look="true"],
+:root[data-film-look="true"] body {
+  background: #000;
+  color: #fff;
+  color-scheme: dark;
+  font-family: Figtree, Inter, system-ui, sans-serif;
+}
+:root[data-film-look="true"],
+:root[data-theme="light"][data-film-look="true"],
+:root .app.ui2-shell.film-look,
+:root[data-theme="light"] .app.ui2-shell.film-look,
+:root .home.ui2-home.film-look,
+:root[data-theme="light"] .home.ui2-home.film-look {
   --bg: #000; --panel: #0d0d0d; --panel-2: #1f1f1f; --panel-3: #2b2b2b;
   --border: rgba(255, 255, 255, .14); --hairline: rgba(255, 255, 255, .09);
-  --text: #fff; --muted: #a6a6a6; --faint: #8c8c8c;
-  --accent: #fff; --accent-2: #fff; --accent-text: #111;
-  --accent-soft: rgba(255, 255, 255, .12); --accent-tint: rgba(255, 255, 255, .18); --accent-line: rgba(255, 255, 255, .5);
-  --radius: 6px; --control-radius: 8px;
+  --text: #fff; --muted: #a6a6a6; --faint: #808080;
+  --accent: #fff; --accent-2: #e5e5e5; --accent-text: #111;
+  --accent-soft: rgba(255, 255, 255, .10); --accent-tint: rgba(255, 255, 255, .16); --accent-line: rgba(255, 255, 255, .45);
+  --radius: 8px; --control-radius: 8px;
   background: #000; color: #fff; color-scheme: dark;
   font-family: Figtree, Inter, system-ui, sans-serif;
 }
+:root[data-film-look="true"] .modal { background: #0d0d0d; color: #fff; border: 1px solid rgba(255, 255, 255, .16); border-radius: 14px; }
+:root[data-film-look="true"] :is(.menu, .more-menu:not(.as-sheet)) { background: #141414; color: #fff; border: 1px solid rgba(255, 255, 255, .16); border-radius: 10px; }
+:root[data-film-look="true"] #toast { background: #1a1a1a; color: #fff; border: 1px solid rgba(255, 255, 255, .16); border-radius: 999px; }
+:root[data-film-look="true"] :is(button.primary, .modal-foot button.primary) { background: #fff; color: #111; border-radius: 999px; font-weight: 600; border-color: transparent; }
+:root[data-film-look="true"] :is(button.primary, .modal-foot button.primary):hover:not(:disabled) { background: #e5e5e5; color: #111; }
 
 /* ---------- Top bar: the film's name and five words ---------- */
 .film-look .topbar { min-height: 60px; padding: 6px 20px 6px 28px; gap: 16px; flex-wrap: wrap; background: #000; border-bottom: 0; }
@@ -95,3 +113,171 @@
   .film-look .film-subnav { padding: 0 10px 4px; }
   .film-look .film-shots { padding: 0 20px 16px; }
 }
+
+/* ---------- Home screen (before entering a project) ---------- */
+.home.ui2-home.film-look { background: #000; color: #fff; }
+.home.ui2-home.film-look .home-side { background: #000; border-right: 1px solid var(--hairline); padding: 28px 20px; gap: 22px; }
+.home.ui2-home.film-look .home-side-theme { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.home.ui2-home.film-look .home-side-theme .theme-toggle { display: none; }
+.home.ui2-home.film-look .film-look-toggle {
+  min-height: 34px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: #1f1f1f; color: #fff; font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.home.ui2-home.film-look .film-look-toggle:hover:not(:disabled) { background: #2b2b2b; color: #fff; }
+.home.ui2-home.film-look .home-nav { gap: 2px; }
+.home.ui2-home.film-look .home-nav button {
+  min-height: 38px; padding: 8px 4px; border: 0; border-radius: 0;
+  background: none; color: var(--muted); font-size: 15px; font-weight: 500;
+}
+.home.ui2-home.film-look .home-nav button:hover:not(:disabled) { background: none; color: #fff; }
+.home.ui2-home.film-look .home-nav button.on,
+.home.ui2-home.film-look .home-nav button[aria-current="page"] { background: none; color: #fff; font-weight: 600; }
+.home.ui2-home.film-look .home-side-foot a { color: var(--muted); }
+.home.ui2-home.film-look .home-side-foot a:hover { color: #fff; }
+
+.home.ui2-home.film-look .home-main { background: #000; padding: 36px 40px 56px; }
+.home.ui2-home.film-look .ui2-home-heading h1,
+.home.ui2-home.film-look .home-inner > h1 {
+  font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; color: #fff;
+}
+.home.ui2-home.film-look .ui2-eyebrow { color: var(--faint); font-size: 11px; letter-spacing: .12em; }
+.home.ui2-home.film-look .tagline { color: var(--muted); font-size: 16px; }
+.home.ui2-home.film-look .ui2-project-count {
+  background: #0d0d0d; border: 1px solid var(--hairline); border-radius: 10px; padding: 12px 16px; color: #fff;
+}
+.home.ui2-home.film-look .ui2-project-count svg { color: #fff; }
+
+.home.ui2-home.film-look .home-actions { gap: 10px; align-items: center; }
+.home.ui2-home.film-look button.home-card {
+  min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
+  background: #1f1f1f; color: #fff; font-weight: 500;
+}
+.home.ui2-home.film-look button.home-card:hover:not(:disabled) { background: #2b2b2b; color: #fff; }
+.home.ui2-home.film-look button.home-card b { font-size: 13.5px; font-weight: 500; }
+.home.ui2-home.film-look button.home-card.primary {
+  background: #fff; color: #111; padding: 0 22px; font-weight: 600;
+}
+.home.ui2-home.film-look button.home-card.primary:hover:not(:disabled) { background: #e5e5e5; color: #111; }
+.home.ui2-home.film-look button.home-card.primary b { font-weight: 600; color: #111; }
+.home.ui2-home.film-look .home-more summary {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px;
+  border-radius: 999px; background: #141414; border: 1px solid var(--border);
+  color: #fff; font-size: 13.5px; font-weight: 500;
+}
+.home.ui2-home.film-look .home-more summary:hover { background: #1f1f1f; }
+.home.ui2-home.film-look .home-more-actions button.home-card {
+  border-radius: 10px; min-height: 40px; padding: 8px 14px;
+}
+
+.home.ui2-home.film-look .pwa-home-status {
+  background: #0d0d0d; border: 1px solid var(--hairline); border-radius: 10px; padding: 12px 16px; color: var(--muted);
+}
+.home.ui2-home.film-look .pwa-home-status b { color: #fff; }
+.home.ui2-home.film-look .project-safety { border-color: var(--hairline); }
+.home.ui2-home.film-look :is(.project-safety button, .pwa-home-status button) {
+  border-radius: 999px; min-height: 36px; padding: 0 14px; border: 0; background: #1f1f1f; color: #fff;
+}
+.home.ui2-home.film-look :is(.project-safety button, .pwa-home-status button):hover:not(:disabled) { background: #2b2b2b; color: #fff; }
+
+.home.ui2-home.film-look .home-recent-heading { border-bottom-color: var(--hairline); }
+.home.ui2-home.film-look .home-recent-heading h2 { font-size: 20px; font-weight: 600; color: #fff; }
+.home.ui2-home.film-look .ui2-project-controls .seg {
+  background: #141414; border: 1px solid var(--hairline); border-radius: 999px; padding: 3px; gap: 2px;
+}
+.home.ui2-home.film-look .ui2-project-controls .seg button {
+  border: 0; border-radius: 999px; background: none; color: var(--muted); min-height: 30px; padding: 0 12px;
+}
+.home.ui2-home.film-look .ui2-project-controls .seg button:hover:not(:disabled) { color: #fff; background: #1f1f1f; }
+.home.ui2-home.film-look .ui2-project-controls .seg button:is(.active, [aria-pressed="true"]) {
+  background: #fff; color: #111; font-weight: 600;
+}
+.home.ui2-home.film-look .ui2-project-controls input {
+  border-radius: 999px; background: #141414; border: 1px solid var(--border); padding: 6px 14px; color: #fff;
+}
+
+.home.ui2-home.film-look .ui2-project-grid li {
+  background: #0d0d0d; border: 1px solid var(--hairline); border-radius: 10px;
+}
+.home.ui2-home.film-look .ui2-project-grid li:is(:hover, :focus-within) {
+  background: #141414; border-color: rgba(255, 255, 255, .32);
+}
+.home.ui2-home.film-look .ui2-project-art {
+  background: #161616; border: 1px solid rgba(255, 255, 255, .06); border-radius: 6px; color: #8c8c8c;
+}
+.home.ui2-home.film-look .ui2-project-grid li:is(:hover, :focus-within) .ui2-project-art { color: #fff; }
+.home.ui2-home.film-look .ui2-project-grid li > button.icon-btn {
+  background: rgba(0, 0, 0, .65); color: var(--muted); border-radius: 6px;
+}
+.home.ui2-home.film-look .ui2-project-grid li > button.icon-btn:hover:not(:disabled) { background: #2b2b2b; color: #fff; }
+.home.ui2-home.film-look .ui2-project-list li {
+  background: transparent; border: 0; border-top: 1px solid var(--hairline); border-radius: 0;
+}
+.home.ui2-home.film-look .ui2-project-list li:hover { background: #111; border-color: var(--hairline); }
+
+.home.ui2-home.film-look a.home-get-link {
+  background: #fff; color: #111; border-radius: 999px; min-height: 46px; padding: 0 24px; font-weight: 600;
+}
+.home.ui2-home.film-look a.home-get-link:hover { background: #e5e5e5; color: #111; }
+.home.ui2-home.film-look :is(.home-benefit, .reference-lesson) {
+  background: #0d0d0d; border: 1px solid var(--hairline); border-radius: 10px;
+}
+.home.ui2-home.film-look .reference-lesson:hover {
+  background: #141414; border-color: rgba(255, 255, 255, .32); color: #fff;
+}
+.home.ui2-home.film-look .home-app.drop-hover { outline-color: #fff; }
+
+@media (max-width: 900px) {
+  .home.ui2-home.film-look .home-side {
+    padding: 12px 16px; gap: 10px 12px; border-right: 0; border-bottom: 1px solid var(--hairline);
+  }
+  .home.ui2-home.film-look .home-nav { gap: 4px 14px; }
+  .home.ui2-home.film-look .home-nav button { flex: 0 0 auto; padding: 6px 2px; min-height: 40px; }
+  .home.ui2-home.film-look .home-main { padding: 20px 16px 40px; }
+  .home.ui2-home.film-look .ui2-home-heading h1,
+  .home.ui2-home.film-look .home-inner > h1 { font-size: 30px; }
+}
+
+/* ---------- Site-wide monochrome polish (inside projects + standalone Office) ---------- */
+.film-look button.primary { background: #fff; color: #111; border-radius: 999px; font-weight: 600; border-color: transparent; }
+.film-look button.primary:hover:not(:disabled) { background: #e5e5e5; color: #111; }
+.film-look :is(.side, .office-nav.office-sidebar, .st2 > .side, .boneyard, .toolbar, .subtabs, .levi-plan-tabs, .script-editor, .office-pdf-scroll) {
+  background: #000;
+  border-color: var(--hairline);
+}
+.film-look .plan-inspector { background: #0d0d0d; border-color: var(--hairline); }
+
+/* Quiet text-first navigation & crisp white-pill active controls */
+.film-look .office-nav-group button { background: none; color: var(--muted); }
+.film-look .office-nav-group button:hover:not(:disabled) { color: #fff; background: var(--panel-2); }
+.film-look .office-nav-group button[aria-current="page"] { color: #fff; font-weight: 600; background: none; box-shadow: inset 2px 0 #fff; }
+.film-look .st2 .side-link:is(.active, [aria-current="page"]) { background: var(--panel-2); color: #fff; }
+
+.film-look .side-tabs :is(.side-tab-scenes, .side-tab-characters).active { background: #fff; color: #111; font-weight: 600; }
+.film-look .side-tabs button.active { background: var(--panel-2); color: #fff; }
+.film-look .scene-nav li.active { background: var(--panel-2); color: #fff; box-shadow: none; }
+.film-look .scene-nav li.active .num { color: #fff; background: none; }
+.film-look .screenplay-tools .script-element.active { background: #fff; color: #111; font-weight: 600; box-shadow: none; }
+.film-look .levi-plan-tabs button[aria-current="page"] { background: #fff; color: #111; font-weight: 600; border-radius: 999px; }
+.film-look :is(.op-tabs, .op-choices, .designer-add) button.on { background: #fff; color: #111; font-weight: 600; }
+.film-look .of2 .of2-layout-seg button[aria-pressed="true"] { background: #fff; color: #111; font-weight: 600; }
+.film-look .of2 .of2-kind-pill[data-source="native"],
+.film-look .office-templates .template-formats[data-kind="document"] { background: var(--panel-2); color: #fff; }
+.film-look :is(.dl2 .export-everything, .of2 .office-document-card, .office-templates .office-template-card, .office-templates .office-template-detail, .report-card) {
+  background: #0d0d0d; border-color: var(--hairline);
+}
+.film-look .of2 .office-document-card:hover,
+.film-look .office-templates .office-template-card:hover { border-color: rgba(255, 255, 255, .32); }
+.film-look .office-templates .office-template-card[aria-pressed="true"] { background: #1a1a1a; border-color: #fff; }
+.film-look .dl2 .dl2-fmt:hover:not(:disabled) { background: #fff; color: #111; }
+
+/* Remove remaining hardcoded violet/indigo tints inside .film-look */
+.film-look :is(.day-card.weekend, .cal-row.weekend) { background: #141414; }
+.film-look .ref-card.k-character { border-left-color: #fff; }
+.film-look .cs-page {
+  --link: #1d1a16;
+  --accent: #1d1a16;
+  --accent-soft: rgba(29, 26, 22, .1);
+}
+.film-look .cs-page a { color: #1d1a16; text-decoration: underline; text-underline-offset: 2px; }
+.film-look .char-list li { gap: 8px; justify-content: space-between; align-items: baseline; }
+

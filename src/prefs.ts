@@ -53,6 +53,7 @@ export function applyPrefs() {
   const root = document.documentElement;
   root.style.setProperty('--ui-zoom', String(s.textSize));
   root.dataset.reduceMotion = s.reduceMotion ? 'true' : 'false';
+  root.dataset.filmLook = s.filmLook ? 'true' : 'false';
 }
 
 /** Locale for dates: the browser's, or a fixed style. */

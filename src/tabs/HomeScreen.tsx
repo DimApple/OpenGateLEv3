@@ -13,6 +13,7 @@ import { toast } from '../components/common';
 import { askConfirm, DialogHost } from '../components/dialogs';
 import { migrate } from '../store/migrate';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { setPrefs, usePrefs } from '../prefs';
 import { Logo } from '../components/Logo';
 import { WorkspaceIcon } from '../ui/WorkspaceIcon';
 import { ToolbarIcon } from '../ui/ToolbarIcon';
@@ -36,6 +37,7 @@ const SECTIONS: { id: Section; label: string; soon?: boolean }[] = [
 const Benefit = ({ title, children }: { title: string; children: string }) => <div className="home-benefit"><b>{title}</b><span className="muted">{children}</span></div>;
 
 export function HomeScreen() {
+  const { filmLook } = usePrefs();
   const [projects, setProjects] = useState<{ id: string; title: string; updatedAt: string }[]>([]);
   const [importing, setImporting] = useState(false);
   const [section, setSection] = useState<Section>('app');
@@ -114,10 +116,15 @@ export function HomeScreen() {
 
   const help = <div className="home-help"><HelpLinks home /></div>;
   return (
-    <div className="home ui2-home" ref={page}>
+    <div className={`home ui2-home${filmLook ? ' film-look' : ''}`} ref={page}>
       <aside className="home-side">
         <Logo className="home-logo" />
-        <div className="home-side-theme"><ThemeToggle /></div>
+        <div className="home-side-theme">
+          <ThemeToggle />
+          <button type="button" className="film-look-toggle" aria-pressed={filmLook} onClick={() => setPrefs({ filmLook: !filmLook })}>
+            {filmLook ? 'New look: On' : 'New look (preview)'}
+          </button>
+        </div>
         <nav className="home-nav" aria-label="Open Gate tools">
           {SECTIONS.map((x) => (
             <button key={x.id} className={section === x.id ? 'on' : ''} aria-current={section === x.id ? 'page' : undefined} onClick={() => pick(x.id)}>

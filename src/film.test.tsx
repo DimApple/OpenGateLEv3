@@ -5,12 +5,22 @@ import { SECTIONS } from './App';
 import { newProject } from './model/defaults';
 import { nextShotNumber, shotTitle, FilmShots } from './tabs/FilmShots';
 import { ShotsTab, blankShot } from './tabs/ShotsTab';
+import { HomeScreen } from './tabs/HomeScreen';
+import { setPrefs } from './prefs';
 import { FILM_GROUPS, FilmNav, filmGroups, groupTarget } from './ui/FilmNav';
 import { useStore } from './store/project';
 
+vi.mock('./store/db', async (orig) => ({ ...(await orig<object>()), listProjects: async () => [] }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
-afterEach(() => { act(() => root?.unmount()); root = undefined; document.body.innerHTML = ''; });
+afterEach(() => {
+  act(() => root?.unmount());
+  root = undefined;
+  document.body.innerHTML = '';
+  setPrefs({ filmLook: false });
+  try { localStorage.removeItem('opengate.prefs'); } catch { /* ignore */ }
+});
 async function render(node: React.ReactNode) {
   const host = document.body.appendChild(document.createElement('div'));
   await act(async () => { root = createRoot(host); root.render(node); });
@@ -87,5 +97,27 @@ describe('shot list table alignment', () => {
     await act(async () => { useStore.setState({ project: pWithQuote }); });
     expect(host.querySelector('table.shots-head')!.classList.contains('shots-no-desc')).toBe(false);
     expect(host.querySelector('.shot-group table.shots')!.classList.contains('shots-no-desc')).toBe(false);
+  });
+});
+
+describe('homepage new look toggle', () => {
+  it('starts off and toggles film-look class and root data-film-look attribute', async () => {
+    setPrefs({ filmLook: false });
+    const host = await render(<HomeScreen />);
+    const home = host.querySelector('.ui2-home')!;
+    const toggle = host.querySelector<HTMLButtonElement>('.film-look-toggle')!;
+    expect(home.classList.contains('film-look')).toBe(false);
+    expect(document.documentElement.dataset.filmLook).toBe('false');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    await act(async () => { toggle.click(); });
+    expect(home.classList.contains('film-look')).toBe(true);
+    expect(document.documentElement.dataset.filmLook).toBe('true');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+
+    await act(async () => { toggle.click(); });
+    expect(home.classList.contains('film-look')).toBe(false);
+    expect(document.documentElement.dataset.filmLook).toBe('false');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
   });
 });
