@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Levi Edition 1.1.0-alpha.40
 
 - **Shots → Picture: type any focal length**, the same way as in the shot list.
 
