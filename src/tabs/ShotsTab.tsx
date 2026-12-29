@@ -9,6 +9,8 @@ import { ShotImportDialog, type ImportedShot } from './ShotImportDialog';
 import { canWrite } from '../sync/state';
 import { coverageRanges, type Coverage } from '../script/coverage';
 import { linedScriptVisible } from '../ui/linedScriptVisibility';
+import { useNarrow, useTouch } from '../ui/responsive';
+import { useSplit } from '../ui/useSplit';
 import { schema } from '../script/schema';
 import { derive } from '../script/derive';
 import { newId } from '../model/ids';
@@ -44,11 +46,21 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, o
   const [coverageShot, setCoverageShot] = useState('');
   const [activeCoverage, setActiveCoverage] = useState<Coverage | null>(null);
   const showScript = linedScriptVisible(split);
+  const narrow = useNarrow();
+  const touch = useTouch();
+  const divider = useSplit('opengate.shotListSize', narrow, 'Resize the shot list');
   const [sel, setSel] = useState<{ from: number; to: number; text: string; sceneId?: string } | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [filter, setFilter] = useState({ scene: '', type: '', priority: '', q: '' });
   const sceneFilter = scene ?? filter.scene;
   const listRef = useRef<HTMLDivElement>(null);
+  const [listWidth, setListWidth] = useState(Infinity);
+  useEffect(() => {
+    if (!listRef.current || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setListWidth(e.contentRect.width));
+    ro.observe(listRef.current);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     if (!jump || sceneFilter) return;
     const target = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-shot-scene]') ?? [])].find(el => el.dataset.shotScene === jump.sceneId);
@@ -190,6 +202,10 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, o
     ...(!sceneFilter || sceneFilter === 'none' ? [{ scene: null, shots: unassigned.filter(matches).sort((a, b) => a.order - b.order) }] : []),
   ].filter((g) => g.scene || g.shots.length || !d.scenes.length);
   const hasDescriptions = groups.some((g) => g.shots.some((sh) => sh.name.trim() !== '' || sh.quote.trim() !== ''));
+  // The table needs about 680px, or more with descriptions or finger-sized controls. With less, or on an upright
+  // iPad, each shot becomes a card (levi.css): one line of details, then two, then a tall one.
+  const cards = narrow || (showScript && listWidth < (hasDescriptions || touch ? 820 : 680));
+  const cardClass = !cards ? '' : listWidth < 400 ? ' shot-cards shot-cards-slim' : listWidth < 640 ? ' shot-cards shot-cards-mid' : ' shot-cards';
   const shotColGroup = (
     <colgroup>
       <col className="c-sel" /><col className="c-num" /><col className="c-desc" />
@@ -201,7 +217,7 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, o
   const editShot = p.shots.find((s) => s.id === editing);
 
   return (
-    <div className={`shots-tab ${showScript ? 'split' : ''}`}>
+    <div className={`shots-tab ${showScript ? 'split' : ''}`} style={showScript ? { '--list-size': `${divider.size}%` } as React.CSSProperties : undefined}>
       {importing && <ShotImportDialog scenes={d.scenes} existing={p.shots} sceneOf={sceneOf} onClose={() => setImporting(false)} onImport={importShots} />}
       {lining && <Modal title="Line existing shot" onClose={() => setLining(false)} footer={
         <button className="primary" disabled={!sel || !coverageChoices.some((shot) => shot.id === coverageShot)} onClick={() => {
@@ -238,6 +254,7 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, o
           </div>
         </section>
       )}
+      {showScript && <div {...divider.handle} />}
       <section className="list-pane">
         <div className="toolbar shot-list-toolbar">
           {!onSelectShot && <select aria-label="Scene" value={sceneFilter} onChange={(e) => chooseScene(e.target.value)}>
@@ -272,7 +289,7 @@ export function ShotsTab({ scene, onSceneChange, selectedShotId, onSelectShot, o
           <button disabled={!p.shots.length} onClick={() => setPdfOpen(true)}>PDF…</button>
           </MoreMenu>
         </div>
-        <div className="shot-groups" ref={listRef}>
+        <div className={`shot-groups${cardClass}`} ref={listRef}>
           {!d.scenes.length && <p className="muted small">No script yet — add shots below, or add scenes with “+ Scene”. They'll line up with the script when you write or import it.</p>}
           {groups.some((g) => g.shots.length > 0) && (
             // One header row for the whole list (desktop/tablet). Per-scene header rows below remain for the phone card layout.

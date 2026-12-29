@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **All shots: the script and the shot list each get half the screen**, so the script is readable. Drag the line between them to change it (double-click for half and half); this device remembers it. On an upright iPad the script is on top and the line drags up and down. When the list gets narrow, each shot shows as a small card instead of a table row that runs off the side.
+
 ## Levi Edition 1.1.0-alpha.37
 
 - **New logo: OGLE.** On Home, in the top bar, in the browser tab and as the app icon, in both looks. Black on light, white on dark. The app's name in text and in files hasn't changed.

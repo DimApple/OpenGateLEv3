@@ -10,6 +10,7 @@ import { setPrefs } from './prefs';
 import { AppearanceSettings } from './components/AppearanceSettings';
 import { FILM_GROUPS, FilmNav, filmGroups, groupTarget } from './ui/FilmNav';
 import { useStore } from './store/project';
+import { useSplit } from './ui/useSplit';
 import { Finder, finderScreens, findScreens } from './ui/Finder';
 
 vi.mock('./store/media', async (orig) => ({ ...(await orig<object>()), useMediaUrl: () => null })); // no picture files here
@@ -134,6 +135,27 @@ describe('shot list table alignment', () => {
     await act(async () => { useStore.setState({ project: pWithQuote }); });
     expect(host.querySelector('table.shots-head')!.classList.contains('shots-no-desc')).toBe(false);
     expect(host.querySelector('.shot-group table.shots')!.classList.contains('shots-no-desc')).toBe(false);
+  });
+});
+
+describe('script beside the shot list', () => {
+  it('starts half and half, resizes, stays put, and double-click evens it out', async () => {
+    const Panes = () => { const { size, handle } = useSplit('test.split', false, 'Resize'); return <div data-size={size}><div {...handle} /></div>; };
+    localStorage.removeItem('test.split');
+    let host = await render(<Panes />);
+    const size = () => host.querySelector<HTMLElement>('[data-size]')!.dataset.size;
+    const bar = () => host.querySelector<HTMLElement>('[role=separator]')!;
+    expect(size()).toBe('50');
+    bar().parentElement!.getBoundingClientRect = () => ({ left: 0, right: 1000, width: 1000, top: 0, bottom: 500, height: 500 }) as DOMRect;
+    const point = (type: string, clientX: number) => act(async () => { bar().dispatchEvent(new MouseEvent(type, { clientX, bubbles: true, cancelable: true })); });
+    await point('pointermove', 600); expect(size()).toBe('50');
+    await point('pointerdown', 500); await point('pointermove', 600); expect(size()).toBe('40');
+    await point('pointermove', 990); expect(size()).toBe('25');
+    await point('pointermove', 400); await point('pointerup', 400); expect(size()).toBe('60');
+    act(() => root!.unmount());
+    host = await render(<Panes />); expect(size()).toBe('60');
+    await act(async () => { bar().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); }); expect(size()).toBe('55');
+    await act(async () => { bar().dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); }); expect(size()).toBe('50');
   });
 });
 
