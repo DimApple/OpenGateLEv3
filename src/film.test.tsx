@@ -6,7 +6,9 @@ import { newProject } from './model/defaults';
 import { nextShotNumber, shotTitle, FilmShots } from './tabs/FilmShots';
 import { ShotsTab, blankShot } from './tabs/ShotsTab';
 import { HomeScreen } from './tabs/HomeScreen';
-import { setPrefs } from './prefs';
+import { setPrefs, usePrefs } from './prefs';
+import { applyTheme, useTheme } from './theme';
+import { ProjectMenu } from './components/ProjectMenu';
 import { FILM_GROUPS, FilmNav, filmGroups, groupTarget } from './ui/FilmNav';
 import { useStore } from './store/project';
 
@@ -119,5 +121,32 @@ describe('homepage new look toggle', () => {
     expect(home.classList.contains('film-look')).toBe(false);
     expect(document.documentElement.dataset.filmLook).toBe('false');
     expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  });
+});
+
+describe('both new look switches', () => {
+  const click = (b: HTMLButtonElement) => act(async () => { b.click(); });
+  const fromHome = async () => click((await render(<HomeScreen />)).querySelector<HTMLButtonElement>('.film-look-toggle')!);
+  const fromViewMenu = async () => {
+    useStore.setState({ project: newProject('Film') });
+    const host = await render(<ProjectMenu />);
+    await click([...host.querySelectorAll<HTMLButtonElement>('.menu-btn')].find((b) => b.textContent === 'View')!);
+    await click([...host.querySelectorAll<HTMLButtonElement>('[role=menuitemcheckbox]')].find((b) => b.textContent!.startsWith('New look'))!);
+  };
+  const state = () => {
+    applyTheme();
+    const { theme, filmLook } = document.documentElement.dataset;
+    return { mode: useTheme.getState().mode, on: usePrefs.getState().filmLook, theme, filmLook };
+  };
+  afterEach(() => { useTheme.setState({ mode: 'dark' }); applyTheme(); });
+
+  it.each([['Home', fromHome], ['View menu', fromViewMenu]])('%s: from light mode, on goes dark and off stays dark', async (_name, flip) => {
+    useTheme.setState({ mode: 'light' });
+    await flip();
+    expect(state()).toEqual({ mode: 'dark', on: true, theme: 'dark', filmLook: 'true' });
+    act(() => root?.unmount());
+    document.body.innerHTML = '';
+    await flip();
+    expect(state()).toEqual({ mode: 'dark', on: false, theme: 'dark', filmLook: 'false' });
   });
 });

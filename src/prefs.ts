@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useTheme } from './theme';
 
 // App preferences: how Open Gate looks and behaves on this device (not shared with collaborators,
 // not saved in projects). Project-wide settings live in the project instead.
@@ -42,6 +43,13 @@ export function setPrefs(patch: Partial<Prefs>) {
     localStorage.setItem('opengate.units', s.units);
   } catch { /* storage blocked */ }
   applyPrefs();
+}
+
+/** Turns the new look on or off. Every switch uses this. The new look is dark only, so turning it on also sets
+ *  dark mode; otherwise light-theme colours keep running underneath. Turning it off leaves the mode alone. */
+export function setFilmLook(on: boolean) {
+  if (on) useTheme.getState().setMode('dark');
+  setPrefs({ filmLook: on });
 }
 
 export const prefs = () => usePrefs.getState();

@@ -35,3 +35,36 @@
 - Expenses: vendor and description cut.
 - Many buttons are smaller than a comfortable finger target (under 24 px), most on Storyboard, Shot Lists, Stripboard and Contacts.
 - **2026-12-11 sweep:** Shot List on an upright iPad is now two-line cards (no sideways swipe; Split view wraps the details into two columns). Contacts, Gear and Expenses tables fit their screen at every width checked (901–1920; Contacts at 901 used to scroll sideways). Still open, on purpose: on a sideways iPad (1024) long values stay cut where the table has no more room (crew roles like "1st assistant director (1st AD)", gear category "Power & cables", long scene headings in the storyboard's scene box); role and scene boxes show the full text on hover. Gear below ~960 px wide still scrolls sideways (as before). Phone layouts weren't touched (phone is frozen).
+
+## New look: what's still wrong (audit of 1.1.0-alpha.33, 2026-12-29; found, not fixed)
+
+Every screen, plus most pages behind them, opened in the new look with the sample production at 1440x900, 1080x810 and 810x1080 in Chromium. Not checked on a real iPad. Not compared with the old look, so some of the cut-off items probably exist there too.
+
+**Broken**
+- **Light mode can still get underneath the new look.** View → Light (also System on a light computer, and Settings → Appearance) works while the new look is on. The "Grid" button in Office → Documents goes white on white again. Anyone who used the Home button in light mode before the fix is already in this state until they turn the new look off and on. Ask the owner: hide those choices in the new look, or keep it dark whatever is picked?
+- Turning the new look off leaves you in dark mode even if you started in light. Both switches do this.
+
+**Still violet or blue**
+- Links: Deliver ("Get Project Folders"), Settings → Unions & societies and About & help.
+- Union badges (SAG-AFTRA, IATSE) on Cast & crew, a person's page and the call sheet.
+- The dashed 16:9 frame on the Storyboard page and in Split is blue.
+- Breakdown's Props and Visual Effects tags are violet. They're category colours the user can change, not leftovers, but they aren't pictures or strip colours either.
+
+**Other colour outside pictures and strips**
+- Green "In sync"; orange, green, red and blue Take log buttons and ratings; orange "Needs W-4" and "deal memos missing"; green money lines on Gear and Budget; status dots on Locations; red PDF labels on Production templates. Ask the owner whether good/bad/warning colours are allowed.
+- Cream document previews in Documents and Production templates.
+
+**Hard to read**
+- Stripboard: white on dusk pink (contrast 3.1; 4.5 is the usual minimum). Session 2 covers it. Start times on the other strips are small and grey.
+- Take log: white on the orange Circle button (3.2), and "Bad" in the list (3.4).
+- Storyboard page and Split: "Click to draw" is pale grey on white (2.4).
+- Office on an upright iPad shows icons with no words. Cast & crew, Locations and Gear share one icon; Budget and Expenses share another.
+
+**Cut off**
+- The film's name on both iPad sizes: "The Last ..." for The Last Reel.
+- Scene names in the Script and Tag lists: "EXT. DRIVE-IN THEATE..." (Session 5 covers it).
+- Gear on a sideways iPad: item and category names ("Came", "Lighti"), and the table scrolls sideways.
+- Shots → All shots on a sideways iPad: the right side of the script page is hidden behind the list.
+- Split at laptop and sideways iPad size: the lens box is squeezed to nothing. The Storyboard page's lens box is cut on both iPad sizes.
+- Call sheet: contact phone numbers at every size, some names on iPad.
+- Expenses on a sideways iPad: vendor and description. Take log notes on an upright iPad.

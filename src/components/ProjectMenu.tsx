@@ -13,7 +13,7 @@ import { tabHidden } from '../sync/state';
 import { EditMenuItems } from './EditMenu';
 import { helpItems } from '../help/HelpMenu';
 import { useTheme, type ThemeMode } from '../theme';
-import { setPrefs, usePrefs } from '../prefs';
+import { setFilmLook, usePrefs } from '../prefs';
 
 /** Saves and goes back to the home page. If the save fails, the project stays open. */
 export async function goHome() {
@@ -95,7 +95,7 @@ export function ProjectMenu({ tab, view }: { tab?: string; view?: ViewControls }
                   <>
                     {THEMES.map((t) => <button key={t.id} role="menuitemradio" aria-checked={mode === t.id} onClick={() => { setMode(t.id); close(); }}><span>{t.label}</span>{mode === t.id && <span aria-hidden>✓</span>}</button>)}
                     <hr />
-                    <button role="menuitemcheckbox" aria-checked={filmLook} onClick={() => { if (!filmLook) setMode('dark'); setPrefs({ filmLook: !filmLook }); close(); }}><span>New look (preview)</span>{filmLook && <span aria-hidden>✓</span>}</button>
+                    <button role="menuitemcheckbox" aria-checked={filmLook} onClick={() => { setFilmLook(!filmLook); close(); }}><span>New look (preview)</span>{filmLook && <span aria-hidden>✓</span>}</button>
                     {view && <hr />}
                     {view?.toggleSidebar && <button onClick={() => { view.toggleSidebar!(); close(); }}>{view.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}</button>}
                     {view?.sidePanel && <button onClick={() => { view.sidePanel!.toggle(); close(); }}><span>{view.sidePanel.hidden ? 'Show side panel' : 'Hide side panel'}</span><kbd>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}\</kbd></button>}

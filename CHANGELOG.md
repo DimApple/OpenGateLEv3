@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **New look: both switches now do the same thing.** The button on Home left light mode running underneath, which could leave text unreadable (white on white on a button in Office → Documents). It now goes dark, like View → New look (preview).
+
 ## Levi Edition 1.1.0-alpha.33
 
 - **Homepage & site-wide New look restyle:** Added a **New look (preview)** toggle right on the homepage sidebar and extended the pure black, white, and grey monochrome aesthetic across Home, Script, Shots, Shoot, Office, Deliver, Settings, modals, menus, and toasts (still off by default).

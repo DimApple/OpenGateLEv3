@@ -13,7 +13,7 @@ import { toast } from '../components/common';
 import { askConfirm, DialogHost } from '../components/dialogs';
 import { migrate } from '../store/migrate';
 import { ThemeToggle } from '../components/ThemeToggle';
-import { setPrefs, usePrefs } from '../prefs';
+import { setFilmLook, usePrefs } from '../prefs';
 import { Logo } from '../components/Logo';
 import { WorkspaceIcon } from '../ui/WorkspaceIcon';
 import { ToolbarIcon } from '../ui/ToolbarIcon';
@@ -121,7 +121,7 @@ export function HomeScreen() {
         <Logo className="home-logo" />
         <div className="home-side-theme">
           <ThemeToggle />
-          <button type="button" className="film-look-toggle" aria-pressed={filmLook} onClick={() => setPrefs({ filmLook: !filmLook })}>
+          <button type="button" className="film-look-toggle" aria-pressed={filmLook} onClick={() => setFilmLook(!filmLook)}>
             {filmLook ? 'New look: On' : 'New look (preview)'}
           </button>
         </div>
