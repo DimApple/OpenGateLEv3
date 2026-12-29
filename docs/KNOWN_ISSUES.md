@@ -41,7 +41,7 @@
 Every screen, plus most pages behind them, opened in the new look with the sample production at 1440x900, 1080x810 and 810x1080 in Chromium. The audit was in dark; light was added and checked the same day. Not checked on a real iPad. Not compared with the old look, so some of the cut-off items probably exist there too.
 
 **Missing from the new look**
-- The top bar has no "Save to a file…" button (File → Save does the same), and Ctrl/Cmd+K tool search is gone (question 1 in the game plan).
+- The top bar has no "Save to a file…" button (File → Save does the same).
 - Someone whose share link hides Settings can't reach Old look from inside that project. They can from a project of their own.
 
 **Still violet or blue**

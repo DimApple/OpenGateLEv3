@@ -34,6 +34,7 @@ import { usePhone, useNarrow, useCompactDesktop, useTabletUp } from './ui/respon
 import { usePhoneTabs, visibleSections, registerSections } from './ui/phoneTabs';
 import { PhoneTopbar } from './ui/PhoneChrome';
 import { useLook } from './ui/look';
+import { Finder } from './ui/Finder';
 import { isOfficeTab, officeTabs, workspaces, availableWorkspacesFor, needsShellBack, leviShellFor } from './ui/workspaces';
 import { ToolbarIcon } from './ui/ToolbarIcon';
 import { WorkspaceIcon } from './ui/WorkspaceIcon';
@@ -343,6 +344,7 @@ export function App() {
       <DialogHost />
       <ActionSheetHost />
       <JoinHandler />
+      {film && <Finder sections={allowed} tab={tab} hidden={tabHidden} onPick={(t) => setTab(t, true)} />}
       {narrow && !leviShell ? (
         <PhoneTopbar sections={shown} allSections={allowed} tab={tab} setTab={setTab as never} saveState={saveState} />
       ) : (

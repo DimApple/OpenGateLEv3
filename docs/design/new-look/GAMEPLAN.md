@@ -100,7 +100,7 @@ There's no approved picture for this one. **Draw it first and get a yes before w
 
 Ask when the session reaches them. Don't decide them.
 
-1. Ctrl/Cmd+K tool search disappeared with the More menu. Bring it back, or let it go?
+1. ~~Ctrl/Cmd+K tool search disappeared with the More menu. Bring it back, or let it go?~~ Answered 2026-12-29: back, as a small pop-up window (`src/ui/Finder.tsx`).
 2. ~~The new look is dark only. Is that fine for paperwork in daylight?~~ Answered 2026-12-29: it has light and dark.
 3. ~~When does the new look become the default?~~ Answered 2026-12-29: now, with the old look in Settings.
 

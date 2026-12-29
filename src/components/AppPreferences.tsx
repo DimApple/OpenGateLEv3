@@ -226,7 +226,7 @@ function UpgradeBackups() {
 
 export function ShortcutsPrefs() {
   const rows: [string, string][] = [
-    ['Mod-z', 'Undo'], ['Mod-Shift-z', 'Redo'], ['Mod-s', 'Save to file'], ['Mod-f', 'Find & replace (screenplay)'],
+    ['Mod-z', 'Undo'], ['Mod-Shift-z', 'Redo'], ['Mod-s', 'Save to file'], ['Mod-f', 'Find & replace (screenplay)'], ['Mod-k', 'Go to any screen'],
     ['Tab', 'Next element type (screenplay)'], ['Enter', 'New line with the next element'],
     ...ELEMENT_SHORTCUTS.map(([k, t]) => [k, `${ELEMENT_LABELS[t]} (screenplay)`] as [string, string]),
     ['R', 'Turn the selected item (shot designer)'], ['Delete', 'Remove the selected item (boards, shot designer)'],

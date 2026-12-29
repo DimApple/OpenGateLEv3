@@ -10,6 +10,7 @@ import { setPrefs } from './prefs';
 import { AppearanceSettings } from './components/AppearanceSettings';
 import { FILM_GROUPS, FilmNav, filmGroups, groupTarget } from './ui/FilmNav';
 import { useStore } from './store/project';
+import { Finder, finderScreens, findScreens } from './ui/Finder';
 
 vi.mock('./store/media', async (orig) => ({ ...(await orig<object>()), useMediaUrl: () => null })); // no picture files here
 vi.mock('./store/db', async (orig) => ({ ...(await orig<object>()), listProjects: async () => [] }));
@@ -46,6 +47,40 @@ describe('new look navigation', () => {
     const btn = [...host.querySelectorAll('button')].find((b) => b.textContent === 'Shots')!;
     await act(async () => btn.click());
     expect(onPick).toHaveBeenCalledWith('designer');
+  });
+});
+
+describe('go to a screen (Ctrl/Cmd+K)', () => {
+  const none = () => false;
+  const top = (q: string) => findScreens(finderScreens(SECTIONS, none), q)[0]?.id;
+  it('lists every screen, and only those a share link allows', () => {
+    expect(finderScreens(SECTIONS, none).map((s) => s.id).sort()).toEqual(SECTIONS.flatMap((s) => s.tabs.map((t) => t.id)).sort());
+    const ids = finderScreens(SECTIONS, (t) => t === 'budget' || t === 'setup').map((s) => s.id);
+    expect(ids).not.toContain('budget');
+    expect(ids).not.toContain('setup');
+  });
+  it('finds screens by new name, old name and what they do', () => {
+    expect([top('bud'), top('sched'), top('Stripboard'), top('take logger'), top('cast & crew'), top('receipts'), top('zzz')])
+      .toEqual(['budget', 'stripboard', 'stripboard', 'scripty', 'paperwork', 'expenses', undefined]);
+  });
+  it('opens, moves with the arrows, goes with Enter, and closes with Escape back to where you were', async () => {
+    const onPick = vi.fn();
+    const host = await render(<><input id="page" /><Finder sections={SECTIONS} tab="screenplay" hidden={none} onPick={onPick} /></>);
+    const page = host.querySelector<HTMLInputElement>('#page')!;
+    page.focus();
+    const press = (key: string, ctrlKey = false) => act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey, bubbles: true, cancelable: true })); });
+    const isOpen = () => !!host.querySelector('.finder');
+    await press('k', true); expect(isOpen()).toBe(true);
+    await press('k', true); expect(isOpen()).toBe(false);
+    await press('k', true); await press('Escape');
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(page);
+    await press('k', true); await press('ArrowDown'); await press('Enter');
+    expect(onPick).toHaveBeenCalledWith('breakdown');
+    expect(isOpen()).toBe(false);
+    const other = document.body.appendChild(document.createElement('div'));
+    other.className = 'modal-backdrop';
+    await press('k', true); expect(isOpen()).toBe(false);
   });
 });
 

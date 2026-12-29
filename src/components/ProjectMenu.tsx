@@ -12,6 +12,8 @@ import { backupSingleProjectToDrive, connectGoogleDrive, getValidToken, prefetch
 import { tabHidden } from '../sync/state';
 import { EditMenuItems } from './EditMenu';
 import { helpItems } from '../help/HelpMenu';
+import { useLook } from '../ui/look';
+import { openFinder } from '../ui/Finder';
 import { useTheme, type ThemeMode } from '../theme';
 
 /** Saves and goes back to the home page. If the save fails, the project stays open. */
@@ -48,6 +50,7 @@ const THEMES: { id: ThemeMode; label: string }[] = [{ id: 'light', label: 'Light
 export function ProjectMenu({ tab, view }: { tab?: string; view?: ViewControls }) {
   const title = useStore((s) => s.project?.title ?? '');
   const update = useStore((s) => s.update);
+  const { film } = useLook();
   const mode = useTheme((s) => s.mode);
   const setMode = useTheme((s) => s.setMode);
   const [open, setOpen] = useState<MenuId | null>(null);
@@ -93,6 +96,7 @@ export function ProjectMenu({ tab, view }: { tab?: string; view?: ViewControls }
                   <>
                     {THEMES.map((t) => <button key={t.id} role="menuitemradio" aria-checked={mode === t.id} onClick={() => { setMode(t.id); close(); }}><span>{t.label}</span>{mode === t.id && <span aria-hidden>✓</span>}</button>)}
                     {view && <hr />}
+                    {film && <button onClick={() => { close(); openFinder(); }}><span>Go to…</span><kbd>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}K</kbd></button>}
                     {view?.toggleSidebar && <button onClick={() => { view.toggleSidebar!(); close(); }}>{view.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}</button>}
                     {view?.sidePanel && <button onClick={() => { view.sidePanel!.toggle(); close(); }}><span>{view.sidePanel.hidden ? 'Show side panel' : 'Hide side panel'}</span><kbd>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}\</kbd></button>}
                   </>

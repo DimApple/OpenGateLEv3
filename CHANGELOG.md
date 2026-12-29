@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Ctrl/Cmd+K is back in the new look**, as a small window over the page: type part of a screen's name and press Enter to go there. Old names work too (Stripboard, Take Logger). Without a keyboard: **View → Go to…**
+
 ## Levi Edition 1.1.0-alpha.35
 
 - **The new look is now the normal look**, for everyone, on computers and tablets. To go back: **Settings → Appearance → Old look**. The preview switches on Home and in the View menu are gone. Phones keep their own layout. Color themes and custom colors are kept, and show in Settings when you're in the old look.

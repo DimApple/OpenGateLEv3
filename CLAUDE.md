@@ -19,7 +19,7 @@ Read this first. It is the hand-off between sessions; the previous conversation 
 ## The new look (the default): its rules, inside `.film-look` only
 The plan is **`docs/design/new-look/GAMEPLAN.md`**, with target pictures beside it. Read it before any new look work; where it and this file disagree about the new look, it wins. The owner decided these on 2026-12-29. **Inside `.film-look`** they replace the violet, cream, bottom bar and More menu rules below and in `docs/ROADMAP.md`. In the old look, the rules below stand unchanged.
 - Black, white and grey interface. Colour comes only from pictures and stripboard colours, through `stripColor(p, scene)`.
-- Five words across the top: Script, Shots, Shoot, Office, Deliver (`src/ui/FilmNav.tsx`). No bottom bar, no More menu.
+- Five words across the top: Script, Shots, Shoot, Office, Deliver (`src/ui/FilmNav.tsx`). No bottom bar, no More menu. Ctrl/Cmd+K (or View → Go to…) opens a small pop-up to jump to any screen (`src/ui/Finder.tsx`).
 - Fewer things on screen, bigger, in plain words. If it looks like software for engineers, it's wrong.
 - **On by default** (owner, 2026-12-29). Settings → Appearance → Old look goes back (`prefs.oldLook`); that's the only switch. `useLook()` in `src/ui/look.ts` decides which look shows. Phones keep their own layout and have no choice. The old look has to keep working.
 - **Light, dark and system all work in the new look** (owner, 2026-12-29). Both colour sets are at the top of `src/ui/film.css`; use the names (`--bg`, `--text`, `--accent`...), never a fixed black or white, except on stripboard cards and paper, which look the same in both. Check new work in both.

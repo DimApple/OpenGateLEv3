@@ -280,6 +280,18 @@
 .film-look .char-list li { gap: 8px; justify-content: space-between; align-items: baseline; }
 
 
+/* ---------- Go to a screen (Ctrl/Cmd+K) ---------- */
+.film-look .finder-back { position: fixed; inset: 0; z-index: 140; display: flex; justify-content: center; align-items: flex-start; padding: min(18vh, 170px) 16px 16px; background: rgba(0, 0, 0, .45); }
+.film-look .finder { width: min(560px, 100%); overflow: hidden; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 70px rgba(0, 0, 0, .5); }
+.film-look .finder input, .film-look .finder input:focus { width: 100%; height: 62px; padding: 0 22px; border: 0; outline: 0; box-shadow: none; background: none; color: var(--text); font-size: 22px; font-weight: 500; }
+.film-look .finder input::placeholder { color: var(--faint); }
+.film-look .finder ul { list-style: none; margin: 0; padding: 8px; max-height: min(324px, 40vh); overflow-y: auto; border-top: 1px solid var(--hairline); }
+.film-look .finder li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin: 0; padding: 0 14px; border-radius: 10px; font-size: 16px; font-weight: 500; cursor: pointer; }
+.film-look .finder li small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.film-look .finder li[aria-selected="true"] { background: var(--accent); color: var(--accent-text); }
+.film-look .finder li[aria-selected="true"] small { color: inherit; opacity: .75; }
+.film-look .finder p { margin: 0; padding: 18px 22px; border-top: 1px solid var(--hairline); color: var(--muted); }
+
 /* ---------- Light only ---------- */
 /* White things (paper, interior day's strip colour) need an edge on a white page. */
 :root[data-theme="light"] .film-look :is(.film-scene-dot, .film-paper, .film-card, .film-thumb-card, .sc-strip-dot),
