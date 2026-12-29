@@ -14,10 +14,10 @@ describe('Office foundation', () => {
     expect(SECTIONS.find((s) => s.id === 'office')?.tabs.map((t) => t.id).sort()).toEqual([...officeTabs].sort());
     expect(isOfficeTab('screenplay')).toBe(false);
   });
-  it('keeps Paperwork in Tools → Plan, outside Office, with shell back navigation', () => {
-    expect(isOfficeTab('paperwork')).toBe(false);
-    expect(needsShellBack('paperwork')).toBe(true);
-    expect(SECTIONS.filter(s => s.tabs.some(t => t.id === 'paperwork')).map(s => s.id)).toEqual(['plan']);
-    expect(availableWorkspacesFor(tab => tab !== 'paperwork').some(w => w.label === 'Office')).toBe(false);
+  it('keeps Cast & crew (paperwork), Locations, Gear, Docs and Budget inside Office', () => {
+    expect(isOfficeTab('paperwork')).toBe(true);
+    expect(needsShellBack('paperwork')).toBe(false);
+    expect(SECTIONS.filter((s) => s.tabs.some((t) => t.id === 'paperwork')).map((s) => s.id)).toEqual(['office']);
+    expect(availableWorkspacesFor((tab) => tab !== 'paperwork').some((w) => w.label === 'Office')).toBe(true);
   });
 });

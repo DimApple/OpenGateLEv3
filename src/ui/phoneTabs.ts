@@ -3,7 +3,7 @@ import { create } from 'zustand';
 // Open Gate Lite: on phones, show a short list of tabs (chosen per device). Desktop always
 // shows everything. Tab ids are plain strings here so this file doesn't depend on App.tsx.
 
-export const LITE_DEFAULT = ['screenplay', 'callsheets', 'stripboard', 'calendar', 'tasks', 'contacts', 'locations', 'shots', 'expenses'];
+export const LITE_DEFAULT = ['screenplay', 'shots', 'stripboard', 'callsheets', 'scripty', 'locations', 'paperwork'];
 
 export interface PhoneTabs {
   /** Lite on: only `tabs` are shown on phones. */

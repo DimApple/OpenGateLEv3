@@ -9,18 +9,16 @@ interface Section { id: string; label: string; tabs: Tab[] }
 
 /** Where OpenSet / OpenPlot lead until they exist as their own workspaces. */
 export const HERO = [
-  { key: 'openset', label: 'OpenSet', desc: 'Production: schedule, call sheets, crew, locations, gear', tab: 'stripboard' },
+  { key: 'openset', label: 'OpenSet', desc: 'Schedule, call sheets, sides and take logger', tab: 'stripboard' },
   { key: 'openplot', label: 'OpenPlot', desc: 'Lighting, camera and blocking plans for each setup', tab: 'designer' },
 ] as const;
 
 /** Tool groups shown in the menu (tab ids). Tabs reachable from the bar itself aren't repeated here, but search finds everything. */
 export const TOOL_GROUPS: { label: string; tabs: string[] }[] = [
-  { label: 'Story', tabs: ['characters', 'bible', 'av', 'boards'] },
-  { label: 'Prep', tabs: ['breakdown', 'stripboard', 'dood', 'locations', 'contacts', 'calendar', 'tasks'] },
-  { label: 'Shoot', tabs: ['scripty', 'callsheets', 'sides', 'paperwork', 'gear'] },
-  { label: 'Money & release', tabs: ['budget', 'funding', 'expenses', 'licenses', 'festivals', 'presskit', 'social', 'distribution'] },
+  { label: 'Prep', tabs: ['breakdown', 'stripboard'] },
+  { label: 'Shoot', tabs: ['scripty', 'callsheets', 'sides'] },
 ];
-export const FOOTER_TABS = ['reference', 'setup'];
+export const FOOTER_TABS = ['setup'];
 
 /** Tabs that live on the bar itself; when you're elsewhere, "More" shows as active. */
 export function inMoreMenu(tab: string, barTabs: string[]) { return !barTabs.includes(tab); }

@@ -19,23 +19,23 @@ async function mount(sections = SECTIONS as never, onPick = vi.fn(), tab = 'shot
 const open = async (host: HTMLElement) => act(async () => { host.querySelector<HTMLButtonElement>('.tools-menu-btn')!.click(); });
 
 describe('More menu', () => {
-  it('reaches every tool the old sidebar did (menu, OpenSet/OpenPlot or the bar)', () => {
+  it('reaches every tool (menu, OpenSet/OpenPlot, Office or the bar)', () => {
     const inMenu = new Set([...TOOL_GROUPS.flatMap((g) => g.tabs), ...FOOTER_TABS, ...HERO.map((h) => h.tab), ...BAR]);
     const all = SECTIONS.flatMap((s) => s.tabs.map((t) => t.id));
-    // Office tabs (contacts…) are reached through the Office workspace; everything else must be listed somewhere.
-    const officeTabs = ['docs', 'budget', 'funding', 'expenses', 'contacts', 'licenses'];
+    // Office tabs are reached through the Office workspace; everything else must be listed somewhere.
+    const officeTabs = ['docs', 'paperwork', 'locations', 'gear', 'budget'];
     expect(all.filter((id) => !inMenu.has(id) && !officeTabs.includes(id))).toEqual([]);
   });
 
-  it('opens with OpenSet, OpenPlot, the groups and Reference / Settings', async () => {
+  it('opens with OpenSet, OpenPlot, Prep/Shoot groups and Settings', async () => {
     const { host } = await mount();
     await open(host);
     const menu = host.querySelector('.tools-menu')!;
     expect([...menu.querySelectorAll('.tools-card b')].map((b) => b.textContent)).toEqual(['OpenSet', 'OpenPlot']);
-    expect([...menu.querySelectorAll('.tools-group h5')].map((h) => h.textContent)).toEqual(['Story', 'Prep', 'Shoot', 'Money & release']);
+    expect([...menu.querySelectorAll('.tools-group h5')].map((h) => h.textContent)).toEqual(['Prep', 'Shoot']);
     expect(menu.textContent).toContain('Call Sheets');
-    expect(menu.textContent).toContain('Budget');
-    expect([...menu.querySelectorAll('.tools-footer button')].map((b) => b.textContent)).toEqual(['Reference', 'Settings']);
+    expect(menu.textContent).toContain('Take Logger');
+    expect([...menu.querySelectorAll('.tools-footer button')].map((b) => b.textContent)).toEqual(['Settings']);
   });
 
   it('picking a tool navigates there and closes the menu', async () => {
@@ -56,11 +56,11 @@ describe('More menu', () => {
     const input = host.querySelector<HTMLInputElement>('.tools-search')!;
     await act(async () => {
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-      set.call(input, 'day out'); input.dispatchEvent(new Event('input', { bubbles: true }));
+      set.call(input, 'take log'); input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    expect([...host.querySelectorAll('.tools-results b')].map((b) => b.textContent)).toEqual(['Day Out of Days']);
+    expect([...host.querySelectorAll('.tools-results b')].map((b) => b.textContent)).toEqual(['Take Logger']);
     await act(async () => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); });
-    expect(onPick).toHaveBeenCalledWith('dood');
+    expect(onPick).toHaveBeenCalledWith('scripty');
   });
 
   it('lists only tools the share link allows', async () => {
@@ -69,7 +69,6 @@ describe('More menu', () => {
     await open(host);
     const text = host.querySelector('.tools-menu')!.textContent!;
     expect(text).not.toContain('Call Sheets');
-    expect(text).not.toContain('Budget');
     expect(text).not.toContain('OpenPlot'); // leads to the Shot Designer, which this link can't open
     expect(text).toContain('OpenSet');
   });

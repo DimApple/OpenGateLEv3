@@ -44,8 +44,8 @@ describe('phone workspace shortcuts', () => {
   it('offers each workspace whose tab is shown; Office opens its first shown tab', () => {
     const all = phoneWorkspaces(new Set(['screenplay', 'shots', 'storyboard', 'docs', 'budget', 'reports']));
     expect(all.map((w) => [w.label, w.target])).toEqual([['Write', 'screenplay'], ['Plan', 'shots'], ['Storyboard', 'storyboard'], ['Office', 'docs'], ['Deliver', 'reports']]);
-    const some = phoneWorkspaces(new Set(['screenplay', 'contacts']));
-    expect(some.map((w) => [w.label, w.target])).toEqual([['Write', 'screenplay'], ['Office', 'contacts']]);
+    const some = phoneWorkspaces(new Set(['screenplay', 'paperwork']));
+    expect(some.map((w) => [w.label, w.target])).toEqual([['Write', 'screenplay'], ['Office', 'paperwork']]);
     expect(phoneWorkspaces(new Set())).toEqual([]);
   });
 });
@@ -56,10 +56,9 @@ describe('phone drawer follows access rules', () => {
     await act(async () => { host.querySelector<HTMLButtonElement>('.burger')!.click(); });
     return host.querySelector('.drawer')!;
   };
-  it('shows workspace shortcuts, Reference, Exports and Settings when allowed', async () => {
+  it('shows workspace shortcuts, Exports and Settings when allowed', async () => {
     const d = await open(SECTIONS);
     expect([...d.querySelectorAll('.phone-workspaces button')].map((b) => b.textContent)).toEqual(['Write', 'Plan', 'Storyboard', 'Office', 'Deliver']);
-    expect(d.textContent).toContain('Reference');
     expect(d.textContent).toContain('⤓ Exports');
     expect(d.textContent).toContain('⚙ Settings');
     expect(d.textContent).toMatch(/Phone layout…|Customize tabs…/);
@@ -69,9 +68,8 @@ describe('phone drawer follows access rules', () => {
     expect(d.textContent).not.toContain('⚙ Settings');
     expect(d.textContent).not.toMatch(/Phone layout…|Customize tabs…/);
   });
-  it('hides Reference, Exports and workspace shortcuts for tabs that are not shown', async () => {
-    const d = await open(without(['reference', 'reports', 'storyboard']));
-    expect(d.textContent).not.toContain('Guides, gear and learning links');
+  it('hides Exports and workspace shortcuts for tabs that are not shown', async () => {
+    const d = await open(without(['reports', 'storyboard']));
     expect(d.textContent).not.toContain('⤓ Exports');
     expect([...d.querySelectorAll('.phone-workspaces button')].map((b) => b.textContent)).toEqual(['Write', 'Plan', 'Office']);
   });

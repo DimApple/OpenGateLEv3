@@ -76,7 +76,7 @@ export function ShootTab() {
   const hasTakes = !!(p.takes?.length);
   const groups: { name: string; rows: Row[] }[] = [
     { name: 'On set', rows: [
-      { title: 'Take Logger & Scripty', desc: 'On-set slate/take log, continuity notes, and Editor’s Daily Continuity & Take Log.',
+      { title: 'Take Logger', desc: 'On-set take log (scene, shot, take, sync/MOS, notes & ratings), continuity notes, and PDF/CSV export.',
         formats: [
           { label: 'Open →', run: openScripty },
           ...(hasTakes ? [
@@ -85,7 +85,7 @@ export function ShootTab() {
             { label: 'Circled CSV', run: run(() => scriptyLog('circled')) },
           ] : []),
         ] },
-      { title: 'Daily Progress Report (DPR)', desc: 'Actual call/wrap times, pages & setups progress grid, digital media roll backup status, and delays.',
+      { title: 'Daily Progress Report (DPR)', desc: 'Actual call/wrap times, pages & setups progress grid, digital media backup status, and delays.',
         empty: noDays,
         formats: [
           { label: 'Open →', run: openScripty },
@@ -112,8 +112,6 @@ export function ShootTab() {
     ] },
     { name: 'Script', rows: [
       { title: 'Screenplay', desc: 'Industry format, with scene numbers and the title page.', formats: [{ label: 'PDF', run: run(() => pdf('script')) }] },
-      { title: 'Character profiles', desc: 'Every character sheet: traits, alignment, profile and continuity photos.', empty: !p.characters.length && 'No character profiles yet',
-        formats: [{ label: 'PDF', run: run(async () => { const { characterPdfAsync } = await import('../pdf/characterPdf'); download(`${name} - characters.pdf`, (await characterPdfAsync(latest(), getDerived())).output('blob')); }) }] },
     ] },
     { name: 'Planning', rows: [
       { title: 'Breakdown sheets', desc: 'One sheet per scene in the classic layout, a box for each category.', formats: [{ label: 'PDF', run: run(breakdownSheets) }] },

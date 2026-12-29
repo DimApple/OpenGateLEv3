@@ -87,11 +87,11 @@ describe('agreements, migration and layout', () => {
     expect(channelOf('societyOptions')).toBe('settings');
   });
   it('sections follow the pipeline, with every tab exactly once', () => {
-    expect(SECTIONS.map((s) => s.id)).toEqual(['write', 'visualize', 'breakdown', 'plan', 'budget', 'office', 'shoot', 'release', 'reference', 'exports', 'settings']);
+    expect(SECTIONS.map((s) => s.id)).toEqual(['write', 'visualize', 'breakdown', 'office', 'shoot', 'exports', 'settings']);
     const tabs = SECTIONS.flatMap((s) => s.tabs.map((t) => t.id));
     expect(new Set(tabs).size).toBe(tabs.length);
     const of = (t: string) => SECTIONS.find((s) => s.tabs.some((x) => x.id === t))!.id;
-    expect([of('shots'), of('locations'), of('paperwork'), of('sides'), of('reports'), of('gear'), of('festivals')]).toEqual(['breakdown', 'plan', 'plan', 'shoot', 'exports', 'budget', 'release']);
+    expect([of('shots'), of('locations'), of('paperwork'), of('sides'), of('reports'), of('gear'), of('scripty')]).toEqual(['breakdown', 'office', 'office', 'shoot', 'exports', 'office', 'shoot']);
   });
   it('moving tabs changed no sync channel', () => {
     const chans = Object.fromEntries(TAB_ACCESS.map((t) => [t.id, t.channels.join(',')]));

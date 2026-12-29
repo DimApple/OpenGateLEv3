@@ -25,13 +25,11 @@ const sectionId = (h: string) => 'ref-sec-' + h.toLowerCase().replace(/[^a-z0-9]
 
 export function openReference(page: string, section?: string) {
   useRefFocus.setState({ page, section, n: Date.now() });
-  window.dispatchEvent(new CustomEvent('opengate:goto', { detail: 'reference' }));
 }
 
-/** A small "?" that opens a Reference page. */
-export function RefLink({ page, label }: { page: string; label?: string }) {
-  const p = pageById(page);
-  return <button className="ref-link" title={`Reference: ${p?.title ?? page}`} aria-label={`Reference: ${p?.title ?? page}`} onClick={() => openReference(page)}>?{label ? ` ${label}` : ''}</button>;
+/** Reference library tab was retired in the lean studio layout. */
+export function RefLink(_props: { page: string; label?: string }) {
+  return null;
 }
 
 export function ReferenceTab() {

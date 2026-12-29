@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## Levi Edition 1.1.0-alpha.32
+
+- **Lean 14-screen indie studio layout (Option 3):** Streamlined OpenGateLE from 32 screens down to 14 focused filmmaking screens while keeping existing `.opengate` project files 100% backward-compatible (old saved tabs redirect cleanly and no project data is dropped):
+  - **Bottom bar (5):** **Write** (Screenplay), **Plan** (Shot Lists), **Storyboard**, **Office**, and **Deliver** (Exports).
+  - **Office sidebar (3 groups):** **Documents** (*Document library*, *Production templates*), **Production** (*Cast & crew*, *Locations*, *Gear*), and **Money** (*Budget*).
+  - **`More ⋯` menu:** **OpenSet** & **OpenPlot** hero cards, **Prep** (*Script Breakdown*, *Stripboard*), **Shoot** (*Take Logger*, *Call Sheets*, *Script Sides*), and **Settings**.
+  - **Retired from the UI (18 screens):** Characters, Story Bible, A/V Scripts, Mood Boards, duplicate Contacts, standalone Calendar tab (`.ics` export remains in Deliver), Tasks, standalone DOOD tab, Funding, Expenses, Licenses, Festivals, Press Kit, Social & BTS, Distribution, and Reference. **Help → FAQ** now opens directly in a modal dialog.
+  - Cleaned up dead cross-tab links in Budget, Settings, Deliver, Help/FAQ, and the sample tour; shrank the core JS bundle by ~324 KB (~103 KB gzipped).
+
 ## Levi Edition 1.1.0-alpha.31
 
 - **Simplified Take Logger:** Streamlined **Take Logger** (`ScriptyTab.tsx`) into a single-column, indie-friendly on-set flow: **Scene → Shot → Take → Audio (`Sync` / `MOS`) → Notes → ★ Circle / Good / Bad / Hold / False Start / Incomplete**, with matching clean columns and one-tap `Sync`/`MOS` toggling in the log table. Tucked camera/sound rolls, stopwatch, lens/T-stop/FPS, quick note chips, and NLE Markers CSV behind a collapsed **More details ▸** drawer so they stay out of the way until needed. Updated Take Log PDF and CSV exports to adapt cleanly to the simplified columns (`src/schedule/scripty.ts`, `src/pdf/scriptyPdf.ts`, `src/ui/levi.css`).

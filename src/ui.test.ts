@@ -3,23 +3,23 @@ import { parsePhoneTabs, visibleSections, LITE_DEFAULT, usePhoneTabs, registerSe
 
 const SECTIONS = [
   { id: 'write', label: 'Write', tabs: [{ id: 'screenplay', label: 'Screenplay', hint: '' }, { id: 'docs', label: 'Docs', hint: '' }] },
-  { id: 'plan', label: 'Plan', tabs: [{ id: 'contacts', label: 'Contacts', hint: '' }, { id: 'tasks', label: 'Tasks', hint: '' }, { id: 'calendar', label: 'Calendar', hint: '' }] },
+  { id: 'plan', label: 'Plan', tabs: [{ id: 'shots', label: 'Shot Lists', hint: '' }, { id: 'stripboard', label: 'Stripboard', hint: '' }, { id: 'callsheets', label: 'Call Sheets', hint: '' }] },
   { id: 'budget', label: 'Budget', tabs: [{ id: 'budget', label: 'Budget', hint: '' }] },
   { id: 'settings', label: 'Settings', tabs: [{ id: 'setup', label: 'Settings', hint: '' }] },
 ];
 
 describe('Open Gate Lite', () => {
   it('reads saved settings, dropping unknown tabs and falling back to the defaults', () => {
-    const known = ['screenplay', 'docs', 'contacts', 'tasks', 'calendar', 'budget'];
-    expect(parsePhoneTabs({ lite: false, tabs: ['tasks', 'nope', 'tasks', 'budget'] }, known)).toEqual({ lite: false, tabs: ['tasks', 'budget'] });
+    const known = ['screenplay', 'docs', 'shots', 'stripboard', 'callsheets', 'budget'];
+    expect(parsePhoneTabs({ lite: false, tabs: ['shots', 'nope', 'shots', 'budget'] }, known)).toEqual({ lite: false, tabs: ['shots', 'budget'] });
     expect(parsePhoneTabs(null, known)).toEqual({ lite: true, tabs: LITE_DEFAULT.filter((t) => known.includes(t)) });
     expect(parsePhoneTabs({ tabs: [] }, known).tabs.length).toBeGreaterThan(0);
   });
 
   it('shows only the chosen tabs, in the chosen order, on phones only', () => {
-    const s = { lite: true, tabs: ['calendar', 'screenplay', 'contacts'] };
+    const s = { lite: true, tabs: ['callsheets', 'screenplay', 'shots'] };
     const phone = visibleSections(SECTIONS, s, true);
-    expect(phone.map((x) => [x.id, x.tabs.map((t) => t.id)])).toEqual([['write', ['screenplay']], ['plan', ['calendar', 'contacts']]]);
+    expect(phone.map((x) => [x.id, x.tabs.map((t) => t.id)])).toEqual([['write', ['screenplay']], ['plan', ['callsheets', 'shots']]]);
     expect(visibleSections(SECTIONS, s, false)).toBe(SECTIONS);
     expect(visibleSections(SECTIONS, { ...s, lite: false }, true)).toBe(SECTIONS);
   });
@@ -28,13 +28,13 @@ describe('Open Gate Lite', () => {
     registerSections(SECTIONS);
     const st = usePhoneTabs.getState;
     st().reset();
-    expect(st().tabs).toEqual(['screenplay', 'calendar', 'tasks', 'contacts']);
+    expect(st().tabs).toEqual(['screenplay', 'shots', 'stripboard', 'callsheets']);
     st().toggle('budget', true);
-    st().toggle('tasks', false);
+    st().toggle('stripboard', false);
     st().move('budget', -1);
-    expect(st().tabs).toEqual(['screenplay', 'calendar', 'budget', 'contacts']);
-    st().reorder('contacts', 'screenplay');
-    expect(st().tabs).toEqual(['contacts', 'screenplay', 'calendar', 'budget']);
+    expect(st().tabs).toEqual(['screenplay', 'shots', 'budget', 'callsheets']);
+    st().reorder('callsheets', 'screenplay');
+    expect(st().tabs).toEqual(['callsheets', 'screenplay', 'shots', 'budget']);
     expect(JSON.parse(localStorage.getItem('opengate.mobileTabs')!).tabs).toEqual(st().tabs);
   });
 });

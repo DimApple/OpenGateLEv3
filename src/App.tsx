@@ -7,7 +7,7 @@ import { HelpDialogs } from './help/HelpMenu';
 import { useTabLock } from './store/tabLock';
 import { BudgetCapBar } from './components/BudgetHelp';
 import { tabHidden, useSync } from './sync/state';
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore, flushSave, setHistoryScope } from './store/project';
 import { session } from './script/session';
 import { HomeScreen } from './tabs/HomeScreen';
@@ -15,31 +15,18 @@ import { WriteTab } from './tabs/WriteTab';
 import { BreakdownTab } from './tabs/BreakdownTab';
 import { ShotsTab } from './tabs/ShotsTab';
 import { ScheduleTab } from './tabs/ScheduleTab';
-import { CalendarTab } from './tabs/CalendarTab';
 import { SetupTab } from './tabs/SetupTab';
-import { DoodView } from './tabs/reports/DoodView';
 import { CallSheetsView } from './tabs/reports/CallSheetsView';
 import { SidesView } from './tabs/reports/SidesView';
-import { AVScriptTab } from './tabs/AVScriptTab';
-import { TasksTab } from './tabs/TasksTab';
-import { BoardsTab } from './tabs/boards/BoardsTab';
 import { LocationsTab } from './tabs/LocationsTab';
-import { CharactersTab } from './tabs/CharactersTab';
-import { StoryBibleTab } from './tabs/StoryBibleTab';
 import { ShotDesignerTab } from './tabs/designer/ShotDesignerTab';
 import { GearTab } from './tabs/budget/GearTab';
-import { FestivalsTab } from './tabs/release/FestivalsTab';
-import { PressKitTab } from './tabs/release/PressKitTab';
-import { DistributionTab } from './tabs/release/DistributionTab';
-import { SocialTab } from './tabs/release/SocialTab';
-import { ReferenceTab } from './tabs/ReferenceTab';
 import { CategoryStyles } from './components/CategoryStyles';
 import { ProjectMenu } from './components/ProjectMenu';
 import { ProjectSidebar } from './components/ProjectSidebar';
 import { ToolsMenu } from './ui/ToolsMenu';
 import { SyncIssues } from './components/SyncIssues';
 import { startSceneGuard } from './store/sceneGuard';
-import { PinterestReceiver } from './tabs/boards/PinterestReceiver';
 import { DialogHost } from './components/dialogs';
 import { UndoRedo } from './components/EditMenu';
 import { usePhone, useNarrow, useCompactDesktop, useTabletUp } from './ui/responsive';
@@ -59,95 +46,74 @@ import { saveToFile, loadFileState, useFile, flushFileSave, reconnectFile, fileA
 
 const DocsTab = lazy(() => import('./tabs/DocsTab').then((m) => ({ default: m.DocsTab })));
 const BudgetTab = lazy(() => import('./tabs/budget/BudgetTab').then((m) => ({ default: m.BudgetTab })));
-const ExpensesTab = lazy(() => import('./tabs/budget/ExpensesTab').then((m) => ({ default: m.ExpensesTab })));
-const FundingTab = lazy(() => import('./tabs/budget/FundingTab').then((m) => ({ default: m.FundingTab })));
-const LicensesTab = lazy(() => import('./tabs/budget/LicensesTab').then((m) => ({ default: m.LicensesTab })));
 const PaperworkTab = lazy(() => import('./tabs/budget/PaperworkTab').then((m) => ({ default: m.PaperworkTab })));
-const ContactsTab = lazy(() => import('./tabs/ContactsTab').then((m) => ({ default: m.ContactsTab })));
 const OfficeNavigation = lazy(() => import('./office/OfficeNavigation'));
 const PlanWorkspace = lazy(() => import('./tabs/PlanWorkspace').then(({ PlanWorkspace }) => ({ default: PlanWorkspace })));
 const StoryboardTab = lazy(() => import('./tabs/StoryboardTab').then(({ StoryboardTab }) => ({ default: StoryboardTab })));
 const ShootTab = lazy(() => import('./tabs/ShootTab').then(({ ShootTab }) => ({ default: ShootTab })));
 const ScriptyTab = lazy(() => import('./tabs/ScriptyTab').then(({ ScriptyTab }) => ({ default: ScriptyTab })));
 
-export type SectionId = 'office' | 'write' | 'breakdown' | 'budget' | 'plan' | 'visualize' | 'shoot' | 'release' | 'reference' | 'exports' | 'settings';
+export type SectionId = 'office' | 'write' | 'breakdown' | 'visualize' | 'shoot' | 'exports' | 'settings';
 export type TabId =
-  | 'screenplay' | 'av' | 'docs' | 'characters' | 'bible'
-  | 'breakdown' | 'stripboard' | 'dood' | 'sides'
-  | 'budget' | 'funding' | 'festivals' | 'expenses' | 'gear' | 'licenses' | 'paperwork'
-  | 'contacts' | 'calendar' | 'tasks'
-  | 'storyboard' | 'boards' | 'shots' | 'designer'
-  | 'callsheets' | 'locations' | 'reports' | 'scripty'
-  | 'presskit' | 'social' | 'distribution'
-  | 'reference'
+  | 'screenplay'
+  | 'breakdown' | 'shots' | 'stripboard'
+  | 'storyboard' | 'designer'
+  | 'docs' | 'paperwork' | 'locations' | 'gear' | 'budget'
+  | 'scripty' | 'callsheets' | 'sides'
+  | 'reports'
   | 'setup';
 
 export const SECTIONS: { id: SectionId; label: string; tabs: { id: TabId; label: string; hint: string }[] }[] = [
-  // In production order: write it, see it, break it down, plan the people and places, cost it, shoot it, release it.
+  // Lean indie studio pipeline: write it, plan & visualize it, run the office, shoot it, deliver it.
   { id: 'write', label: 'Write', tabs: [
     { id: 'screenplay', label: 'Screenplay', hint: 'Write or import a screenplay' },
-    { id: 'characters', label: 'Characters', hint: 'Character builder: traits, alignment, profile and continuity photos' },
-    { id: 'bible', label: 'Story Bible', hint: 'The world of the story: overview, story days, places, groups, glossary, rules' },
-    { id: 'av', label: 'A/V Scripts', hint: 'Two-column video / audio scripts' },
   ] },
   { id: 'visualize', label: 'Visualize', tabs: [
-    { id: 'boards', label: 'Mood Boards', hint: 'Mood boards and whiteboards' },
     { id: 'designer', label: 'Shot Designer', hint: 'Top-down plan per scene: actors, cameras with lens-accurate angles, lights, moves' },
     { id: 'storyboard', label: 'Storyboards', hint: 'Frames for each shot' },
   ] },
-  { id: 'breakdown', label: 'Breakdown', tabs: [
+  { id: 'breakdown', label: 'Prep', tabs: [
     { id: 'breakdown', label: 'Script Breakdown', hint: 'Tag elements in the script' },
     { id: 'shots', label: 'Shot Lists', hint: 'Plan coverage per scene: the setups that drive how long each day takes' },
     { id: 'stripboard', label: 'Stripboard', hint: 'Order scenes into shoot days' },
-    { id: 'dood', label: 'Day Out of Days', hint: 'Cast work days across the shoot' },
-  ] },
-  { id: 'plan', label: 'Plan', tabs: [
-    { id: 'locations', label: 'Locations', hint: 'Locations, contacts, permits and photos' },
-    { id: 'calendar', label: 'Calendar', hint: 'Shoot days, prep, events and tasks' },
-    { id: 'tasks', label: 'Tasks', hint: 'Prep to-dos with due dates' },
-    { id: 'paperwork', label: 'Cast & crew', hint: 'Everyone on the shoot: add and edit cast and crew, and keep their signed documents' },
-  ] },
-  { id: 'budget', label: 'Budget', tabs: [
-    { id: 'gear', label: 'Gear', hint: 'Gear manifest: own, rent, borrow or buy — rentals become budget lines' },
   ] },
   { id: 'office', label: 'Office', tabs: [
-    { id: 'docs', label: 'Docs', hint: 'Treatments, notes and other documents' },
-    { id: 'contacts', label: 'Contacts', hint: 'Cast, crew, vendors and other contacts' },
+    { id: 'docs', label: 'Docs', hint: 'Treatments, notes and production form templates' },
+    { id: 'paperwork', label: 'Cast & crew', hint: 'Everyone on the shoot: cast, crew, phone/email and signed documents' },
+    { id: 'locations', label: 'Locations', hint: 'Locations, contacts, permits and photos' },
+    { id: 'gear', label: 'Gear', hint: 'Gear manifest: own, rent, borrow or buy — rentals become budget lines' },
     { id: 'budget', label: 'Budget', hint: 'Top sheet, accounts, targets, actuals and versions' },
-    { id: 'funding', label: 'Funding', hint: 'How much to raise: from your breakdown to a funding goal, crowdfunding with rewards' },
-    { id: 'expenses', label: 'Expenses', hint: 'Receipts and spending, imported from your bank or card' },
-    { id: 'licenses', label: 'Licenses', hint: 'Music, stock footage and other clearances — fees, terms, credit lines, cue sheet' },
   ] },
   { id: 'shoot', label: 'Shoot', tabs: [
     { id: 'scripty', label: 'Take Logger', hint: 'Log takes by scene, shot, take, sync/MOS audio, notes, and Good/Bad/Circle — plus continuity & Daily Report' },
     { id: 'callsheets', label: 'Call Sheets', hint: 'Daily call sheets' },
     { id: 'sides', label: 'Script Sides', hint: 'Each day’s pages for cast and crew' },
   ] },
-  // Marketing and distribution: it starts in prep, but it's where the film goes last.
-  { id: 'release', label: 'Release', tabs: [
-    { id: 'festivals', label: 'Festivals', hint: 'Festivals you’re aiming at: deadlines, dates and status, laurels; fees for people with the budget' },
-    { id: 'presskit', label: 'Press Kit', hint: 'EPK: logline, synopsis, stills, cast & crew, laurels, tech specs — as a PDF and a one-page website' },
-    { id: 'social', label: 'Social & BTS', hint: 'Content calendar tied to milestones, photos and clips, and a releases check for everyone shown' },
-    { id: 'distribution', label: 'Distribution', hint: 'Deliverables checklist, sales agents / distributors / platforms, and whether your licences cover them' },
-  ] },
-  { id: 'reference', label: 'Reference', tabs: [{ id: 'reference', label: 'Reference', hint: 'Story, camera, lenses, lighting, sound, data, production, guilds and unions — explainers, calculators and a library' }] },
   // Shown as buttons next to the sections (⤓ and ⚙), not as sections.
   { id: 'exports', label: 'Exports', tabs: [{ id: 'reports', label: 'Exports', hint: 'Every export in one place: PDFs, spreadsheets, calendars, end credits' }] },
   { id: 'settings', label: 'Settings', tabs: [{ id: 'setup', label: 'Settings', hint: 'This project (shared) and this device (yours)' }] },
 ];
 
-/** Tabs with a side panel that can be hidden. */
 /** Tabs whose side list becomes a drawer on an upright iPad. */
 const DRAWER_TABS = new Set<string>(['screenplay', 'breakdown']);
-const SIDE_TABS = new Set<string>(['screenplay', 'av', 'docs', 'characters', 'bible', 'breakdown', 'stripboard', 'calendar', 'boards', 'designer', 'callsheets', 'locations', 'reference', 'setup']);
-
-/** Section names when the top bar is tight. */
+const SIDE_TABS = new Set<string>(['screenplay', 'docs', 'breakdown', 'stripboard', 'designer', 'callsheets', 'locations', 'setup']);
 
 const ALL_TABS = SECTIONS.flatMap((s) => s.tabs.map((t) => t.id));
 registerSections(SECTIONS);
 const sectionOf = (t: TabId) => SECTIONS.find((s) => s.tabs.some((x) => x.id === t))!.id;
-// Tab ids from before the sections layout.
-const LEGACY: Record<string, TabId> = { write: 'screenplay', schedule: 'stripboard', shoot: 'callsheets', setup: 'setup' };
+// Tab ids from earlier versions (and retired screens) map cleanly onto the lean kit.
+const LEGACY: Record<string, TabId> = {
+  write: 'screenplay',
+  schedule: 'stripboard',
+  shoot: 'callsheets',
+  setup: 'setup',
+  contacts: 'paperwork',
+  expenses: 'budget',
+  funding: 'budget',
+  licenses: 'budget',
+  dood: 'stripboard',
+  calendar: 'stripboard',
+};
 
 export function App() {
   const project = useStore((s) => s.project);
@@ -248,7 +214,6 @@ export function App() {
   const section = sectionOf(tab);
   // A section's last tab, unless that tab has since moved to another section (then its first tab).
   const lastTabIn = (x: { id: SectionId; tabs: { id: TabId }[] }) => { const t = lastInSection[x.id]; return t && x.tabs.some((y) => y.id === t) ? t : x.tabs[0].id; };
-  const openBoards = useCallback(() => setTab('boards'), []); // eslint-disable-line react-hooks/exhaustive-deps
   // Hide the side panel to give the work more room (remembered per tab on this device).
   const [hiddenSides, setHiddenSides] = useState<string[]>(() => { try { const value: unknown = JSON.parse(localStorageGet('sideHidden') ?? '[]'); return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []; } catch { return []; } });
   // Upright iPad: the scene list on Screenplay and Breakdown is a drawer over the page, closed until you open it.
@@ -372,7 +337,6 @@ export function App() {
       <CategoryStyles />
       <DialogHost />
       <ActionSheetHost />
-      <PinterestReceiver onOpen={openBoards} />
       <JoinHandler />
       {narrow && !leviShell ? (
         <PhoneTopbar sections={shown} allSections={allowed} tab={tab} setTab={setTab as never} saveState={saveState} />
@@ -426,42 +390,26 @@ export function App() {
         <TabBoundary tab={tab}>
         <Suspense fallback={<p className="pad muted" role="status">Loading workspace…</p>}>
         {tab === 'screenplay' && <WriteTab navigatorWidth={leviShell ? panelWidth : undefined} onResizeNavigator={leviShell ? resizePanel : undefined} onOpenPlan={leviShell && canPlan ? openPlan : undefined} />}
-        {tab === 'av' && <AVScriptTab />}
         {tab === 'docs' && <DocsTab key={project.id} templateMode={templateMode} onLibraryMode={setTemplateMode} />}
         {tab === 'breakdown' && <BreakdownTab />}
         {tab === 'stripboard' && <ScheduleTab />}
-        {tab === 'dood' && <DoodView />}
         {tab === 'sides' && <SidesView />}
-        {['budget', 'funding', 'festivals', 'gear', 'expenses', 'licenses'].includes(tab) && <BudgetCapBar />}
-        {['contacts', 'locations', 'paperwork', 'calendar', 'tasks'].includes(tab) && <PlanBudgetSummary />}
+        {['budget', 'gear'].includes(tab) && <BudgetCapBar />}
+        {['locations', 'paperwork'].includes(tab) && <PlanBudgetSummary />}
         {tab === 'budget' && <BudgetTab />}
-        {tab === 'expenses' && <ExpensesTab />}
         {tab === 'gear' && <GearTab />}
-        {tab === 'funding' && <FundingTab />}
-        {tab === 'festivals' && <FestivalsTab />}
-        {tab === 'presskit' && <PressKitTab />}
-        {tab === 'social' && <SocialTab />}
-        {tab === 'distribution' && <DistributionTab />}
-        {tab === 'licenses' && <LicensesTab />}
         {tab === 'paperwork' && <PaperworkTab />}
-        {tab === 'contacts' && <ContactsTab />}
-        {tab === 'calendar' && <CalendarTab />}
-        {tab === 'tasks' && <TasksTab />}
         {leviShell && isPlan && <PlanWorkspace key={project.id} layout={planLayout} focus={focus} onLayout={(layout) => {
           rememberPlan(layout);
         }} scene={planScene} jump={planJump} onSceneChange={(id) => { setPlanJump(undefined); setPlanScene(id); }} />}
         {tab === 'storyboard' && <StoryboardTab jump={planJump} />}
-        {tab === 'boards' && <BoardsTab />}
         {!leviShell && tab === 'shots' && <ShotsTab />}
         {tab === 'designer' && <ShotDesignerTab />}
         {tab === 'callsheets' && <CallSheetsView />}
         {tab === 'scripty' && <ScriptyTab />}
         {tab === 'locations' && <LocationsTab />}
-        {tab === 'characters' && <CharactersTab />}
-        {tab === 'bible' && <StoryBibleTab />}
         {tab === 'reports' && <ShootTab />}
         {tab === 'setup' && <SetupTab />}
-        {tab === 'reference' && <ReferenceTab />}
         </Suspense>
         </TabBoundary>
       </main>}

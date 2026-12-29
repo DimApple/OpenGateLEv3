@@ -129,7 +129,6 @@ function Drawer({ sections, allSections, tab, onPick, onClose, onImport }: { sec
           ))}
         </div>
         <div className="drawer-sections drawer-extra">
-          {shown.has('reference') && <button className={tab === 'reference' ? 'active' : ''} onClick={() => onPick('reference')}><b>Reference</b><span>Guides, gear and learning links</span></button>}
           {shown.has('reports') && <button className={tab === 'reports' ? 'active' : ''} onClick={() => onPick('reports')}><b>⤓ Exports</b><span>Every PDF, spreadsheet, calendar and the end credits</span></button>}
         </div>
         <details className="drawer-project">

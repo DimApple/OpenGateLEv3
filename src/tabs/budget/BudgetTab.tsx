@@ -241,7 +241,6 @@ function BudgetScreen() {
           <hr />
           {!ro && <button onClick={() => void createVersion(scenarioId, (id) => { setScenarioId(id); if (mode === 'scenarios') pickMode('plan'); })} title="A copy to try other numbers in, without touching the base budget">＋ New version{scenario ? ` (copy of ${scenario.name})` : ''}…</button>}
           {MODES.filter((m) => m.id !== mode).map((m) => <button key={m.id} onClick={() => pickMode(m.id)} title={m.hint}>{m.id === 'plan' ? '‹ Back to the budget' : `${m.label}…`}</button>)}
-          <button onClick={() => window.dispatchEvent(new CustomEvent('opengate:goto', { detail: 'funding' }))} title="From your breakdown to how much you need to raise">How much to raise…</button>
           <hr />
           <button onClick={() => exportBudget(p, 'pdf', scenario?.id).catch((e) => toast((e as Error).message))} title="Top sheet and detail of the version shown">Download PDF</button>
           <button onClick={() => exportBudget(p, 'xlsx', scenario?.id).catch((e) => toast((e as Error).message))} title="Top sheet, detail with formulas, and expenses">Download Excel</button>
@@ -620,10 +619,10 @@ function PlanView({ view, scenarioId, ro, open, setOpen, showEmpty, setShowEmpty
           {b.targetTotal ? <small className={t.total > b.targetTotal ? 'over' : 'under'}>{t.total > b.targetTotal ? `${$(t.total - b.targetTotal)} over your ${$(b.targetTotal)} target` : `${$(b.targetTotal - t.total)} under your ${$(b.targetTotal)} target`}</small> : null}
         </div>
         <div className="bg2-stat"><span>Spent</span><b>{$(t.actual)}</b>
-          <small><button className="link small" onClick={() => goto('expenses')}>{b.expenses.length ? `${b.expenses.length} expense${b.expenses.length === 1 ? '' : 's'} →` : 'Log an expense →'}</button></small>
+          {b.expenses.length > 0 && <small className="muted">{b.expenses.length} logged expense{b.expenses.length === 1 ? '' : 's'}</small>}
         </div>
         <div className="bg2-stat"><span>Left</span><b className={left < 0 ? 'over' : ''}>{left < 0 ? `${$(-left)} over` : $(left)}</b>
-          {(b.fundingSources ?? []).length > 0 && <small><button className="link small" onClick={() => goto('funding')}>Still to raise: {$(Math.max(0, t.total - secured))} →</button></small>}
+          {(b.fundingSources ?? []).length > 0 && <small className="muted">Still to raise: {$(Math.max(0, t.total - secured))}</small>}
         </div>
         <div className={`bg2-meter ${left < 0 ? 'over' : ''}`} title={`${Math.round(spentPct * 100)}% spent`}><i style={{ width: `${spentPct * 100}%` }} /></div>
       </div>
@@ -730,7 +729,6 @@ function CategoryLines({ account, view, scenarioId, ro, highlight, onDeleted }: 
           {[...expenses].sort((a, c) => a.date.localeCompare(c.date)).map((e) => (
             <li key={e.id}><span className="muted">{e.date}</span><span>{[e.vendor, e.description].filter(Boolean).join(' · ') || 'Expense'}</span><span className="num">{money(e.amount, b.currency, true)}</span><span className="muted small">{e.paid ? 'Paid' : 'Not paid yet'}</span></li>
           ))}
-          <li><button className="link small" onClick={() => goto('expenses')}>Open Expenses →</button></li>
         </ul>
       )}
     </div>

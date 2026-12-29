@@ -65,19 +65,11 @@ Two devices: yes, through sharing. Two tabs of the same browser: one tab edits a
 
 **How does Google Drive backup work without an Open Gate account or server?**
 
-Google Drive backup runs straight between your browser and your own Google Drive using Google’s narrow drive.file permission, which can only see the backups OpenGate itself creates in My Drive / OpenGate Backups. Tokens stay only in your browser session (~1 hour) — no Open Gate server ever holds your files or login. For Google, Apple, or Outlook calendars, download the shoot schedule as an .ics file (Plan → Calendar). (in the app: Plan → Calendar)
-
-**Why can’t Open Gate post straight to Instagram, TikTok or YouTube?**
-
-Those platforms need a server holding everyone’s social media logins, app reviews by each company, and paid API access in some cases. Instead, Open Gate prepares the post (caption, photos, and a check that everyone in it has signed a release). You share it with your phone’s share sheet, open X, Threads or Bluesky with the caption filled in, or export the calendar for a scheduling tool like Buffer. (in the app: Release → Social & BTS)
-
-**Why can’t it import festivals from FilmFreeway automatically?**
-
-FilmFreeway’s terms don’t allow automated reading of its site. So you paste a festival’s dates and fees and Open Gate reads them on your device; you still submit on FilmFreeway. (in the app: Release → Festivals)
+Google Drive backup runs straight between your browser and your own Google Drive using Google’s narrow drive.file permission, which can only see the backups OpenGate itself creates in My Drive / OpenGate Backups. Tokens stay only in your browser session (~1 hour) — no Open Gate server ever holds your files or login. For Google, Apple, or Outlook calendars, download the shoot schedule as an .ics file from Deliver. (in the app: Deliver)
 
 **Why aren’t union rates built in?**
 
-Union rates and rules change often, and their rate sheets belong to the unions. Open Gate explains each union and agreement in plain words, links to the official terms with a “checked on” date, and lets you type your own rates. (in the app: Reference → Guilds & Unions)
+Union rates and rules change often, and their rate sheets belong to the unions. Open Gate lets you type your own rates in Budget and Cast & crew. (in the app: Budget)
 
 **Why doesn’t Open Gate convert currencies?**
 

@@ -3,7 +3,6 @@ import { create } from 'zustand';
 import changelog from '../../CHANGELOG.md?raw';
 import { useStore, getDerived } from '../store/project';
 import { Modal, toast } from '../components/common';
-import { openReference } from '../tabs/ReferenceTab';
 import { appContext, issueUrl, safeSummary, type IssueKind } from './feedback';
 import { FaqView } from './FaqView';
 
@@ -15,9 +14,9 @@ export const useHelp = create<{ dialog: Dialog }>(() => ({ dialog: null }));
 const show = (dialog: Dialog) => useHelp.setState({ dialog });
 const goto = (tab: string) => window.dispatchEvent(new CustomEvent('opengate:goto', { detail: tab }));
 
-/** Opens the FAQ: the Reference page inside a project, a window on Home. */
+/** Opens the FAQ dialog. */
 export function openFaq() {
-  if (useStore.getState().project) openReference('faq'); else show({ kind: 'faq' });
+  show({ kind: 'faq' });
 }
 
 export interface HelpItem { id: string; label: string; hint: string; run: () => void; project?: boolean }

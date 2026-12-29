@@ -3,14 +3,12 @@ import { AboutSettings } from '../help/About';
 import { useEffect, useState } from 'react';
 import { useDerived, useProject, useStore } from '../store/project';
 import { newId } from '../model/ids';
-import { openCharacter } from '../script/characters';
 import { COLOR_SLOT_LABELS, DEFAULT_STRIP_COLORS } from '../model/defaults';
 import type { ColorSlot } from '../model/types';
 import { formatDate } from '../model/dates';
 import { Field } from '../components/common';
 import { AppearanceSettings } from '../components/AppearanceSettings';
 import { PhoneLayoutSettings } from '../ui/PhoneLayoutSettings';
-import { CharacterSettings } from '../components/CharacterSettings';
 import { UnionSettings } from '../components/UnionSettings';
 import { UnitsSettings } from '../components/UnitsSettings';
 import { NumberInput } from '../components/NumberInput';
@@ -19,14 +17,14 @@ import { SocietiesPicker } from '../components/SocietiesPicker';
 import { newCastMember } from '../paperwork/unions';
 import { AccessibilityPrefs, DataPrefs, FormatPrefs, ProfilePrefs, ShortcutsPrefs } from '../components/AppPreferences';
 
-type Section = 'about' | 'production' | 'units' | 'cast' | 'locations' | 'crew' | 'categories' | 'colors' | 'characters' | 'unions' | 'appearance' | 'phone' | 'formats' | 'profile' | 'access' | 'data' | 'shortcuts';
+type Section = 'about' | 'production' | 'units' | 'cast' | 'locations' | 'crew' | 'categories' | 'colors' | 'unions' | 'appearance' | 'phone' | 'formats' | 'profile' | 'access' | 'data' | 'shortcuts';
 const GROUPS: { label: string; hint: string; items: Section[] }[] = [
-  { label: 'This project', hint: 'Saved in the project and shared with collaborators', items: ['production', 'units', 'cast', 'locations', 'crew', 'categories', 'colors', 'characters', 'unions'] },
+  { label: 'This project', hint: 'Saved in the project and shared with collaborators', items: ['production', 'units', 'cast', 'locations', 'crew', 'categories', 'colors', 'unions'] },
   { label: 'This device', hint: 'Only on this device, for you', items: ['appearance', 'formats', 'profile', 'access', 'phone', 'data', 'shortcuts'] },
   { label: 'Open Gate', hint: 'The app itself', items: ['about'] },
 ];
 const LABELS: Record<Section, string> = {
-  about: 'About & help', production: 'Production', units: 'Units & currency', cast: 'Cast', locations: 'Locations', crew: 'Crew', categories: 'Breakdown categories', colors: 'Strip colors', characters: 'Character builder', unions: 'Unions & societies',
+  about: 'About & help', production: 'Production', units: 'Units & currency', cast: 'Cast', locations: 'Locations', crew: 'Crew', categories: 'Breakdown categories', colors: 'Strip colors', unions: 'Unions & societies',
   appearance: 'Appearance', formats: 'Dates & units', profile: 'You & sharing', access: 'Accessibility', phone: 'Phone layout', data: 'Data & backups', shortcuts: 'Keyboard shortcuts',
 };
 
@@ -68,7 +66,6 @@ export function SetupTab() {
         <div className="st2-body">
         {section === 'appearance' && <AppearanceSettings />}
         {section === 'phone' && <PhoneLayoutSettings />}
-        {section === 'characters' && <CharacterSettings />}
         {section === 'unions' && <UnionSettings />}
         {section === 'units' && <UnitsSettings />}
         {section === 'about' && <AboutSettings />}
@@ -124,7 +121,7 @@ export function SetupTab() {
                   return (
                     <tr key={c.id}>
                       <td><input className="w-xs" type="number" value={c.castNumber} onChange={(e) => set((x) => { x.castNumber = Number(e.target.value); })} /></td>
-                      <td><input value={c.characterName} onChange={(e) => set((x) => { x.characterName = e.target.value.toUpperCase(); })} /> <button className="small" title="Open this character's profile" onClick={() => openCharacter(c.characterName)}>Profile →</button></td>
+                      <td><input value={c.characterName} onChange={(e) => set((x) => { x.characterName = e.target.value.toUpperCase(); })} /></td>
                       <td><input value={c.actorName} onChange={(e) => set((x) => { x.actorName = e.target.value; })} /></td>
                       <td><input value={c.phone ?? ''} onChange={(e) => set((x) => { x.phone = e.target.value; })} /></td>
                       <td><input value={c.email ?? ''} onChange={(e) => set((x) => { x.email = e.target.value; })} /></td>
