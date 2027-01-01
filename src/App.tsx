@@ -403,7 +403,7 @@ export function App() {
         {tab === 'breakdown' && <BreakdownTab />}
         {tab === 'stripboard' && <ScheduleTab />}
         {tab === 'sides' && <SidesView />}
-        {['budget', 'gear', 'expenses'].includes(tab) && <BudgetCapBar />}
+        {(['gear', 'expenses'].includes(tab) || (tab === 'budget' && !film)) && <BudgetCapBar />}
         {['locations', 'paperwork'].includes(tab) && <PlanBudgetSummary />}
         {tab === 'budget' && <BudgetTab />}
         {tab === 'expenses' && <ExpensesTab />}
