@@ -8,6 +8,7 @@ import { useStore } from './store/project';
 import { saveProject } from './store/db';
 import { setChannelFormat } from './sync/channels';
 import { useSync } from './sync/state';
+import { setPrefs } from './prefs';
 
 vi.mock('./store/db', async (orig) => ({ ...(await orig<object>()), saveProject: vi.fn(async () => {}) }));
 
@@ -24,13 +25,14 @@ const fileItems = async (host: HTMLElement) => {
   return [...host.querySelectorAll('.menu button')].map((b) => b.textContent);
 };
 
-beforeEach(() => { vi.mocked(saveProject).mockClear(); useStore.setState({ project: newProject('Film') }); localStorage.setItem('slateline.last', 'x'); });
+beforeEach(() => { setPrefs({ oldLook: true }); vi.mocked(saveProject).mockClear(); useStore.setState({ project: newProject('Film') }); localStorage.setItem('slateline.last', 'x'); });
 afterEach(() => {
   act(() => root?.unmount());
   document.body.innerHTML = '';
   useStore.setState({ project: null });
   useSync.setState({ write: null, admin: false, budget: true, hidden: undefined });
   setChannelFormat(1);
+  setPrefs({ oldLook: false });
 });
 
 describe('Home and File', () => {

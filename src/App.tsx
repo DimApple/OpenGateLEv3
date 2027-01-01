@@ -364,12 +364,27 @@ export function App() {
             {leviShell && file.name && file.autosave && file.needsPermission && <button type="button" className="chrome-action file-reconnect" onClick={() => void reconnectFile()} title={`The browser needs one click to keep saving changes to ${file.name}`}>Keep saving to {file.name}</button>}
             <UndoRedo />
             <ShareBar />
-            <SyncIssues onGo={setTab} />
-            <span className={`save-state ${saveState}`} title={file.name ? `Saved in this browser${file.savedAt ? ` · last written to ${file.name} at ${new Date(file.savedAt).toLocaleTimeString()}` : ''}${file.autosave ? ' · autosaving to the file' : ''}` : leviShell ? 'Autosaved in this app on this device. Export project creates a portable .opengate copy.' : `Saved in this browser. ${navigator.platform.includes('Mac') ? '⌘S' : 'Ctrl+S'} saves a file too.`}>
-              {saveState === 'saved' ? (leviShell ? 'Saved locally' : 'Saved') : saveState === 'saving' ? 'Saving…' : saveState === 'failed' ? 'Save Failed' : 'Unsaved'}{file.name && file.autosave && !file.needsPermission ? ' · file' : ''}
-            </span>
+            <SyncIssues onGo={setTab} compact={film} />
+            {film && saveState === 'failed' ? (
+              <button type="button" className="film-save-failed" onClick={() => void flushSave()}>
+                ⚠ Save failed — Retry
+              </button>
+            ) : (
+              <span className={`save-state ${saveState}`} title={file.name ? `Saved in this browser${file.savedAt ? ` · last written to ${file.name} at ${new Date(file.savedAt).toLocaleTimeString()}` : ''}${file.autosave ? ' · autosaving to the file' : ''}` : leviShell ? 'Autosaved in this app on this device. Export project creates a portable .opengate copy.' : `Saved in this browser. ${navigator.platform.includes('Mac') ? '⌘S' : 'Ctrl+S'} saves a file too.`}>
+                {saveState === 'saved' ? (film ? 'Saved' : leviShell ? 'Saved locally' : 'Saved') : saveState === 'saving' ? 'Saving…' : saveState === 'failed' ? 'Save Failed' : 'Unsaved'}{file.name && file.autosave && !file.needsPermission ? ' · file' : ''}
+              </span>
+            )}
           </div>
         </header>
+      )}
+      {film && saveState === 'failed' && (
+        <div className="film-save-banner" role="alert">
+          <span>⚠ Couldn’t save your last change to this browser.</span>
+          <span className="film-save-banner-actions">
+            <button type="button" onClick={() => void flushSave()}>Retry save</button>
+            <button type="button" onClick={() => void saveToFile(true)}>Download backup</button>
+          </span>
+        </div>
       )}
       <div className="app-body">
       {!leviShell && !narrow && <ProjectSidebar sections={allowed} tab={tab} setTab={setTab as (t: string) => void} firstTabIn={lastTabIn as never} collapsed={sidebarCollapsed} onToggle={toggleSidebar} />}
