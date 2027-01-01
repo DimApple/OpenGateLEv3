@@ -24,6 +24,7 @@ import { SheetImport, TemplatePicker } from './BudgetImport';
 import { BudgetGuide } from './BudgetGuide';
 import { Explain, Term, WorkedExample } from '../../components/BudgetHelp';
 import { download, safeName } from '../../io/files';
+import { useLook } from '../../ui/look';
 
 /** Downloads the budget (one version) as a PDF or an Excel workbook. */
 export async function exportBudget(p: Project, kind: 'pdf' | 'xlsx', scenarioId?: string) {
@@ -147,6 +148,7 @@ export function BudgetTab() {
 
 function BudgetScreen() {
   const p = useProject();
+  const { film } = useLook();
   const update = useStore((s) => s.update);
   useSync((s) => s.write);
   const ro = !canWrite('budget');
@@ -273,7 +275,7 @@ function BudgetScreen() {
           {!ro && <> <button className="link small" onClick={() => void setDays()}>Change</button></>} <RefLink page="budget-how" />
         </p>
       )}
-      {mode !== 'scenarios' && <PipelineChecklist />}
+      {mode !== 'scenarios' && !(film && mode === 'plan') && <PipelineChecklist />}
       {zero.length > 0 && (
         <div className="budget-warn">
           <b>0 shoot days scheduled, so lines tied to the schedule are $0.</b>
@@ -584,16 +586,27 @@ function useLineOps(scenarioId?: string) {
   return { sc, isAdded, set, addLine, removeLine, relink, setMode, moveLine, editItems, base };
 }
 
+/** One plain-English sentence summarizing planned, spent, and how the plan sits against the limit. */
+export function budgetSummarySentence(planned: number, spent: number, limit: number | undefined, fmt: (n: number) => string): string {
+  const base = `You planned ${fmt(planned)} and have spent ${fmt(spent)}.`;
+  if (!limit || limit <= 0) return base;
+  if (planned > limit) return `${base} The plan is ${fmt(planned - limit)} over your ${fmt(limit)} limit.`;
+  if (planned < limit) return `${base} The plan is ${fmt(limit - planned)} under your ${fmt(limit)} limit.`;
+  return `${base} The plan matches your ${fmt(limit)} limit.`;
+}
+
 /** The main budget: what it comes to, what's spent, then each category and its lines, then what's added on top. */
 function PlanView({ view, scenarioId, ro, open, setOpen, showEmpty, setShowEmpty, highlight }: {
   view: View; scenarioId?: string; ro: boolean; open: Set<string>; setOpen: (fn: (o: Set<string>) => Set<string>) => void;
   showEmpty: boolean; setShowEmpty: (v: boolean) => void; highlight: Set<string>;
 }) {
   const p = useProject();
+  const d = useDerived();
+  const { film } = useLook();
   const update = useStore((s) => s.update);
   const b = p.budget;
   const $ = (n: number) => money(n, b.currency);
-  const pages = useDerived().pageCount;
+  const pages = d.pageCount;
   const t = view.t;
   const sc = b.scenarios.find((s) => s.id === scenarioId);
   const left = t.total - t.actual;
@@ -603,6 +616,8 @@ function PlanView({ view, scenarioId, ro, open, setOpen, showEmpty, setShowEmpty
   const linesIn = (id: string) => view.lines.filter((l) => l.accountId === id).length;
   const shown = (a: BudgetAccount) => showEmpty || open.has(a.id) || t.byAccount.has(a.id) || t.actualByAccount.has(a.id) || linesIn(a.id) > 0;
   const hidden = b.accounts.filter((a) => !shown(a)).length;
+  const [showAll, setShowAll] = useState(false);
+  const missing = useMemo(() => pipelineChecklist(p, d).filter((x) => !x.ok), [p, d]);
   const addCategory = async (g: BudgetGroup, label: string) => {
     const name = await askText(`New category in ${label}`, { placeholder: 'e.g. Drone unit', confirmLabel: 'Add category' });
     if (!name) return;
@@ -612,6 +627,101 @@ function PlanView({ view, scenarioId, ro, open, setOpen, showEmpty, setShowEmpty
     setOpen((o) => new Set(o).add(id));
   };
   const appliesNote = (groups?: BudgetGroup[]) => groups && groups.length < GROUPS.length ? ` of ${groups.map((g) => GROUPS.find((x) => x.id === g)?.short).join(' + ')}` : '';
+  if (film) {
+    const sorted = [...b.accounts.filter(shown)].sort((a, c) =>
+      ((t.byAccount.get(c.id)?.total ?? 0) - (t.byAccount.get(a.id)?.total ?? 0))
+      || ((t.actualByAccount.get(c.id) ?? 0) - (t.actualByAccount.get(a.id) ?? 0))
+      || a.name.localeCompare(c.name)
+    );
+    const topIds = new Set(sorted.slice(0, 8).map((a) => a.id));
+    const displayed = showAll ? sorted : sorted.filter((a) => topIds.has(a.id) || open.has(a.id));
+    const hasMore = sorted.length > 8 || hidden > 0;
+    return (
+      <div className="film-budget">
+        <div className="film-budget-left">
+          <div className="film-budget-label">{left < 0 ? 'Over budget' : 'Left to spend'}{sc ? ` · ${sc.name}` : ''}</div>
+          <div className={`film-budget-hero${left < 0 ? ' over' : ''}`}>{left < 0 ? $(-left) : $(left)}</div>
+          <p className="film-budget-sentence">{budgetSummarySentence(t.total, t.actual, b.targetTotal, $)}</p>
+          <button type="button" className="primary film-budget-cta" onClick={() => goto('expenses')}>Log an expense</button>
+          {missing.length > 0 && (
+            <div className="film-budget-notes" aria-label="What the budget needs upstream">
+              {missing.map((x) => (
+                <button key={x.id} type="button" className="film-budget-note" onClick={() => goto(x.tab)}>{x.label}</button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="film-budget-right">
+          {displayed.length > 0 ? (
+            <ul className="film-budget-list">
+              {displayed.map((a) => {
+                const est = t.byAccount.get(a.id)?.total ?? 0;
+                const act = t.actualByAccount.get(a.id) ?? 0;
+                const isOpen = open.has(a.id);
+                return (
+                  <li key={a.id} data-account={a.id} className={isOpen ? 'open' : ''}
+                    onDragOver={(e) => { if (!ro && e.dataTransfer.types.includes('application/x-budget-line')) e.preventDefault(); }}
+                    onDrop={(e) => {
+                      const id = e.dataTransfer.getData('application/x-budget-line');
+                      if (!id || ro) return;
+                      e.preventDefault();
+                      const l = view.lines.find((x) => x.id === id);
+                      if (l) update((dr) => { const x = dr.budget.lines.find((y) => y.id === id) ?? dr.budget.scenarios.flatMap((s2) => s2.added).find((y) => y.id === id); if (x) x.accountId = a.id; }, 'Move line');
+                    }}>
+                    <button type="button" className="film-budget-cat" aria-expanded={isOpen} onClick={() => toggle(a.id)}>
+                      <span className="film-budget-cat-name">{a.name}</span>
+                      {act > 0 && <span className={`film-budget-cat-spent${act > est ? ' over' : ''}`}>{act > est ? `${$(act - est)} over` : `${$(act)} spent`}</span>}
+                      <span className="film-budget-cat-total">{est ? $(est) : '—'}</span>
+                    </button>
+                    {isOpen && <CategoryLines account={a} view={view} scenarioId={scenarioId} ro={ro} highlight={highlight} onDeleted={() => toggle(a.id)} />}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="muted">No categories with lines yet.</p>
+          )}
+          {!showAll && hasMore && (
+            <button type="button" className="film-text-btn film-budget-more" onClick={() => setShowAll(true)}>Show the other categories</button>
+          )}
+          {showAll && (
+            <div className="film-budget-extra">
+              <div className="film-budget-extra-row">
+                <button type="button" className="film-text-btn film-budget-more" onClick={() => setShowAll(false)}>Show fewer categories</button>
+                {!ro && <button type="button" className="film-text-btn film-budget-more" onClick={() => void addCategory('btl', 'Below the line — production')}>+ Category</button>}
+              </div>
+              {(hidden > 0 || showEmpty) && (
+                <label className="check small film-budget-empty"><input type="checkbox" checked={showEmpty} onChange={(e) => setShowEmpty(e.target.checked)} /> Show empty categories{hidden ? ` (${hidden})` : ''}</label>
+              )}
+              <details className="film-budget-totals">
+                <summary>Totals &amp; contingency</summary>
+                <div className="bg2-totals">
+                  <div><span>Categories</span><span>{$(t.subtotal)}</span></div>
+                  {t.fringes > 0 && <div className="sub"><span>of which fringes (payroll taxes, pension…)<Term k="fringe" /></span><span>{$(t.fringes)}</span></div>}
+                  <div><span>Contingency<Term k="contingency" />
+                    {ro ? ` (${b.contingencyPct}%)` : <NumIn suffix="%" className="cell-num small bg2-pct" value={b.contingencyPct} title="Money set aside for surprises; about 10% is usual" onChange={(n) => update((dr) => { dr.budget.contingencyPct = Math.max(0, n); }, null)} />}
+                    <span className="muted small">{appliesNote(b.contingencyAppliesTo)}</span></span><span>{$(t.contingency)}</span></div>
+                  {t.applied.map((a) => (
+                    <div key={a.id} className={a.credit ? 'credit' : ''}><span>{a.name} ({a.credit ? '−' : ''}{a.pct}%)</span><span>{a.credit ? '−' : ''}{$(Math.abs(a.amount))}</span></div>
+                  ))}
+                  <div className="grand"><span>Total</span><span>{$(t.total)}</span></div>
+                  {t.total > 0 && (
+                    <p className="muted small bg2-stats">
+                      {view.facts.shootDays > 0 && <span>{$(t.total / (sc?.shootDays ?? view.facts.shootDays))} per shoot day</span>}
+                      {pages > 0 && <span>{$(t.total / pages)} per script page</span>}
+                      <span>Above the line {Math.round((t.byGroup.atl / (t.subtotal || 1)) * 100)}%</span>
+                      {(b.fundingSources ?? []).length > 0 && <span>Still to raise: {$(Math.max(0, t.total - secured))}</span>}
+                      {!ro && <span>Insurance, fees and tax credits: ⋯ → Budget settings</span>}
+                    </p>
+                  )}
+                </div>
+              </details>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="bg2-body">
       <div className="bg2-summary">

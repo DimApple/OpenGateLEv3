@@ -19,6 +19,8 @@ import { buildSampleProduction } from './model/sampleProduction';
 import { derive } from './script/derive';
 import { cascade, dayNumbers, dayTotals, moveScenes } from './schedule/engine';
 import { formatClock12 } from './model/dates';
+import { BudgetTab, budgetSummarySentence } from './tabs/budget/BudgetTab';
+import { money } from './budget/calc';
 
 vi.mock('./store/media', async (orig) => ({ ...(await orig<object>()), useMediaUrl: () => null })); // no picture files here
 vi.mock('./store/db', async (orig) => ({ ...(await orig<object>()), listProjects: async () => [] }));
@@ -340,5 +342,67 @@ describe('shoot: one day at a time', () => {
       useStore.getState().update((dr) => { moveScenes(dr.schedule, [secondId], day1.id, firstSceneIdx); }, 'Reorder');
     });
     expect(sceneNums().slice(0, 2)).toEqual([secondNum, firstNum]);
+  });
+});
+
+describe('budget: plain words', () => {
+  it('writes the summary sentence for under, over, exact, and no limit set', () => {
+    const fmt = (n: number) => money(n, 'USD');
+    expect(budgetSummarySentence(20313, 242, 22000, fmt))
+      .toBe('You planned $20,313 and have spent $242. The plan is $1,687 under your $22,000 limit.');
+    expect(budgetSummarySentence(23000, 500, 22000, fmt))
+      .toBe('You planned $23,000 and have spent $500. The plan is $1,000 over your $22,000 limit.');
+    expect(budgetSummarySentence(22000, 500, 22000, fmt))
+      .toBe('You planned $22,000 and have spent $500. The plan matches your $22,000 limit.');
+    expect(budgetSummarySentence(20313, 242, undefined, fmt))
+      .toBe('You planned $20,313 and have spent $242.');
+  });
+
+  it('shows the hero number, sentence, Log an expense button, and categories largest first', async () => {
+    const p = buildSampleProduction();
+    useStore.setState({ project: p });
+    const host = await render(<BudgetTab />);
+    expect(host.querySelector('.film-budget-label')!.textContent).toBe('Left to spend');
+    expect(host.querySelector('.film-budget-hero')!.textContent).toBe('$20,070');
+    expect(host.querySelector('.film-budget-sentence')!.textContent)
+      .toBe('You planned $20,313 and have spent $242. The plan is $1,687 under your $22,000 limit.');
+    expect([...host.querySelectorAll('button')].some((b) => b.textContent === 'Log an expense')).toBe(true);
+
+    const first = host.querySelector('.film-budget-cat')!;
+    expect(first.querySelector('.film-budget-cat-name')!.textContent).toBe('Cast');
+    expect(first.querySelector('.film-budget-cat-total')!.textContent).toBe('$4,965');
+
+    await act(async () => { (first as HTMLButtonElement).click(); });
+    expect(host.querySelector('.bg2-lines')).not.toBeNull();
+  });
+
+  it('updates Spent and Left immediately when an expense is logged, and flips to Over budget', async () => {
+    const p = buildSampleProduction();
+    useStore.setState({ project: p });
+    const host = await render(<BudgetTab />);
+    const castAcc = p.budget.accounts.find((a) => a.name === 'Cast')!;
+    await act(async () => {
+      useStore.getState().update((dr) => {
+        dr.budget.expenses.push({ id: 'exp-test', date: '2027-01-25', accountId: castAcc.id, vendor: 'Test', description: 'Advance', amount: 1000, paid: true });
+      }, 'Add expense');
+    });
+    expect(host.querySelector('.film-budget-hero')!.textContent).toBe('$19,070');
+    expect(host.querySelector('.film-budget-sentence')!.textContent).toContain('spent $1,242');
+
+    await act(async () => {
+      useStore.getState().update((dr) => {
+        dr.budget.expenses.push({ id: 'exp-over', date: '2027-01-26', accountId: castAcc.id, vendor: 'Test', description: 'Big spend', amount: 25000, paid: true });
+      }, 'Add big expense');
+    });
+    expect(host.querySelector('.film-budget-label')!.textContent).toBe('Over budget');
+    expect(host.querySelector('.film-budget-hero')!.classList.contains('over')).toBe(true);
+  });
+
+  it('keeps the original layout when oldLook is on', async () => {
+    setPrefs({ oldLook: true });
+    useStore.setState({ project: buildSampleProduction() });
+    const host = await render(<BudgetTab />);
+    expect(host.querySelector('.film-budget')).toBeNull();
+    expect(host.querySelector('.bg2-summary')).not.toBeNull();
   });
 });
