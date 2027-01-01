@@ -1,5 +1,11 @@
 # Changelog
 
+## Levi Edition 1.1.0-alpha.41
+
+- **Shoot: one day at a time.** Day 1, Day 2 and so on across the top, full date headline, call/wrap/scenes/pages in one sentence, and full-colour strips with black text (including dusk pink) and banners in the same list. **Full board** opens the full stripboard whenever you need the boneyard, dates, locking or PDFs.
+- **Budget: say it in plain words.** One large **Left to spend** number, one plain sentence, **Log an expense**, and categories sorted largest first (still opening to their lines). The duplicate cap bar is hidden on Budget in the new look and kept on Gear and Expenses.
+- **Home and top bar.** Your last film comes first on Home with a **Continue** button, and healthy storage/backup notices shrink to one footer line (missing or overdue backups stay visible). In the top bar, File, Edit, View and Help fold into one menu under the film's name, status is unified, and a failed save shows a loud red retry bar.
+
 ## Levi Edition 1.1.0-alpha.40
 
 - **Shots → Picture: type any focal length**, the same way as in the shot list.

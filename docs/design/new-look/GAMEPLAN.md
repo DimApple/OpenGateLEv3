@@ -1,6 +1,6 @@
 # New look: game plan
 
-Checked against `main` at `5f26f20` (1.1.0-alpha.33) on 2026-12-29; status updated at alpha.40. The code wins if it has moved since.
+Checked against `main` at `5f26f20` (1.1.0-alpha.33) on 2026-12-29; status updated at alpha.41. The code wins if it has moved since.
 
 ## Rules for every session
 
@@ -27,8 +27,11 @@ These are the owner's decisions from 2026-12-29. **Inside `.film-look` only**, t
 | Five-word nav, black theme, on/off switch | Done, in alpha.33 |
 | Shots > Picture (`src/tabs/FilmShots.tsx`) | Done, in alpha.33. Owner hasn't tried it with real shots yet |
 | Shot List header | Done. Headings line up and no Subject is cut at 1200, 1440 and 1920 wide |
-| Home restyle | Colours done. Layout is still the old one |
-| Shoot, Budget, Script | Recoloured only. Still the old layouts |
+| Home restyle (Session 4) | Done, in alpha.41. Last film first, Continue button, compact footer (keeps warnings visible) |
+| Top bar (Session 4) | Done, in alpha.41. One menu under the film name, single status, loud failed save; OGLE logo kept |
+| Shoot (Session 2, `src/tabs/FilmDay.tsx`) | Done, in alpha.41. One day at a time, black text on every strip, Full board button |
+| Budget (Session 3) | Done, in alpha.41. Plain-words layout; automatic math untouched for now |
+| Script frames (Session 5) | Skipped by owner (2027-01-01) |
 | Session 1: rules, Home switch, audit | Done, in alpha.34. What's still wrong is at the end of `docs/KNOWN_ISSUES.md` |
 | New look is the default; Old look in Settings | Done, in alpha.35 |
 | Delete a picture in Shots > Picture | Done, in alpha.35 |
