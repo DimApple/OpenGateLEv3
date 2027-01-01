@@ -42,8 +42,8 @@ export async function goHome() {
 /** What the View menu controls (the app owns these). */
 export interface ViewControls { sidebarCollapsed?: boolean; toggleSidebar?: () => void; sidePanel?: { hidden: boolean; toggle: () => void } }
 
-type MenuId = 'file' | 'edit' | 'view' | 'help';
-const MENUS: { id: MenuId; label: string }[] = [{ id: 'file', label: 'File' }, { id: 'edit', label: 'Edit' }, { id: 'view', label: 'View' }, { id: 'help', label: 'Help' }];
+type MenuId = 'file' | 'edit' | 'view' | 'help' | 'film';
+const MENUS: { id: Exclude<MenuId, 'film'>; label: string }[] = [{ id: 'file', label: 'File' }, { id: 'edit', label: 'Edit' }, { id: 'view', label: 'View' }, { id: 'help', label: 'Help' }];
 const THEMES: { id: ThemeMode; label: string }[] = [{ id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }, { id: 'system', label: 'System' }];
 
 /** Logo (goes Home), project title and the File, Edit, View and Help menus. */
@@ -75,38 +75,84 @@ export function ProjectMenu({ tab, view }: { tab?: string; view?: ViewControls }
   return (
     <div className="project-menu" ref={ref}>
       <button className="logo" onClick={() => void goHome()} aria-label="Home" title="Home (saves this project first)"><Logo small className="topbar-logo" /></button>
-      <input className="project-title" value={title} onChange={(e) => update((d) => { d.title = e.target.value; }, null)} aria-label="Project title" />
-      <nav className="menu-row" aria-label="Menus">
-        {MENUS.map((m) => (
-          <div key={m.id} className="menu-wrap">
-            <button
-              className={`menu-btn ${m.id === 'file' ? 'file-btn' : ''}`}
-              aria-haspopup="menu"
-              aria-expanded={open === m.id}
-              // Keeps focus (and the text selection) where it was, for Edit's commands.
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={(e) => { opener.current = e.currentTarget; setOpen(open === m.id ? null : m.id); }}
-              onMouseEnter={(e) => { if (open && open !== m.id) { opener.current = e.currentTarget; setOpen(m.id); } }}
-            >{m.label}</button>
-            {open === m.id && (
-              <div className="menu" role="menu" aria-label={m.label}>
-                {m.id === 'file' && <ProjectMenuItems onDone={close} onImport={() => setImporting(true)} />}
-                {m.id === 'edit' && <EditMenuItems onDone={close} />}
-                {m.id === 'view' && (
-                  <>
-                    {THEMES.map((t) => <button key={t.id} role="menuitemradio" aria-checked={mode === t.id} onClick={() => { setMode(t.id); close(); }}><span>{t.label}</span>{mode === t.id && <span aria-hidden>✓</span>}</button>)}
-                    {view && <hr />}
-                    {film && <button onClick={() => { close(); openFinder(); }}><span>Go to…</span><kbd>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}K</kbd></button>}
-                    {view?.toggleSidebar && <button onClick={() => { view.toggleSidebar!(); close(); }}>{view.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}</button>}
-                    {view?.sidePanel && <button onClick={() => { view.sidePanel!.toggle(); close(); }}><span>{view.sidePanel.hidden ? 'Show side panel' : 'Hide side panel'}</span><kbd>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}\</kbd></button>}
-                  </>
-                )}
-                {m.id === 'help' && helpItems(tab).map((it) => <button key={it.id} title={it.hint} onClick={() => { close(); it.run(); }}>{it.label}</button>)}
+      {film ? (
+        <div className="menu-wrap film-menu-wrap">
+          <button
+            type="button"
+            className="film-title-btn"
+            aria-haspopup="menu"
+            aria-expanded={open === 'film'}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => { opener.current = e.currentTarget; setOpen(open === 'film' ? null : 'film'); }}
+          >
+            <span className="film-title-text">{title || 'Untitled'}</span>
+            <span className="film-title-caret" aria-hidden="true">▾</span>
+          </button>
+          {open === 'film' && (
+            <div className="menu film-project-menu" role="menu" aria-label="Project menu">
+              <div className="film-menu-rename">
+                <label>
+                  <span className="muted small">Film title</span>
+                  <input className="project-title" value={title} onChange={(e) => update((d) => { d.title = e.target.value; }, null)} aria-label="Project title" />
+                </label>
               </div>
-            )}
-          </div>
-        ))}
-      </nav>
+              <div className="film-menu-cols">
+                <div className="film-menu-col">
+                  <div className="film-menu-heading">File</div>
+                  <ProjectMenuItems onDone={close} onImport={() => setImporting(true)} />
+                </div>
+                <div className="film-menu-col">
+                  <div className="film-menu-heading">Edit</div>
+                  <EditMenuItems onDone={close} />
+                  <hr />
+                  <div className="film-menu-heading">View</div>
+                  {THEMES.map((t) => <button key={t.id} role="menuitemradio" aria-checked={mode === t.id} onClick={() => { setMode(t.id); close(); }}><span>{t.label}</span>{mode === t.id && <span aria-hidden>✓</span>}</button>)}
+                  <button onClick={() => { close(); openFinder(); }}><span>Go to…</span><kbd>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}K</kbd></button>
+                  {view?.toggleSidebar && <button onClick={() => { view.toggleSidebar!(); close(); }}>{view.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}</button>}
+                  {view?.sidePanel && <button onClick={() => { view.sidePanel!.toggle(); close(); }}><span>{view.sidePanel.hidden ? 'Show side panel' : 'Hide side panel'}</span><kbd>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}\</kbd></button>}
+                  <hr />
+                  <div className="film-menu-heading">Help</div>
+                  {helpItems(tab).map((it) => <button key={it.id} title={it.hint} onClick={() => { close(); it.run(); }}>{it.label}</button>)}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <input className="project-title" value={title} onChange={(e) => update((d) => { d.title = e.target.value; }, null)} aria-label="Project title" />
+          <nav className="menu-row" aria-label="Menus">
+            {MENUS.map((m) => (
+              <div key={m.id} className="menu-wrap">
+                <button
+                  className={`menu-btn ${m.id === 'file' ? 'file-btn' : ''}`}
+                  aria-haspopup="menu"
+                  aria-expanded={open === m.id}
+                  // Keeps focus (and the text selection) where it was, for Edit's commands.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={(e) => { opener.current = e.currentTarget; setOpen(open === m.id ? null : m.id); }}
+                  onMouseEnter={(e) => { if (open && open !== m.id) { opener.current = e.currentTarget; setOpen(m.id); } }}
+                >{m.label}</button>
+                {open === m.id && (
+                  <div className="menu" role="menu" aria-label={m.label}>
+                    {m.id === 'file' && <ProjectMenuItems onDone={close} onImport={() => setImporting(true)} />}
+                    {m.id === 'edit' && <EditMenuItems onDone={close} />}
+                    {m.id === 'view' && (
+                      <>
+                        {THEMES.map((t) => <button key={t.id} role="menuitemradio" aria-checked={mode === t.id} onClick={() => { setMode(t.id); close(); }}><span>{t.label}</span>{mode === t.id && <span aria-hidden>✓</span>}</button>)}
+                        {view && <hr />}
+                        {view?.toggleSidebar && <button onClick={() => { view.toggleSidebar!(); close(); }}>{view.sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}</button>}
+                        {view?.sidePanel && <button onClick={() => { view.sidePanel!.toggle(); close(); }}><span>{view.sidePanel.hidden ? 'Show side panel' : 'Hide side panel'}</span><kbd>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl+'}\</kbd></button>}
+                      </>
+                    )}
+                    {m.id === 'help' && helpItems(tab).map((it) => <button key={it.id} title={it.hint} onClick={() => { close(); it.run(); }}>{it.label}</button>)}
+                  </div>
+                )}
+              </div>
+            ))}
+          </nav>
+        </>
+      )}
       {importing && <ImportDialog onClose={() => setImporting(false)} />}
     </div>
   );

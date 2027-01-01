@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Project } from '../model/types';
 import { backupAge, exportAllProjects, lastBackupAt } from '../io/backup';
 import { fileAccessSupported } from '../io/fileSave';
@@ -10,6 +10,7 @@ import {
   useGoogleDrive,
   type DriveBackupConflict,
 } from '../io/googleDrive';
+import { offlineStatus, onOfflineChange } from '../offline';
 import { toast } from './common';
 import { GoogleDriveModal } from './GoogleDriveModal';
 
@@ -21,10 +22,12 @@ export function ProjectSafety({
   hasProjects,
   onRestored,
   onOpen,
+  compact = false,
 }: {
   hasProjects: boolean;
   onRestored?: () => void;
   onOpen?: (p: Project) => void;
+  compact?: boolean;
 }) {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [last, setLast] = useState(lastBackupAt);
@@ -33,6 +36,7 @@ export function ProjectSafety({
   const [driveOpen, setDriveOpen] = useState(false);
   const [initialConflicts, setInitialConflicts] = useState<DriveBackupConflict[]>([]);
   const drive = useGoogleDrive();
+  const offline = useSyncExternalStore(onOfflineChange, offlineStatus);
 
   useEffect(() => {
     void navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null));
@@ -45,6 +49,7 @@ export function ProjectSafety({
   const age = backupAge(last);
   const driveAge = backupAge(drive.lastSyncAt);
   const overdue = hasProjects && (age.days === null || age.days >= 3);
+  const needsPersist = persisted === false;
 
   const protect = async () => {
     const ok = await navigator.storage?.persist?.().catch(() => false);
@@ -84,6 +89,62 @@ export function ProjectSafety({
       toast((e as Error).message);
     }
   };
+
+  if (compact) {
+    const parts = [
+      offline === 'ready' ? 'Ready offline' : offline === 'preparing' ? 'Preparing offline…' : 'Offline unavailable',
+      persisted ? 'Stored safely' : null,
+      hasProjects && !overdue ? `Backed up ${age.label}` : null,
+      drive.connected ? `Google Drive${drive.lastSyncAt ? ` (${driveAge.label})` : ''}` : 'Google Drive not connected',
+    ].filter(Boolean);
+    return (
+      <section className="film-safety" aria-label="Keep your work safe">
+        {(needsPersist || overdue) && (
+          <div className="film-safety-alerts">
+            {needsPersist && (
+              <div className="film-safety-alert">
+                <span className="ps-dot warn" aria-hidden />
+                <span><b>Keep your projects safe.</b> {refused ? 'The browser said not yet — install the app and try again, or back up.' : 'Ask the browser never to clear your projects.'}</span>
+                <button type="button" onClick={() => void protect()}>{refused ? 'Try again' : 'Keep my projects safe'}</button>
+              </div>
+            )}
+            {overdue && (
+              <div className="film-safety-alert">
+                <span className="ps-dot warn" aria-hidden />
+                <span><b>Last backup: {age.label}.</b> Keep a copy outside this browser.</span>
+                <button type="button" disabled={busy} onClick={() => void backUp()}>{busy ? 'Backing up…' : 'Back up all projects'}</button>
+              </div>
+            )}
+          </div>
+        )}
+        <div className="film-safety-line">
+          <span className="film-safety-summary">{parts.join(' · ')}</span>
+          <span className="film-safety-actions">
+            {hasProjects && !overdue && (
+              <button type="button" disabled={busy} onClick={() => void backUp()}>{busy ? 'Backing up…' : 'Back up now'}</button>
+            )}
+            {!drive.connected ? (
+              <button type="button" disabled={drive.busy} onClick={() => void connectDrive()}>{drive.busy ? 'Connecting…' : 'Connect Google Drive'}</button>
+            ) : (
+              <>
+                {hasProjects && <button type="button" disabled={drive.busy} onClick={() => void backUpDriveNow()}>{drive.busy ? 'Working…' : 'Sync Drive'}</button>}
+                <button type="button" disabled={drive.busy} onClick={() => { setInitialConflicts([]); setDriveOpen(true); }}>Restore / Manage…</button>
+                <button type="button" disabled={drive.busy} onClick={() => disconnectGoogleDrive()}>Sign out</button>
+              </>
+            )}
+          </span>
+        </div>
+        {driveOpen && (
+          <GoogleDriveModal
+            initialConflicts={initialConflicts}
+            onRestored={onRestored}
+            onOpen={onOpen}
+            onClose={() => { setDriveOpen(false); setInitialConflicts([]); }}
+          />
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="project-safety" aria-label="Keep your work safe">

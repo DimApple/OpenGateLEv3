@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { SECTIONS } from './App';
+import { App, SECTIONS } from './App';
 import { newProject } from './model/defaults';
 import { nextShotNumber, shotTitle, FilmShots } from './tabs/FilmShots';
 import { ShotsTab, blankShot } from './tabs/ShotsTab';
@@ -14,9 +14,11 @@ import { lensText } from './components/NumberInput';
 import { LENSES } from './model/defaults';
 import { useSplit } from './ui/useSplit';
 import { Finder, finderScreens, findScreens } from './ui/Finder';
+import { ProjectMenu } from './components/ProjectMenu';
 
+const mockedProjects = vi.hoisted(() => ({ items: [] as { id: string; title: string; updatedAt: string }[] }));
 vi.mock('./store/media', async (orig) => ({ ...(await orig<object>()), useMediaUrl: () => null })); // no picture files here
-vi.mock('./store/db', async (orig) => ({ ...(await orig<object>()), listProjects: async () => [] }));
+vi.mock('./store/db', async (orig) => ({ ...(await orig<object>()), listProjects: async () => mockedProjects.items }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
@@ -25,6 +27,7 @@ afterEach(() => {
   root = undefined;
   document.body.innerHTML = '';
   setPrefs({ oldLook: false });
+  mockedProjects.items = [];
   try { localStorage.removeItem('opengate.prefs'); } catch { /* ignore */ }
 });
 async function render(node: React.ReactNode) {
@@ -253,5 +256,68 @@ describe('new look by default', () => {
     expect(host.querySelector('.film-look')).toBeNull();
     expect(page()).toBe('false');
     expect(host.querySelector('[aria-label=Look]')).toBeNull();
+  });
+});
+
+describe('home and top bar (new look)', () => {
+  it('folds File, Edit, View and Help under the film name, and keeps all four menus in the old look', async () => {
+    const p = newProject('The Last Reel');
+    useStore.setState({ project: p });
+    const host = await render(<ProjectMenu tab="screenplay" view={{ sidePanel: { hidden: false, toggle: vi.fn() } }} />);
+    expect(host.querySelector('.menu-row')).toBeNull();
+    const titleBtn = host.querySelector<HTMLButtonElement>('.film-title-btn')!;
+    expect(titleBtn.textContent).toContain('The Last Reel');
+    await act(async () => { titleBtn.click(); });
+    const menu = host.querySelector('.film-project-menu')!;
+    expect(menu).not.toBeNull();
+    const text = menu.textContent ?? '';
+    for (const label of ['Save', 'Undo', 'Light', 'Go to…', 'Hide side panel', 'Keyboard shortcuts']) {
+      expect(text).toContain(label);
+    }
+
+    setPrefs({ oldLook: true });
+    await act(async () => { root?.unmount(); });
+    const oldHost = await render(<ProjectMenu tab="screenplay" view={{ sidePanel: { hidden: false, toggle: vi.fn() } }} />);
+    expect(oldHost.querySelector('.film-title-btn')).toBeNull();
+    expect([...oldHost.querySelectorAll('.menu-row .menu-btn')].map((b) => b.textContent)).toEqual(['File', 'Edit', 'View', 'Help']);
+  });
+
+  it('shows the last film first with Continue and never hides a missing backup warning', async () => {
+    localStorage.removeItem('opengate.lastBackupAt');
+    mockedProjects.items = [
+      { id: 'old', title: 'Desert Motel', updatedAt: '2026-12-20T12:00:00.000Z' },
+      { id: 'new', title: 'The Last Reel', updatedAt: '2026-12-30T18:00:00.000Z' },
+    ];
+    const host = await render(<HomeScreen />);
+    const hero = host.querySelector('.film-home-hero')!;
+    expect(hero.querySelector('h1')!.textContent).toBe('The Last Reel');
+    expect([...hero.querySelectorAll('button')].some((b) => b.textContent === 'Continue')).toBe(true);
+    const others = host.querySelector('.film-home-others')!;
+    expect(others.textContent).toContain('Desert Motel');
+    expect(others.textContent).not.toContain('The Last Reel');
+    // Missing backup stays loudly visible in the safety alert bar.
+    expect(host.querySelector('.film-safety-alerts')!.textContent).toContain('Last backup: never');
+    expect(host.querySelector('.film-safety-alerts')!.textContent).toContain('Back up all projects');
+  });
+
+  it('makes a failed save loud in the top bar and alert banner', async () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    vi.stubGlobal('matchMedia', (q: string) => ({
+      matches: /min-width/.test(q) && /min-height/.test(q),
+      addEventListener() {}, removeEventListener() {},
+    }));
+    try {
+      const p = newProject('The Last Reel');
+      useStore.setState({ project: p, saveState: 'failed' });
+      const host = await render(<App />);
+      await act(async () => { useStore.setState({ saveState: 'failed' }); });
+      const retryPill = host.querySelector('.film-save-failed');
+      expect(retryPill?.textContent).toContain('Save failed');
+      const banner = host.querySelector('.film-save-banner[role=alert]');
+      expect(banner?.textContent).toContain('Retry save');
+      expect(banner?.textContent).toContain('Download backup');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

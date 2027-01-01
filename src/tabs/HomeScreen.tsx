@@ -46,6 +46,9 @@ export function HomeScreen() {
   const [dropping, setDropping] = useState(false);
   const [query, setQuery] = useState('');
   const [projectLayout, setProjectLayout] = useState<'grid'|'list'>('grid');
+  const sortedProjects = [...projects].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const latest = sortedProjects[0];
+  const otherProjects = sortedProjects.slice(1).filter(p => (p.title || 'Untitled').toLowerCase().includes(query.trim().toLowerCase()));
   const visibleProjects = projects.filter(p => (p.title || 'Untitled').toLowerCase().includes(query.trim().toLowerCase()));
   const page = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -141,7 +144,78 @@ export function HomeScreen() {
       <main className="home-main" ref={main}>
         <div className="home-inner">
           {section === 'office' && <Suspense fallback={<p>Loading Office…</p>}><StandaloneOffice /></Suspense>}
-          {section === 'app' && <div className={`home-app ${dropping ? 'drop-hover' : ''}`} onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false); }} onDrop={dropFile}>
+          {section === 'app' && <>{film ? (
+            <div className={`home-app film-home ${dropping ? 'drop-hover' : ''}`} onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false); }} onDrop={dropFile}>
+              <section className="film-home-hero" aria-label={latest ? 'Continue working' : 'Start your film'}>
+                <span className="ui2-eyebrow">{latest ? 'CONTINUE WORKING' : 'YOUR WORKSPACE'}</span>
+                <h1>{latest ? (latest.title || 'Untitled') : 'Start your film'}</h1>
+                <p className="film-home-meta">
+                  {latest ? `Edited ${new Date(latest.updatedAt).toLocaleString()}` : 'Create a screenplay or open an existing project file.'}
+                </p>
+                <div className="film-home-actions">
+                  {latest ? (
+                    <>
+                      <button type="button" className="home-card primary film-home-continue" onClick={async () => { const pr = await loadProject(latest.id); if (pr) open(pr); }}>Continue</button>
+                      <button type="button" className="film-home-link" onClick={() => open(newProject(), true)}>+ New screenplay</button>
+                    </>
+                  ) : (
+                    <button type="button" className="home-card primary film-home-continue" onClick={() => open(newProject(), true)}>+ New screenplay</button>
+                  )}
+                  <button type="button" className="film-home-link" onClick={openFile}>Open file</button>
+                  <details className="film-home-more">
+                    <summary className="film-home-link">More ▾</summary>
+                    <div className="film-home-more-menu" role="menu">
+                      <button type="button" onClick={() => setFromBudget(true)}>Start from a budget</button>
+                      <button type="button" onClick={() => setImporting(true)}>Import a screenplay</button>
+                      <button type="button" onClick={() => void sampleProduction()} disabled={building}>{building ? 'Building the sample…' : 'Try the sample production'}</button>
+                    </div>
+                  </details>
+                </div>
+              </section>
+
+              {(sortedProjects.length > 1 || query.trim() !== '') && (
+                <section className="film-home-others" aria-label="Other projects">
+                  <div className="home-recent-heading">
+                    <h2>Other projects</h2>
+                    <div className="ui2-project-controls">
+                      <div className="seg" role="group" aria-label="Project view">
+                        <button type="button" aria-pressed={projectLayout === 'grid'} className={projectLayout === 'grid' ? 'active' : ''} onClick={() => setProjectLayout('grid')} title="Grid view"><ToolbarIcon name="tools" /></button>
+                        <button type="button" aria-pressed={projectLayout === 'list'} className={projectLayout === 'list' ? 'active' : ''} onClick={() => setProjectLayout('list')} title="List view">List</button>
+                      </div>
+                      <input type="search" aria-label="Search other projects" placeholder="Search projects…" value={query} onChange={(e) => setQuery(e.target.value)} />
+                    </div>
+                  </div>
+                  {otherProjects.length === 0 ? (
+                    <p className="muted">No matching projects.</p>
+                  ) : (
+                    <ul className={`project-list ui2-project-${projectLayout}`}>
+                      {otherProjects.map((p) => (
+                        <li key={p.id}>
+                          <button type="button" className="link" onClick={async () => { const pr = await loadProject(p.id); if (pr) open(pr); }}>
+                            <span className="ui2-project-art" aria-hidden="true"><WorkspaceIcon tab="screenplay" /></span>
+                            <b>{p.title || 'Untitled'}</b>
+                            <span className="muted small">Edited {new Date(p.updatedAt).toLocaleString()}</span>
+                          </button>
+                          <button type="button" className="icon-btn" title="Delete project" onClick={async () => {
+                            if (await askConfirm(`Delete “${p.title}”?`, { message: "This removes it from this browser and can't be undone. Save a project file first if you want a copy." })) {
+                              await deleteProject(p.id);
+                              refresh();
+                            }
+                          }}>🗑</button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
+
+              <footer className="film-home-footer">
+                <WebAppStatus compact />
+                <ProjectSafety compact hasProjects={projects.length > 0} onRestored={refresh} onOpen={(p) => open(p)} />
+              </footer>
+            </div>
+          ) : (
+          <div className={`home-app ${dropping ? 'drop-hover' : ''}`} onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDropping(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false); }} onDrop={dropFile}>
         <div className="ui2-home-heading"><div><span className="ui2-eyebrow">YOUR WORKSPACE</span><h1>Projects</h1><p className="tagline">Open a recent project or start something new.</p></div><div className="ui2-project-count"><WorkspaceIcon tab="docs"/><strong>{projects.length}</strong><span>Local projects</span></div></div>
         <WebAppStatus />
         <div className="home-actions">
@@ -176,6 +250,8 @@ export function HomeScreen() {
             </li>
           ))}
         </ul>
+          </div>
+          )}
         <details className="credits muted small"><summary>About and open-source credits</summary>
           <p>Free and open source (GPL-3.0). Built on the work of:</p>
           <ul>
@@ -203,7 +279,7 @@ export function HomeScreen() {
             </li>
           </ul>
         </details>
-          </div>}
+          </>}
           {section === 'folders' && <>
             <h1>Project Folders</h1>
             <p className="tagline">Right-click a folder and your whole project layout appears, on Mac or Windows. Set it up in a few minutes, with nothing to download.</p>

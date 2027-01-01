@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { HomeScreen } from './tabs/HomeScreen';
 import { PROJECT_FOLDERS_URL } from './model/links';
 import { accentText } from './theme';
+import { setPrefs } from './prefs';
 
 vi.mock('./store/db', async (orig) => ({ ...(await orig<object>()), listProjects: async () => [{ id: 'p', title: 'A very long project name that should wrap', updatedAt: '2026-11-03T12:00:00Z' }] }));
 
@@ -11,13 +12,14 @@ vi.mock('./store/db', async (orig) => ({ ...(await orig<object>()), listProjects
 
 let root: Root | undefined;
 async function mount() {
+  setPrefs({ oldLook: true });
   const host = document.body.appendChild(document.createElement('div'));
   await act(async () => { root = createRoot(host); root.render(<HomeScreen />); });
   const nav = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('.home-nav button')].find((b) => b.textContent!.startsWith(name))!;
   const go = (name: string) => act(async () => { nav(name).click(); });
   return { host, nav, go };
 }
-afterEach(() => { act(() => root?.unmount()); document.body.innerHTML = ''; });
+afterEach(() => { act(() => root?.unmount()); document.body.innerHTML = ''; setPrefs({ oldLook: false }); });
 
 describe('Home', () => {
   it('opens on Open Gate, with every way to start and the recent projects', async () => {
