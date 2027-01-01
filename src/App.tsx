@@ -54,6 +54,7 @@ const PaperworkTab = lazy(() => import('./tabs/budget/PaperworkTab').then((m) =>
 const OfficeNavigation = lazy(() => import('./office/OfficeNavigation'));
 const PlanWorkspace = lazy(() => import('./tabs/PlanWorkspace').then(({ PlanWorkspace }) => ({ default: PlanWorkspace })));
 const FilmShots = lazy(() => import('./tabs/FilmShots').then(({ FilmShots }) => ({ default: FilmShots })));
+const FilmDay = lazy(() => import('./tabs/FilmDay').then(({ FilmDay }) => ({ default: FilmDay })));
 const StoryboardTab = lazy(() => import('./tabs/StoryboardTab').then(({ StoryboardTab }) => ({ default: StoryboardTab })));
 const ShootTab = lazy(() => import('./tabs/ShootTab').then(({ ShootTab }) => ({ default: ShootTab })));
 const ScriptyTab = lazy(() => import('./tabs/ScriptyTab').then(({ ScriptyTab }) => ({ default: ScriptyTab })));
@@ -401,7 +402,7 @@ export function App() {
         {tab === 'screenplay' && <WriteTab navigatorWidth={leviShell ? panelWidth : undefined} onResizeNavigator={leviShell ? resizePanel : undefined} onOpenPlan={leviShell && canPlan ? openPlan : undefined} />}
         {tab === 'docs' && <DocsTab key={project.id} templateMode={templateMode} onLibraryMode={setTemplateMode} />}
         {tab === 'breakdown' && <BreakdownTab />}
-        {tab === 'stripboard' && <ScheduleTab />}
+        {tab === 'stripboard' && (film ? <FilmDay key={project.id} /> : <ScheduleTab />)}
         {tab === 'sides' && <SidesView />}
         {['budget', 'gear', 'expenses'].includes(tab) && <BudgetCapBar />}
         {['locations', 'paperwork'].includes(tab) && <PlanBudgetSummary />}

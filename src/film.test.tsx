@@ -14,6 +14,11 @@ import { lensText } from './components/NumberInput';
 import { LENSES } from './model/defaults';
 import { useSplit } from './ui/useSplit';
 import { Finder, finderScreens, findScreens } from './ui/Finder';
+import { FilmDay, plainDuration, plainSet, plainSetting } from './tabs/FilmDay';
+import { buildSampleProduction } from './model/sampleProduction';
+import { derive } from './script/derive';
+import { cascade, dayNumbers, dayTotals, moveScenes } from './schedule/engine';
+import { formatClock12 } from './model/dates';
 
 vi.mock('./store/media', async (orig) => ({ ...(await orig<object>()), useMediaUrl: () => null })); // no picture files here
 vi.mock('./store/db', async (orig) => ({ ...(await orig<object>()), listProjects: async () => [] }));
@@ -253,5 +258,87 @@ describe('new look by default', () => {
     expect(host.querySelector('.film-look')).toBeNull();
     expect(page()).toBe('false');
     expect(host.querySelector('[aria-label=Look]')).toBeNull();
+  });
+});
+
+describe('shoot: one day at a time', () => {
+  it('formats set names, settings, and durations in plain words', () => {
+    expect(plainSet('DRIVE-IN THEATER')).toBe('Drive-in theater');
+    expect(plainSet('Projection booth, 1962')).toBe('Projection booth, 1962');
+    expect(plainSetting('EXT', 'DUSK')).toBe('Outside, dusk');
+    expect(plainSetting('INT', 'NIGHT')).toBe('Inside, night');
+    expect(plainSetting('INT/EXT', 'CUSTOM', 'MAGIC HOUR')).toBe('Inside / outside, magic hour');
+    expect([plainDuration(0), plainDuration(45), plainDuration(60), plainDuration(105)]).toEqual(['0m', '45m', '1h', '1h 45m']);
+  });
+
+  it('matches cascade() start times and dayTotals() wrap times on all four sample days, including past midnight', async () => {
+    const p = buildSampleProduction();
+    const d = derive(p.scriptDoc, p.sceneNumbersLocked);
+    const nums = dayNumbers(p.schedule);
+    const shootDays = p.schedule.days.filter((day) => nums.has(day.id));
+    expect(shootDays).toHaveLength(4);
+
+    useStore.setState({ project: p });
+    const host = await render(<FilmDay />);
+
+    for (let i = 0; i < shootDays.length; i++) {
+      const day = shootDays[i];
+      const dayBtn = [...host.querySelectorAll<HTMLButtonElement>('.film-day-tabs button')].find((b) => b.textContent === `Day ${nums.get(day.id)}`)!;
+      await act(async () => { dayBtn.click(); });
+      const timed = cascade(p, d, day);
+      const totals = dayTotals(p, d, day);
+      const rows = [...host.querySelectorAll('.film-strip-row')];
+      expect(rows).toHaveLength(timed.length);
+      rows.forEach((row, idx) => {
+        expect(row.querySelector('.film-strip-time')!.textContent).toBe(formatClock12(timed[idx].start));
+      });
+      if (totals.wrap !== null) {
+        expect(host.querySelector('.film-day-summary')!.textContent).toContain(`wrap ${formatClock12(totals.wrap)}`);
+      }
+      if (i === 0) {
+        // Day 1 includes banners in the same list.
+        expect(host.querySelectorAll('.film-banner-row').length).toBeGreaterThan(0);
+      }
+      if (i === 1) {
+        // Day 2 runs past midnight.
+        const times = rows.map((r) => r.querySelector('.film-strip-time')!.textContent);
+        expect(times).toContain('12:45 AM');
+        expect(times).toContain('1:30 AM');
+      }
+    }
+  });
+
+  it('opens the full stripboard and returns to one day', async () => {
+    useStore.setState({ project: buildSampleProduction() });
+    const host = await render(<FilmDay />);
+    const full = [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === 'Full board')!;
+    await act(async () => { full.click(); });
+    expect(host.querySelector('.schedule-tab')).not.toBeNull();
+    expect(host.textContent).toContain('Boneyard');
+    const back = [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === '← Back to one day')!;
+    await act(async () => { back.click(); });
+    expect(host.querySelector('.film-day')).not.toBeNull();
+  });
+
+  it('updates rendered order when moving a strip with moveScenes', async () => {
+    const p = buildSampleProduction();
+    useStore.setState({ project: p });
+    const host = await render(<FilmDay />);
+    const day1 = p.schedule.days.find((x) => dayNumbers(p.schedule).get(x.id) === 1)!;
+    const firstSceneIdx = day1.items.findIndex((it) => it.kind === 'scene');
+    const secondSceneIdx = day1.items.findIndex((it, k) => k > firstSceneIdx && it.kind === 'scene');
+    const firstId = (day1.items[firstSceneIdx] as { kind: 'scene'; sceneId: string }).sceneId;
+    const secondId = (day1.items[secondSceneIdx] as { kind: 'scene'; sceneId: string }).sceneId;
+    const d = derive(p.scriptDoc, p.sceneNumbersLocked);
+    const firstNum = d.sceneById.get(firstId)!.number;
+    const secondNum = d.sceneById.get(secondId)!.number;
+
+    const sceneNums = () => [...host.querySelectorAll('.film-strip-num')].map((el) => el.textContent);
+    expect(sceneNums().slice(0, 2)).toEqual([firstNum, secondNum]);
+
+    await act(async () => {
+      useStore.getState().update((dr) => { moveScenes(dr.schedule, [secondId], day1.id, firstSceneIdx); }, 'Reorder');
+    });
+    expect(sceneNums().slice(0, 2)).toEqual([secondNum, firstNum]);
   });
 });

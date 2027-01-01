@@ -313,7 +313,7 @@ export function ScheduleTab() {
 }
 
 /** Uses the existing scene metadata shared by the breakdown, schedule and exports. */
-function SceneDurationDialog({ scene, onClose }: { scene: DerivedScene; onClose: () => void }) {
+export function SceneDurationDialog({ scene, onClose }: { scene: DerivedScene; onClose: () => void }) {
   const p = useProject();
   const update = useStore((s) => s.update);
   const initial = Math.round(sceneMinutes(p, scene));
